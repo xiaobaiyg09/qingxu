@@ -1,12 +1,35 @@
 import { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
+import { localToday, weekRange, isOverdue } from "../dates";
 
 // 任务 CRUD。project_id 可空（空=收件箱）。删除父任务级联删除子任务（PRD R18）。
 export function registerTaskRoutes(app: FastifyInstance, db: Database.Database): void {
   const now = () => new Date().toISOString();
 
-  app.get("/api/tasks", async () => {
-    return db.prepare("SELECT * FROM tasks ORDER BY created_at DESC").all();
+  app.get("/api/tasks", async (req) => {
+    const { filter, project_id } = req.query as { filter?: string; project_id?: string };
+    let sql = "SELECT * FROM tasks";
+    const conds: string[] = [];
+    const params: unknown[] = [];
+
+    if (project_id) {
+      conds.push("project_id=?");
+      params.push(project_id);
+    }
+    if (filter === "today") {
+      conds.push("due_date=?");
+      params.push(localToday());
+    } else if (filter === "week") {
+      const { start, end } = weekRange();
+      conds.push("due_date>=? AND due_date<=?");
+      params.push(start, end);
+    }
+    if (conds.length) sql += " WHERE " + conds.join(" AND ");
+    sql += " ORDER BY created_at DESC";
+
+    const rows = db.prepare(sql).all(...params) as Array<Record<string, unknown>>;
+    // 逾期标记（PRD R10）
+    return rows.map((r) => ({ ...r, overdue: isOverdue(r.due_date as string | null, r.status as string) }));
   });
 
   app.get("/api/tasks/:id", async (req, reply) => {
