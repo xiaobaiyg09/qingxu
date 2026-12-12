@@ -16,6 +16,16 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     return row;
   });
 
+  // 父任务子进度：已完成子任务数/子任务总数（PRD R16）
+  app.get("/api/tasks/:id/progress", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const row = db.prepare("SELECT * FROM tasks WHERE id=?").get(id);
+    if (!row) return reply.code(404).send({ error: "not found" });
+    const done = (db.prepare("SELECT COUNT(*) c FROM tasks WHERE parent_id=? AND status='done'").get(id) as { c: number }).c;
+    const total = (db.prepare("SELECT COUNT(*) c FROM tasks WHERE parent_id=?").get(id) as { c: number }).c;
+    return { done, total };
+  });
+
   app.post("/api/tasks", async (req, reply) => {
     const { title, project_id, status, priority, due_date, notes, parent_id, sort_order } = req.body as {
       title?: string;
