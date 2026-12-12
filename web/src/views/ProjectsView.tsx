@@ -1,0 +1,105 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { api } from "../api";
+import type { Project } from "../types";
+import { EmptyState } from "../components/EmptyState";
+
+const STATUS_LABEL: Record<string, string> = {
+  active: "活跃",
+  paused: "暂停",
+  someday: "Someday",
+  completed: "已完成",
+  archived: "归档",
+};
+
+export function ProjectsView({ projects, reload }: { projects: Project[]; reload: () => void }) {
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState("active");
+  const [progressMap, setProgressMap] = useState<Record<number, number>>({});
+  const [stuckMap, setStuckMap] = useState<Record<number, boolean>>({});
+  const [showModal, setShowModal] = useState(false);
+  const [name, setName] = useState("");
+  const [color, setColor] = useState("#3b82f6");
+
+  useEffect(() => {
+    projects.forEach((p) => {
+      api.get<{ percent: number }>(`/api/projects/${p.id}/progress`).then((r) =>
+        setProgressMap((m) => ({ ...m, [p.id]: r.percent }))
+      ).catch(() => {});
+      api.get<{ stuck: boolean }>(`/api/projects/${p.id}/stuck`).then((r) =>
+        setStuckMap((m) => ({ ...m, [p.id]: r.stuck }))
+      ).catch(() => {});
+    });
+  }, [projects]);
+
+  const visible = projects.filter((p) => (filter === "all" ? true : p.status === filter));
+
+  const createProject = async () => {
+    if (!name.trim()) return;
+    await api.post("/api/projects", { name: name.trim(), color });
+    setName("");
+    setShowModal(false);
+    reload();
+  };
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h1 className="page-title">项目</h1>
+        <button className="btn btn-primary" onClick={() => setShowModal(true)}>新建项目</button>
+      </div>
+      <div className="filter-bar">
+        {["active", "paused", "someday", "completed", "archived", "all"].map((s) => (
+          <button key={s} className={`filter-tab${filter === s ? " active" : ""}`} onClick={() => setFilter(s)}>
+            {s === "all" ? "全部" : STATUS_LABEL[s]}
+          </button>
+        ))}
+      </div>
+      {visible.length === 0 ? (
+        <EmptyState title="还没有项目" actionLabel="新建项目" onAction={() => setShowModal(true)} />
+      ) : (
+        <div className="project-grid">
+          {visible.map((p) => (
+            <div
+              key={p.id}
+              className={`project-card${stuckMap[p.id] ? " stuck" : ""}`}
+              onClick={() => navigate(`/project/${p.id}`)}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span className="dot" style={{ width: 12, height: 12, borderRadius: "50%", background: p.color || "#94a3b8" }} />
+                <strong>{p.name}</strong>
+              </div>
+              {p.group_name && <div style={{ fontSize: 12, color: "#64748b" }}>{p.group_name}</div>}
+              <div className="progress-bar">
+                <div className="progress-fill" style={{ width: `${progressMap[p.id] ?? 0}%` }} />
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: "#64748b" }}>
+                <span>进度 {progressMap[p.id] ?? 0}%</span>
+                {stuckMap[p.id] && <span className="stuck-badge">⚠ 卡住</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {showModal && (
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h2>新建项目</h2>
+            <div className="form-field">
+              <label>名称</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            </div>
+            <div className="form-field">
+              <label>颜色</label>
+              <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+            </div>
+            <div className="modal-actions">
+              <button className="btn" onClick={() => setShowModal(false)}>取消</button>
+              <button className="btn btn-primary" onClick={createProject}>保存</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
