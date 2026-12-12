@@ -21,6 +21,8 @@ export function ProjectDetailView() {
   const [view, setView] = useState<"list" | "kanban" | "calendar">("list");
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
+  const [editingNextAction, setEditingNextAction] = useState(false);
+  const [nextActionText, setNextActionText] = useState("");
 
   const load = () => {
     if (!id) return;
@@ -39,6 +41,22 @@ export function ProjectDetailView() {
     load();
   };
 
+  const saveNextAction = async () => {
+    if (!id) return;
+    await api.patch(`/api/projects/${id}`, {
+      next_action_text: nextActionText.trim() || null,
+      next_action_task_id: null,
+    });
+    setEditingNextAction(false);
+    load();
+  };
+
+  const clearNextAction = async () => {
+    if (!id) return;
+    await api.patch(`/api/projects/${id}`, { next_action_text: null, next_action_task_id: null });
+    load();
+  };
+
   if (!project) {
     return <div className="page-title">加载中…</div>;
   }
@@ -53,13 +71,35 @@ export function ProjectDetailView() {
         <span className="filter-tab">{STATUS_LABEL[project.status]}</span>
         {stuck && <span className="stuck-badge">⚠ 卡住</span>}
         <span style={{ fontSize: 13, color: "#64748b" }}>进度 {progress}%</span>
-        {project.next_action_text && (
-          <span style={{ fontSize: 13 }}>下一步：{project.next_action_text}</span>
+        {!editingNextAction && (
+          <span style={{ fontSize: 13 }}>
+            下一步：{project.next_action_text || (stuck ? "无（卡住）" : "未设置")}
+            <button className="btn" style={{ padding: "2px 8px", fontSize: 12, marginLeft: 8 }} onClick={() => { setNextActionText(project.next_action_text ?? ""); setEditingNextAction(true); }}>设置</button>
+          </span>
         )}
         <div style={{ marginLeft: "auto" }}>
           <button className="btn btn-primary" onClick={() => { setEditing(null); setShowTaskModal(true); }}>新建任务</button>
         </div>
       </div>
+
+      {editingNextAction && (
+        <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 8, padding: 12, marginBottom: 16 }}>
+          <div className="form-field">
+            <label>下一步行动</label>
+            <input
+              value={nextActionText}
+              onChange={(e) => setNextActionText(e.target.value)}
+              placeholder="下一步要做什么（例如：写 PRD 初稿）"
+              autoFocus
+            />
+          </div>
+          <div className="modal-actions" style={{ marginTop: 8 }}>
+            <button className="btn" onClick={() => setEditingNextAction(false)}>取消</button>
+            {project.next_action_text && <button className="btn" style={{ color: "var(--error)" }} onClick={clearNextAction}>清除</button>}
+            <button className="btn btn-primary" onClick={saveNextAction}>保存</button>
+          </div>
+        </div>
+      )}
 
       <div className="view-tabs">
         {(["list", "kanban", "calendar"] as const).map((v) => (

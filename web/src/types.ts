@@ -35,6 +35,11 @@ export interface Task {
   overdue?: boolean;
 }
 
+export interface Tag {
+  id: number;
+  name: string;
+}
+
 export interface Stakeholder {
   id: number;
   project_id: number;

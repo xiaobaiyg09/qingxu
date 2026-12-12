@@ -16,6 +16,11 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       conds.push("project_id=?");
       params.push(project_id);
     }
+    const { parent_id } = req.query as { parent_id?: string };
+    if (parent_id) {
+      conds.push("parent_id=?");
+      params.push(parent_id);
+    }
     if (filter === "today") {
       conds.push("due_date=?");
       params.push(localToday());

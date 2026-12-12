@@ -20,6 +20,7 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
   const [showModal, setShowModal] = useState(false);
   const [name, setName] = useState("");
   const [color, setColor] = useState("#3b82f6");
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
 
   useEffect(() => {
     projects.forEach((p) => {
@@ -39,6 +40,20 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
     await api.post("/api/projects", { name: name.trim(), color });
     setName("");
     setShowModal(false);
+    reload();
+  };
+
+  const saveEdit = async () => {
+    if (!editingProject || !name.trim()) return;
+    await api.patch(`/api/projects/${editingProject.id}`, { name: name.trim(), color });
+    setName("");
+    setEditingProject(null);
+    reload();
+  };
+
+  const deleteProject = async (p: Project) => {
+    if (!confirm(`确定删除项目「${p.name}」？其下任务与记录将一并删除。`)) return;
+    await api.delete(`/api/projects/${p.id}`);
     reload();
   };
 
@@ -65,9 +80,15 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
               className={`project-card${stuckMap[p.id] ? " stuck" : ""}`}
               onClick={() => navigate(`/project/${p.id}`)}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span className="dot" style={{ width: 12, height: 12, borderRadius: "50%", background: p.color || "#94a3b8" }} />
-                <strong>{p.name}</strong>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "space-between" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span className="dot" style={{ width: 12, height: 12, borderRadius: "50%", background: p.color || "#94a3b8" }} />
+                  <strong>{p.name}</strong>
+                </div>
+                <div style={{ display: "flex", gap: 4 }} onClick={(e) => e.stopPropagation()}>
+                  <button className="btn" style={{ padding: "2px 8px", fontSize: 12 }} onClick={() => { setEditingProject(p); setName(p.name); setColor(p.color || "#3b82f6"); }}>编辑</button>
+                  <button className="btn" style={{ padding: "2px 8px", fontSize: 12, color: "var(--error)" }} onClick={() => deleteProject(p)}>删除</button>
+                </div>
               </div>
               {p.group_name && <div style={{ fontSize: 12, color: "#64748b" }}>{p.group_name}</div>}
               <div className="progress-bar">
@@ -96,6 +117,25 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
             <div className="modal-actions">
               <button className="btn" onClick={() => setShowModal(false)}>取消</button>
               <button className="btn btn-primary" onClick={createProject}>保存</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {editingProject && (
+        <div className="modal-overlay" onClick={() => setEditingProject(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h2>编辑项目</h2>
+            <div className="form-field">
+              <label>名称</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            </div>
+            <div className="form-field">
+              <label>颜色</label>
+              <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+            </div>
+            <div className="modal-actions">
+              <button className="btn" onClick={() => setEditingProject(null)}>取消</button>
+              <button className="btn btn-primary" onClick={saveEdit}>保存</button>
             </div>
           </div>
         </div>

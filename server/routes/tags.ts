@@ -39,4 +39,12 @@ export function registerTagRoutes(app: FastifyInstance, db: Database.Database): 
     }
     return { task_id: Number(id), tag_ids: tag_ids ?? [] };
   });
+
+  // 查询任务的标签
+  app.get("/api/tasks/:id/tags", async (req) => {
+    const { id } = req.params as { id: string };
+    return db
+      .prepare("SELECT t.* FROM tags t JOIN task_tags tt ON t.id=tt.tag_id WHERE tt.task_id=? ORDER BY t.name")
+      .all(id);
+  });
 }
