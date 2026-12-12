@@ -1,23 +1,32 @@
-/* ===== 滴答清单 1:1 主题（参考页面提取的真实色值）=====
-   dark 主题变量（参考 night-dark-theme）：
-   primary #4772FA, main bg #242424, sidebar bg #1C1C1C,
-   priority high #E13E39 / medium #FAA80C / overdue #E03131
+/* ===== 滴答清单 1:1 主题（数值取自参考页面 css/所有 - 滴答清单.css 的
+   [data-theme=night-dark-theme] 变量表）=====
+   primary 71,114,250 / screen-background 28,28,28 / left-sidebar-bg 36,36,36
+   grey 为白色透明度阶梯（3/5/8/10/20/30/40/60/80）
 */
 :root {
   --dida-primary: #4772fa;
-  --dida-bg: #242424;
+  /* 主内容区 = 滴答 screen-background */
+  --dida-bg: #1c1c1c;
+  /* 清单侧栏 = 滴答 sidebar-bg-color（与主内容同色，靠分隔线区分） */
   --dida-sidebar-bg: #1c1c1c;
+  /* 左侧图标窄栏 = 滴答 left-sidebar-bg-color */
+  --dida-rail-bg: #242424;
+  --dida-grey-80: rgba(255, 255, 255, 0.8);
+  --dida-grey-60: rgba(255, 255, 255, 0.6);
   --dida-grey-40: rgba(255, 255, 255, 0.4);
+  --dida-grey-30: rgba(255, 255, 255, 0.3);
   --dida-grey-20: rgba(255, 255, 255, 0.2);
   --dida-grey-10: rgba(255, 255, 255, 0.1);
   --dida-grey-8: rgba(255, 255, 255, 0.08);
   --dida-grey-5: rgba(255, 255, 255, 0.05);
+  --dida-grey-3: rgba(255, 255, 255, 0.03);
   --dida-grey: #ffffff;
   --dida-priority-high: #e13e39;
   --dida-priority-medium: #faa80c;
   --dida-priority-low: #4772fa;
   --dida-priority-none: rgba(255, 255, 255, 0.25);
   --dida-dark-red: #e03131;
+  --dida-green: #0cce9c;
   --dida-hover: rgba(255, 255, 255, 0.08);
 }
 
@@ -52,84 +61,111 @@ input, textarea, select {
   color: inherit;
 }
 
+/* 滴答官方图标用 currentColor 上色（参考 css: svg{fill:currentColor}） */
+svg {
+  fill: currentColor;
+}
+
 .app {
   display: flex;
   height: 100vh;
 }
 
-/* ===== 左侧图标窄栏（最外层，56px）===== */
+/* ===== 左侧图标窄栏（最外层，50px）===== */
 .icon-rail {
-  width: 56px;
-  background: var(--dida-bg);
+  width: 50px;
+  background: var(--dida-rail-bg);
+  border-right: 1px solid var(--dida-grey-5);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 0;
+  padding: 16px 0 11px;
   flex-shrink: 0;
 }
 
 .icon-rail .avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
   background: var(--dida-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: 11px;
   font-weight: 600;
   color: #fff;
   position: relative;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .icon-rail .avatar::after {
   content: "";
   position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 12px;
-  height: 12px;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: #faa80c;
-  border: 2px solid var(--dida-bg);
+  background: var(--dida-priority-medium);
 }
 
 .icon-rail-item {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 4px 0;
+  margin: 5px 0;
   color: var(--dida-grey-40);
-  transition: background 150ms, color 150ms;
+  transition: color 150ms;
 }
 
 .icon-rail-item:hover {
-  background: var(--dida-hover);
-  color: var(--dida-grey);
+  color: var(--dida-grey-60);
 }
 
 .icon-rail-item.active {
-  background: var(--dida-hover);
   color: var(--dida-primary);
 }
 
 .icon-rail-item svg {
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
 }
 
 .icon-rail .spacer {
   flex: 1;
 }
 
+/* 窄栏主区（图标纵向排列） */
+.icon-rail .rail-main {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 底部固定区（同步/通知/帮助） */
+.icon-rail .rail-bottom {
+  flex-shrink: 0;
+  width: 48px;
+}
+
+.icon-rail .rail-bottom > div {
+  width: 48px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* ===== 主侧栏（240px）===== */
 .sidebar {
   width: 240px;
   background: var(--dida-sidebar-bg);
+  border-right: 1px solid var(--dida-grey-5);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -139,7 +175,7 @@ input, textarea, select {
 .sidebar-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 8px;
+  padding: 0;
 }
 
 .sidebar::-webkit-scrollbar,
@@ -154,38 +190,49 @@ input, textarea, select {
   border-radius: 3px;
 }
 
-/* 置顶清单宫格 */
+/* 置顶清单宫格（滴答 pin-area：46px 宽单元格 + 28px 图标块 + 缩放后的名称） */
+.pin-area {
+  padding: 16px 14px 0;
+  flex-shrink: 0;
+}
+
 .pinned-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  padding: 4px 4px 12px;
+  grid-template-columns: repeat(auto-fill, 46px);
+  justify-content: space-between;
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--dida-grey-5);
 }
 
 .pinned-item {
+  width: 46px;
+  height: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 0;
+  padding: 4px 0;
   border-radius: 8px;
   cursor: pointer;
+  overflow: hidden;
+  text-decoration: none;
   transition: background 150ms;
 }
 
 .pinned-item:hover {
-  background: var(--dida-hover);
+  background: var(--dida-grey-3);
 }
 
 .pinned-item .pinned-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   background: var(--dida-grey-8);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--dida-primary);
   margin-bottom: 4px;
+  flex-shrink: 0;
 }
 
 .pinned-item .pinned-icon svg {
@@ -194,41 +241,56 @@ input, textarea, select {
 }
 
 .pinned-item .pinned-label {
-  font-size: 11px;
-  color: var(--dida-grey-40);
-  max-width: 52px;
+  font-size: 12px;
+  line-height: 14px;
+  height: 14px;
+  width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
+  color: var(--dida-grey-80);
+  transform: scale(0.84);
+  transform-box: border-box;
+  word-break: break-all;
 }
 
-/* 侧栏清单项 */
+/* 侧栏区块标题（滴答 section：12px 加粗 grey-30） */
 .sidebar-section {
-  margin-top: 8px;
+  margin-top: 0;
 }
 
 .sidebar-section-title {
   font-size: 12px;
-  color: var(--dida-grey-40);
-  padding: 8px 12px 4px;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--dida-grey-30);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
 }
 
+.sidebar-section-title:hover {
+  background: var(--dida-grey-3);
+}
+
+/* 侧栏清单项（滴答 project-list-view-item：36px 行高，rounded-10） */
 .sidebar-item {
   display: flex;
   align-items: center;
   height: 36px;
-  padding: 0 10px;
+  margin: 0 10px 2px;
+  padding: 0 12px;
   border-radius: 10px;
   cursor: pointer;
   color: var(--dida-grey);
   transition: background 150ms;
   position: relative;
   text-decoration: none;
+  box-sizing: border-box;
 }
 
 .sidebar-item:hover {
-  background: var(--dida-grey-8);
+  background: var(--dida-grey-3);
 }
 
 .sidebar-item.active {
@@ -238,28 +300,31 @@ input, textarea, select {
 .sidebar-item .item-icon {
   width: 20px;
   height: 20px;
-  margin-right: 8px;
+  margin-right: 6px;
   flex-shrink: 0;
-  color: var(--dida-grey-40);
+  color: var(--dida-grey);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .sidebar-item .item-icon svg {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
 }
 
-.sidebar-item .item-icon .list-color-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
+.sidebar-item .item-color-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-right: 4px;
 }
 
 .sidebar-item .item-label {
   flex: 1;
   font-size: 14px;
+  line-height: 20px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -269,24 +334,15 @@ input, textarea, select {
   font-size: 12px;
   color: var(--dida-grey-40);
   flex-shrink: 0;
+  min-width: 24px;
+  text-align: right;
 }
 
-.sidebar-item .item-chevron {
-  width: 14px;
-  height: 14px;
-  color: var(--dida-grey-40);
-  margin-right: 2px;
-  flex-shrink: 0;
-  transition: transform 150ms;
-}
-
-.sidebar-item .item-chevron.expanded {
-  transform: rotate(90deg);
-}
-
-/* 分组子项缩进 */
-.sidebar-item.sub {
-  padding-left: 34px;
+/* 侧栏分隔线 */
+.sidebar-divider {
+  height: 1px;
+  background: var(--dida-grey-5);
+  margin: 16px 10px;
 }
 
 /* 新建按钮 */
@@ -294,17 +350,18 @@ input, textarea, select {
   display: flex;
   align-items: center;
   height: 32px;
-  padding: 0 10px;
-  margin: 2px 0;
+  padding: 0 12px;
+  margin: 2px 10px;
   border-radius: 10px;
   cursor: pointer;
   color: var(--dida-grey-40);
   font-size: 13px;
   transition: background 150ms, color 150ms;
+  text-decoration: none;
 }
 
 .sidebar-add:hover {
-  background: var(--dida-grey-8);
+  background: var(--dida-grey-3);
   color: var(--dida-grey);
 }
 
@@ -387,7 +444,7 @@ input, textarea, select {
   position: relative;
 }
 
-/* 顶部工具栏 */
+/* 顶部工具栏（滴答 tl-bar：15px 22px padding，标题 20px 粗体） */
 .topbar {
   display: flex;
   align-items: center;
@@ -398,16 +455,17 @@ input, textarea, select {
 .topbar .collapse-btn {
   width: 20px;
   height: 20px;
-  color: var(--dida-grey-40);
+  color: var(--dida-grey);
   margin-right: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
+  flex-shrink: 0;
 }
 
 .topbar .collapse-btn:hover {
-  background: var(--dida-grey-8);
+  background: var(--dida-grey-5);
 }
 
 .topbar .collapse-btn svg {
@@ -435,17 +493,15 @@ input, textarea, select {
 .topbar .action-icon {
   width: 20px;
   height: 20px;
-  color: var(--dida-grey-40);
+  color: var(--dida-grey);
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  padding: 5px;
 }
 
 .topbar .action-icon:hover {
-  background: var(--dida-grey-8);
-  color: var(--dida-grey);
+  background: var(--dida-grey-5);
 }
 
 .topbar .action-icon svg {
@@ -460,21 +516,22 @@ input, textarea, select {
   padding: 0 18px 40px;
 }
 
-/* ===== 快速添加栏（滴答样式）===== */
+/* ===== 快速添加栏（滴答 quickAddView）===== */
 .quick-add-bar {
-  background: var(--dida-grey-5);
+  background: var(--dida-grey-3);
   border-radius: 10px;
-  margin: 0 0 12px;
-  padding: 10px 16px;
+  margin: 0 0 16px;
+  padding: 5px 12px;
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 40px;
   transition: background 150ms;
 }
 
 .quick-add-bar:hover,
 .quick-add-bar:focus-within {
-  background: var(--dida-grey-8);
+  background: var(--dida-grey-5);
 }
 
 .quick-add-bar .add-icon {
@@ -482,6 +539,8 @@ input, textarea, select {
   height: 24px;
   color: var(--dida-grey-20);
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
 }
 
 .quick-add-bar .add-icon svg {
@@ -494,8 +553,10 @@ input, textarea, select {
   border: none;
   outline: none;
   font-size: 14px;
+  line-height: 40px;
   background: transparent;
   color: var(--dida-grey);
+  padding: 0;
 }
 
 .quick-add-bar input::placeholder {
@@ -507,10 +568,13 @@ input, textarea, select {
   position: relative;
 }
 
+/* 分组标题（滴答 section-header：28px 高，标题 14px 粗体 + 计数）
+   滴答 thin-triangle-down 原生朝下（展开态）；折叠时转 -90° 朝右 */
 .task-group-header {
   display: flex;
   align-items: center;
-  padding: 6px 10px;
+  height: 28px;
+  padding: 0 12px 0 6px;
   font-size: 14px;
   font-weight: 600;
   color: var(--dida-grey);
@@ -519,15 +583,23 @@ input, textarea, select {
 }
 
 .task-group-header .group-chevron {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 12px;
+  margin: 0 2px 0 6px;
   color: var(--dida-grey-40);
-  margin-right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: transform 150ms;
 }
 
-.task-group-header .group-chevron.expanded {
-  transform: rotate(90deg);
+.task-group-header .group-chevron svg {
+  width: 12px;
+  height: 12px;
+}
+
+.task-group-header .group-chevron.collapsed {
+  transform: rotate(-90deg);
 }
 
 .task-group-header .group-count {
@@ -550,7 +622,22 @@ input, textarea, select {
 }
 
 .task-row:hover {
-  background: var(--dida-grey-8);
+  background: var(--dida-grey-5);
+}
+
+/* 行底部分隔线（滴答 t-line：left 58px / right 30px，hover 时隐藏） */
+.task-row::after {
+  content: "";
+  position: absolute;
+  left: 58px;
+  right: 30px;
+  bottom: 0;
+  height: 1px;
+  background: var(--dida-grey-5);
+}
+
+.task-row:hover::after {
+  opacity: 0;
 }
 
 /* 圆角方形 checkbox（滴答官方 checkbox 图标，颜色随优先级） */
@@ -575,21 +662,6 @@ input, textarea, select {
 .task-check .priority-2 { color: var(--dida-priority-medium); }
 .task-check .priority-3 { color: var(--dida-priority-high); }
 
-.task-check .checked-fill {
-  width: 17px;
-  height: 17px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.task-check .checked-fill svg {
-  color: #fff;
-  width: 12px;
-  height: 12px;
-}
-
 /* 任务标题与提示区 */
 .task-inner {
   flex: 1;
@@ -601,8 +673,14 @@ input, textarea, select {
   padding-right: 20px;
 }
 
-.task-title {
+.title-wrap {
   flex: 1;
+  min-width: 0;
+  margin-right: 5px;
+  overflow: hidden;
+}
+
+.task-title {
   font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -624,6 +702,7 @@ input, textarea, select {
 
 .task-tip {
   font-size: 12px;
+  line-height: 18px;
   color: var(--dida-grey-40);
   white-space: nowrap;
   max-width: 72px;
@@ -822,62 +901,398 @@ input, textarea, select {
   background: var(--dida-grey-10);
 }
 
-/* ===== 日历（滴答暗色样式）===== */
+.kanban-priority {
+  margin-left: 8px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* ===== 日历（滴答 tk-calendar 结构）===== */
+.tk-calendar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
 .cal-toolbar {
   display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px 22px 9px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.cal-range-wrap {
+  display: flex;
   align-items: center;
 }
 
-.cal-toolbar strong {
-  font-size: 16px;
+.cal-range {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 30px;
+  color: var(--dida-grey);
 }
 
-.cal-grid {
+.cal-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cal-icon-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--dida-grey-20);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dida-grey);
+  transition: border-color 150ms, color 150ms;
+}
+
+.cal-icon-btn:hover {
+  border-color: var(--dida-primary);
+  color: var(--dida-primary);
+}
+
+.cal-add-box {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.cal-mode-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--dida-grey-20);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--dida-grey);
+  display: flex;
+  align-items: center;
+  transition: border-color 150ms, color 150ms;
+}
+
+.cal-mode-btn:hover {
+  border-color: var(--dida-primary);
+  color: var(--dida-primary);
+}
+
+.cal-mode-arrow {
+  font-size: 9px;
+  margin-left: 2px;
+}
+
+.cal-switch-range {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--dida-grey-20);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.cal-nav-btn {
+  width: 34px;
+  height: 28px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--dida-grey);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-nav-btn:hover {
+  color: var(--dida-primary);
+}
+
+.cal-today-btn {
+  min-width: 48px;
+  height: 28px;
+  padding: 0 12px;
+  border-left: 1px solid var(--dida-grey-20);
+  border-right: 1px solid var(--dida-grey-20);
+  font-size: 14px;
+  color: var(--dida-grey);
+}
+
+.cal-today-btn:hover {
+  color: var(--dida-primary);
+}
+
+/* 星期表头（滴答 c-day-labels：32px 高，底部 1px 分隔线） */
+.cal-day-labels {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  height: 32px;
+  border-bottom: 1px solid var(--dida-grey-5);
+  flex-shrink: 0;
+}
+
+.cal-day-label {
+  font-size: 12px;
+  line-height: 32px;
+  text-align: center;
+  color: var(--dida-grey-40);
+  padding: 0 4px;
+}
+
+.cal-day-label.weekend {
+  color: var(--dida-grey-40);
+}
+
+/* 月视图网格 */
+/* ===== 周视图（滴答 tk-calendar week）===== */
+.cal-week-view {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 左侧时间轴（68px） */
+.cal-timeline {
+  width: 68px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--dida-grey-5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cal-timeline-week {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 10px;
+  font-size: 11px;
+  color: var(--dida-grey-40);
+  flex-shrink: 0;
+}
+
+.cal-timeline-tz {
+  height: 32px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding-right: 10px;
+  padding-bottom: 5px;
+  border-top: 1px solid var(--dida-grey-5);
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--dida-grey-40);
+  flex-shrink: 0;
+}
+
+.cal-timeline-hours {
+  flex: 1;
+  overflow: hidden;
+}
+
+.cal-timeline-block,
+.cal-timeline-hour {
+  height: 60px;
+  text-align: right;
+  padding-right: 10px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--dida-grey-40);
+  box-sizing: border-box;
+}
+
+.cal-timeline-block {
+  height: 90px;
+  line-height: 20px;
+}
+
+/* 右侧 7 天 */
+.cal-week-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cal-allday-row {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--dida-grey-5);
+}
+
+.cal-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.cal-week-day {
+  padding: 4px 6px;
+  border-right: 1px solid var(--dida-grey-5);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cal-week-day-name {
+  font-size: 12px;
+  color: var(--dida-grey-40);
+  order: -1;
+}
+
+.cal-allday-tasks {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 小时网格 */
+.cal-hours-grid {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.cal-hour-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  height: 60px;
+}
+
+.cal-hour-cell {
+  border-right: 1px solid var(--dida-grey-5);
+  border-bottom: 1px solid var(--dida-grey-5);
+}
+
+.cal-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: minmax(78px, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cal-month-cell {
+  padding: 2px 6px 4px 2px;
+  position: relative;
+  min-width: 0;
+  border-bottom: 1px solid var(--dida-grey-5);
+  border-right: 1px solid var(--dida-grey-5);
+}
+
+.cal-month-cell.empty {
+  background: var(--dida-grey-3);
+}
+
+/* 单元格头部：日期 + 周数 */
+.cal-cell-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  height: 24px;
   gap: 4px;
 }
 
-.cal-cell {
-  background: var(--dida-grey-5);
-  border-radius: 8px;
-  min-height: 84px;
-  padding: 6px;
-}
-
-.cal-cell.today {
-  outline: 1px solid var(--dida-primary);
-}
-
-.cal-cell .cal-day-num {
+.cal-solar {
+  display: inline-flex;
+  min-width: 24px;
+  height: 24px;
   font-size: 12px;
+  font-weight: 500;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
   color: var(--dida-grey-40);
+  flex-shrink: 0;
 }
 
-.cal-cell.today .cal-day-num {
-  color: var(--dida-primary);
-  font-weight: 700;
-}
-
-.cal-task {
-  font-size: 12px;
-  padding: 2px 6px;
+.cal-solar.today {
   background: var(--dida-primary);
   color: #fff;
-  border-radius: 4px;
-  margin-top: 4px;
-  cursor: pointer;
+}
+
+.cal-week-num {
+  font-size: 12px;
+  color: var(--dida-grey-40);
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.cal-week-day {
+  font-size: 12px;
+  color: var(--dida-grey-40);
   white-space: nowrap;
 }
 
+/* 任务块（滴答 c-task：18px 高 + 左侧 4px 色条，文字保持中性灰） */
+.cal-cell-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cal-task {
+  position: relative;
+  height: 18px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(102, 102, 102, 0.08);
+  color: rgba(240, 240, 240, 0.6);
+  font-size: 12px;
+  line-height: 18px;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.cal-task::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  bottom: -1px;
+  width: 4px;
+  border-radius: 3px 0 0 3px;
+  background: rgba(102, 102, 102, 0.3);
+}
+
+.cal-task.priority-1 { background: rgba(71, 114, 250, 0.08); }
+.cal-task.priority-1::before { background: var(--dida-priority-low); }
+
+.cal-task.priority-2 { background: rgba(250, 168, 12, 0.08); }
+.cal-task.priority-2::before { background: var(--dida-priority-medium); }
+
+.cal-task.priority-3 { background: rgba(225, 62, 57, 0.08); }
+.cal-task.priority-3::before { background: var(--dida-priority-high); }
+
+.cal-task-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 3px;
+}
+
 .cal-task.done {
-  background: var(--dida-grey-10);
-  color: var(--dida-grey-40);
+  color: rgba(240, 240, 240, 0.25);
+}
+
+.cal-task.done .cal-task-title {
   text-decoration: line-through;
+}
+
+.cal-task-more {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dida-grey-40);
+  padding-left: 3px;
 }
 
 /* ===== 项目管理面板 ===== */
@@ -955,6 +1370,23 @@ input, textarea, select {
   background: var(--dida-primary);
 }
 
+/* ===== 项目列表页 ===== */
+.projects-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.projects-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
 /* 项目卡片（项目列表页） */
 .project-grid {
   display: grid;
@@ -988,6 +1420,84 @@ input, textarea, select {
   gap: 8px;
   margin-bottom: 16px;
   flex-wrap: wrap;
+}
+
+/* ===== 项目详情：元信息行 + 视图切换 ===== */
+.project-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 22px 12px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.project-color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.project-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--dida-grey-20);
+  font-size: 13px;
+  color: var(--dida-grey);
+}
+
+.project-status:hover {
+  border-color: var(--dida-primary);
+  color: var(--dida-primary);
+}
+
+.meta-arrow {
+  font-size: 9px;
+}
+
+.meta-text {
+  font-size: 13px;
+  color: var(--dida-grey-40);
+}
+
+.meta-link {
+  color: var(--dida-primary);
+  font-size: 12px;
+  margin-left: 8px;
+  text-decoration: underline;
+}
+
+.status-menu {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0 22px 12px;
+  flex-shrink: 0;
+}
+
+.view-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 22px 12px;
+  flex-shrink: 0;
+}
+
+.view-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.view-body.calendar-body {
+  overflow: hidden;
 }
 
 .filter-tab {
@@ -1024,16 +1534,6 @@ input, textarea, select {
   background: #3a63e0;
 }
 
-.priority-flag {
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.priority-flag.p0 { color: var(--dida-priority-none); }
-.priority-flag.p1 { color: var(--dida-priority-low); }
-.priority-flag.p2 { color: var(--dida-priority-medium); }
-.priority-flag.p3 { color: var(--dida-priority-high); }
-
 /* ===== 视觉修正（滴答对齐）===== */
 a {
   text-decoration: none;
@@ -1045,12 +1545,6 @@ a {
 .sidebar a,
 .icon-rail a {
   text-decoration: none !important;
-}
-
-/* 侧栏 chevron 尺寸固定 */
-.sidebar-item .item-chevron svg {
-  width: 14px;
-  height: 14px;
 }
 
 /* checkbox 容器定位（滴答 left:16px，行 padding-left:18px 时视觉居中） */
@@ -1073,107 +1567,410 @@ a {
   text-decoration: none;
 }
 
-/* 全部项目项的灰点样式修正 */
-.sidebar-item .list-color-dot {
-  display: inline-block;
-}
-
 /* 侧栏滚动区底部留白 */
 .sidebar-scroll {
   padding-bottom: 12px;
 }
 
-/* ===== 内联详情面板暗色（滴答对齐）===== */
+/* ===== 任务详情面板（滴答 task-detail 结构）===== */
 .inline-detail {
-  background: var(--dida-grey-5);
+  position: relative;
+  background: var(--dida-bg);
   border-radius: 10px;
   margin: 0 0 8px 18px;
-  padding: 16px;
+  padding: 0;
   width: calc(100% - 18px);
   color: var(--dida-grey);
+  font-size: 14px;
 }
 
-.inline-detail .form-field {
-  margin-bottom: 10px;
-}
-
-.inline-detail .form-field label {
-  display: block;
-  font-size: 12px;
+/* 关闭按钮（滴答 right-menu：面板左上角，18px 图标） */
+.detail-close-btn {
+  position: absolute;
+  top: 23px;
+  left: 16px;
+  z-index: 3;
   color: var(--dida-grey-40);
-  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
 }
 
-.inline-detail input,
-.inline-detail select,
-.inline-detail textarea {
-  width: 100%;
-  background: var(--dida-grey-8);
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 13px;
-  outline: none;
+.detail-close-btn:hover {
   color: var(--dida-grey);
 }
 
-.inline-detail input:focus,
-.inline-detail select:focus,
-.inline-detail textarea:focus {
-  border-color: var(--dida-primary);
+.detail-close-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
-.inline-detail select {
-  width: auto;
-  min-width: 160px;
+/* header 工具栏（滴答 td-bar：30px 高，图标 17-20px） */
+.td-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 20px 9px 44px;
+  border-bottom: 1px solid var(--dida-grey-5);
 }
 
-.inline-detail textarea {
-  resize: vertical;
-  min-height: 60px;
+.td-bar-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  cursor: pointer;
+  color: var(--dida-grey);
+  padding: 0 4px;
+  border-radius: 6px;
+  transition: background 150ms;
 }
 
-.inline-detail input[type="date"] {
+.td-bar-btn:hover {
+  background: var(--dida-grey-5);
+}
+
+.td-bar-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.td-bar-btn.td-priority svg {
+  width: 20px;
+  height: 20px;
+}
+
+.td-bar-btn.td-close {
+  margin-left: auto;
+  color: var(--dida-grey-40);
+}
+
+.td-bar-btn.td-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* 优先级图标着色 */
+.priority-0 { color: var(--dida-priority-none); }
+.priority-1 { color: var(--dida-priority-low); }
+.priority-2 { color: var(--dida-priority-medium); }
+.priority-3 { color: var(--dida-priority-high); }
+
+/* 日期按钮 */
+.td-date {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.td-date-trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 150ms;
+  min-width: 0;
+}
+
+.td-date-trigger:hover {
+  background: var(--dida-grey-5);
+}
+
+.td-date-trigger svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--dida-grey-40);
+}
+
+.td-date-trigger svg.overdue,
+.td-date-trigger span.overdue {
+  color: var(--dida-dark-red);
+}
+
+.td-date-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-date-input {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  z-index: 10;
+  background: var(--dida-bg);
+  padding: 6px 0;
+}
+
+.td-date-input input {
+  background: var(--dida-grey-8);
+  border: 1px solid var(--dida-primary);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  outline: none;
   color-scheme: dark;
-  width: auto;
-  min-width: 160px;
 }
 
-/* 详情标题输入 */
-.inline-detail .form-field:first-child input {
-  font-size: 16px;
-  font-weight: 600;
+/* 标题区 */
+.td-caption {
+  padding: 16px 20px 4px;
 }
 
-/* 子任务行复选框（方形小 checkbox） */
-.subtask-row .round-checkbox {
-  appearance: none;
+.td-title {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 27px;
+  color: var(--dida-grey);
+  padding: 0;
+}
+
+/* 正文区 */
+.td-section {
+  padding: 4px 20px 8px;
+}
+
+.td-content {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--dida-grey-80);
+  padding: 4px 0;
+  min-height: 72px;
+}
+
+.td-content::placeholder {
+  color: var(--dida-grey-20);
+}
+
+/* 清单 / 标签 chip */
+.td-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.td-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-size: 13px;
+  background: var(--dida-grey-8);
+  color: var(--dida-grey-80);
+  cursor: pointer;
+  transition: background 150ms;
+}
+
+.td-chip:hover {
+  background: var(--dida-grey-10);
+}
+
+.td-chip.on {
+  background: var(--dida-primary);
+  color: #fff;
+}
+
+.td-chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.td-chip-list select {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.td-chip-list select option {
+  background: var(--dida-bg);
+  color: var(--dida-grey);
+}
+
+.td-chip-input {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-size: 13px;
+  background: var(--dida-grey-8);
+  border: none;
+  outline: none;
+  color: var(--dida-grey);
+  width: 120px;
+}
+
+.td-chip-input::placeholder {
+  color: var(--dida-grey-20);
+}
+
+/* 子任务区 */
+.td-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dida-grey-40);
+  margin-bottom: 6px;
+}
+
+.td-section-title svg {
+  width: 16px;
+  height: 16px;
+}
+
+.td-section-count {
+  color: var(--dida-grey-30);
+}
+
+.td-subtask-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+
+.td-subtask-row > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-subtask-row > span.done {
+  color: var(--dida-grey-40);
+  text-decoration: line-through;
+}
+
+.td-subtask-check {
   width: 16px;
   height: 16px;
   border: 1.5px solid var(--dida-grey-40);
   border-radius: 4px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  position: relative;
+  box-sizing: border-box;
+  background: transparent;
 }
 
-.subtask-row .round-checkbox:checked {
+.td-subtask-check.done {
   background: var(--dida-primary);
   border-color: var(--dida-primary);
 }
 
-.subtask-row .round-checkbox:checked::after {
-  content: "";
-  position: absolute;
-  left: 4.5px;
-  top: 1.5px;
-  width: 4px;
-  height: 8px;
-  border: solid #fff;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
+.td-subtask-check svg {
+  width: 12px;
+  height: 12px;
+  color: #fff;
+}
+
+.td-subtask-del {
+  color: var(--dida-grey-40);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.td-subtask-row:hover .td-subtask-del {
+  opacity: 1;
+}
+
+.td-subtask-del svg {
+  width: 14px;
+  height: 14px;
+}
+
+.td-subtask-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.td-subtask-add input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--dida-grey);
+  padding: 0;
+}
+
+.td-subtask-add input::placeholder {
+  color: var(--dida-grey-20);
 }
 
 /* 拖拽柄不遮挡 checkbox（滴答把柄放在 checkbox 左侧） */
 .task-drag {
   left: 2px;
 }
+
+/* ===== 列表 + 右侧常驻详情面板（滴答布局）===== */
+.list-detail-wrap {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.list-detail-wrap .task-scroll {
+  flex: 1;
+}
+
+/* 右侧 docked 详情面板 */
+.inline-detail.docked {
+  width: 36%;
+  max-width: 520px;
+  min-width: 320px;
+  margin: 0;
+  border-radius: 0;
+  border-left: 1px solid var(--dida-grey-5);
+  background: var(--dida-bg);
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+/* 选中任务行高亮（滴答 l-task-bg：左右各内缩 2px / 18px，圆角 10px） */
+.task-row-selected .task-row {
+  background: transparent;
+}
+
+.task-row-selected .task-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  right: 18px;
+  background: var(--dida-grey-8);
+  border-radius: 10px;
+  z-index: 0;
+}
+
+.task-row-selected .task-row .task-inner {
+  position: relative;
+  z-index: 1;
+}
+

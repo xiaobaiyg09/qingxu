@@ -10,7 +10,7 @@ const PRIORITY_CLASS: Record<string, string> = {
 };
 
 function formatDue(dueDate: string): string {
-  // 滴答格式：12月2日 / 明天 / 今天
+  // 滴答格式：12月2日 / 今天 / 明天
   const today = new Date();
   const [y, m, d] = dueDate.split("-").map(Number);
   const due = new Date(y, m - 1, d);
@@ -52,20 +52,23 @@ export function TaskRow({
         <Icon name="drag" />
       </span>
 
-      {/* 圆角方形 checkbox（滴答官方图标，随优先级着色） */}
+      {/* 圆角方形 checkbox（滴答官方图标，随优先级着色；已完成换 completed 实心勾） */}
       <span className="task-check" onClick={(e) => { e.stopPropagation(); onToggle(); }}>
         {done ? (
-          <span className={`checked-fill priority-bg-${PRIORITY_CLASS[task.priority]}`} style={{ background: "var(--dida-primary)" }}>
-            <Icon name="completed" />
-          </span>
+          <Icon name="completed" className={PRIORITY_CLASS[task.priority]} />
         ) : (
           <Icon name="checkbox" className={PRIORITY_CLASS[task.priority]} />
         )}
       </span>
 
       <div className="task-inner">
-        <div className="task-title">{task.title}</div>
+        <div className="title-wrap">
+          <div className="task-title">{task.title}</div>
+        </div>
         <div className="task-tips">
+          {projectName && (
+            <span className="task-tip project-hint">{projectName}</span>
+          )}
           {hasSubtasks && (
             <span className="task-tip">
               <Icon name="subtask" className="mini-icon" />
@@ -76,9 +79,6 @@ export function TaskRow({
             <span className="task-tip">
               <Icon name="item-note" className="mini-icon" />
             </span>
-          )}
-          {projectName && (
-            <span className="task-tip">{projectName}</span>
           )}
           {task.due_date && (
             <span className={`task-tip due${overdue ? " overdue" : ""}`}>{formatDue(task.due_date)}</span>

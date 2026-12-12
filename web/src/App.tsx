@@ -29,21 +29,26 @@ export function App() {
   return (
     <div className="app">
       <IconSprite />
-      {/* 左侧图标窄栏 */}
+      {/* 左侧图标窄栏（滴答：50px）
+          注：滴答窄栏第 3、4 项是 AI 与搜索，V1 不在范围内，
+          此处保留「任务 / 今天 / 项目」三个已有路由入口。 */}
       <nav className="icon-rail">
         <div className="avatar">高</div>
-        <RailLink to="/all" iconName="all-list" title="任务" />
-        <RailLink to="/today" iconName="today-list" title="今天" />
-        <RailLink to="/projects" iconName="calendar-list" title="项目" />
-        <div className="spacer" />
-        <div className="icon-rail-item" title="同步">
-          <Icon name="refresh" />
+        <div className="rail-main">
+          <RailLink to="/all" iconName="list-sidebar" title="任务" />
+          <RailLink to="/today" iconName="today-icon-12" title="今天" />
+          <RailLink to="/projects" iconName="calendar-list" title="项目" />
         </div>
-        <div className="icon-rail-item" title="通知">
-          <Icon name="notification-sidebar" />
-        </div>
-        <div className="icon-rail-item" title="帮助">
-          <Icon name="question-sidebar" />
+        <div className="rail-bottom">
+          <div className="icon-rail-item" title="同步">
+            <Icon name="sidebar-sync" />
+          </div>
+          <div className="icon-rail-item" title="通知">
+            <Icon name="notification-sidebar" />
+          </div>
+          <div className="icon-rail-item" title="帮助">
+            <Icon name="question-sidebar" />
+          </div>
         </div>
       </nav>
 
@@ -53,7 +58,7 @@ export function App() {
         <Routes>
           <Route path="/inbox" element={<ListView title="收集箱" filter="" onChanged={loadAllTasks} />} />
           <Route path="/today" element={<ListView title="今天" filter="today" onChanged={loadAllTasks} />} />
-          <Route path="/week" element={<ListView title="最近七天" filter="week" onChanged={loadAllTasks} />} />
+          <Route path="/week" element={<ListView title="本周" filter="week" onChanged={loadAllTasks} />} />
           <Route path="/all" element={<ListView title="所有" filter="all" onChanged={loadAllTasks} />} />
           <Route path="/projects" element={<ProjectsView projects={projects} reload={loadProjects} />} />
           <Route path="/project/:id" element={<ProjectDetailView onChanged={loadAllTasks} />} />

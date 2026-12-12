@@ -7,7 +7,21 @@ const COLUMNS: { key: TaskStatus; label: string }[] = [
   { key: "done", label: "已完成" },
 ];
 
-// 看板：拖拽卡片切换状态（PRD R2）。简化实现：点击卡片上的按钮切换，拖拽用 HTML5 drag/drop。
+const PRIORITY_LABEL: Record<string, string> = {
+  none: "",
+  low: "低",
+  medium: "中",
+  high: "高",
+};
+
+const PRIORITY_CLASS: Record<string, string> = {
+  none: "priority-0",
+  low: "priority-1",
+  medium: "priority-2",
+  high: "priority-3",
+};
+
+// 看板：拖拽卡片切换状态（PRD R2）。简化实现：HTML5 drag/drop。
 export function KanbanBoard({
   tasks,
   onMove,
@@ -45,7 +59,11 @@ export function KanbanBoard({
                 onDragEnd={() => setDragging(null)}
               >
                 {t.title}
-                {t.priority !== "none" && <span className={`priority-badge ${t.priority}`} style={{ marginLeft: 8 }}>{t.priority}</span>}
+                {t.priority !== "none" && (
+                  <span className={`kanban-priority ${PRIORITY_CLASS[t.priority]}`}>
+                    {PRIORITY_LABEL[t.priority]}
+                  </span>
+                )}
               </div>
             ))}
           </div>

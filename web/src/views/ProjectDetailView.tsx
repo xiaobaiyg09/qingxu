@@ -96,35 +96,39 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
 
   return (
     <>
-      {/* 顶部工具栏（滴答结构） */}
+      {/* 顶部工具栏（滴答 tl-bar） */}
       <div className="topbar">
         <button className="collapse-btn" title="收起侧栏">
           <Icon name="sidebar-collapse" />
         </button>
         <div className="page-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ width: 12, height: 12, borderRadius: 4, background: project.color || "var(--dida-primary)", display: "inline-block" }} />
+          <span className="project-color-dot" style={{ background: project.color || "var(--dida-primary)" }} />
           {project.name}
         </div>
-        <span className="filter-tab" style={{ cursor: "pointer", marginLeft: 12 }} onClick={() => setShowStatusMenu(!showStatusMenu)}>
-          {STATUS_LABEL[project.status]} ▾
-        </span>
-        {stuck && <span className="stuck-badge" style={{ marginLeft: 8 }}>⚠ 卡住</span>}
-        <span style={{ fontSize: 13, color: "var(--dida-grey-40)", marginLeft: 12 }}>进度 {progress}%</span>
-        {!editingNextAction && (
-          <span style={{ fontSize: 13, marginLeft: 12, color: "var(--dida-grey-40)" }}>
-            下一步：{project.next_action_text || (stuck ? "无（卡住）" : "未设置")}
-            <button className="btn" style={{ padding: "2px 8px", fontSize: 12, marginLeft: 8 }} onClick={() => { setNextActionText(project.next_action_text ?? ""); setEditingNextAction(true); }}>设置</button>
-          </span>
-        )}
         <div className="topbar-actions">
           <button className="action-icon" title="排序"><Icon name="sort" /></button>
           <button className="action-icon" title="更多"><Icon name="more-titlebar" /></button>
         </div>
       </div>
 
+      {/* 项目元信息行：状态 / 进度 / 下一步 */}
+      <div className="project-meta">
+        <button className="project-status" onClick={() => setShowStatusMenu(!showStatusMenu)}>
+          {STATUS_LABEL[project.status]} <span className="meta-arrow">▾</span>
+        </button>
+        {stuck && <span className="stuck-badge">⚠ 卡住</span>}
+        <span className="meta-text">进度 {progress}%</span>
+        {!editingNextAction && (
+          <span className="meta-text">
+            下一步：{project.next_action_text || (stuck ? "无（卡住）" : "未设置")}
+            <button className="meta-link" onClick={() => { setNextActionText(project.next_action_text ?? ""); setEditingNextAction(true); }}>设置</button>
+          </span>
+        )}
+      </div>
+
       {/* 状态下拉 */}
       {showStatusMenu && (
-        <div style={{ padding: "0 22px 8px", display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <div className="status-menu">
           {Object.entries(STATUS_LABEL).map(([key, label]) => (
             <button key={key} className={`filter-tab${project.status === key ? " active" : ""}`} onClick={() => changeStatus(key)}>
               {label}
@@ -152,18 +156,18 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
         </div>
       )}
 
-      <div className="task-scroll">
-        {/* 视图切换 */}
-        <div className="view-tabs" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          {(["list", "kanban", "calendar"] as const).map((v) => (
-            <button key={v} className={`filter-tab${view === v ? " active" : ""}`} onClick={() => setView(v)}>
-              {v === "list" ? "列表" : v === "kanban" ? "看板" : "日历"}
-            </button>
-          ))}
-        </div>
+      {/* 视图切换 */}
+      <div className="view-tabs">
+        {(["list", "kanban", "calendar"] as const).map((v) => (
+          <button key={v} className={`filter-tab${view === v ? " active" : ""}`} onClick={() => setView(v)}>
+            {v === "list" ? "列表" : v === "kanban" ? "看板" : "日历"}
+          </button>
+        ))}
+      </div>
 
+      <div className={view === "calendar" ? "view-body calendar-body" : "view-body"}>
         {view === "list" && (
-          <div>
+          <div className="task-scroll">
             <div className="quick-add-bar">
               <span className="add-icon"><Icon name="add-kanban-task" /></span>
               <input
@@ -198,10 +202,12 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
             </div>
           </div>
         )}
-        {view === "kanban" && <KanbanBoard tasks={tasks} onMove={(taskId, status) => api.patch(`/api/tasks/${taskId}`, { status }).then(() => { load(); notify(); })} />}
+        {view === "kanban" && <div className="task-scroll"><KanbanBoard tasks={tasks} onMove={(taskId, status) => api.patch(`/api/tasks/${taskId}`, { status }).then(() => { load(); notify(); })} /></div>}
         {view === "calendar" && <CalendarView tasks={tasks} />}
 
-        <ProjectPanels projectId={Number(id)} project={project} onProjectChange={() => { load(); notify(); }} />
+        {view !== "calendar" && (
+          <ProjectPanels projectId={Number(id)} project={project} onProjectChange={() => { load(); notify(); }} />
+        )}
       </div>
     </>
   );

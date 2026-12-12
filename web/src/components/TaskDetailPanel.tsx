@@ -1,16 +1,52 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Task, Project, Tag } from "../types";
+import { Icon } from "../icons/Icon";
 
-// 内联详情面板（滴答清单风格：点击任务展开，非模态框）
+const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
+
+// 优先级图标对应滴答 priority-0/1/2/3（p0 灰 / p1 蓝 / p2 橙 / p3 红）
+const PRIORITY_ICON: Record<string, string> = {
+  none: "priority-0",
+  low: "priority-1",
+  medium: "priority-2",
+  high: "priority-3",
+};
+
+const PRIORITY_LABEL: Record<string, string> = {
+  none: "无",
+  low: "低",
+  medium: "中",
+  high: "高",
+};
+
+function formatDate(dueDate: string): string {
+  const today = new Date();
+  const [y, m, d] = dueDate.split("-").map(Number);
+  const due = new Date(y, m - 1, d);
+  const same = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  if (same(due, today)) return "今天";
+  if (same(due, tomorrow)) return "明天";
+  if (y === today.getFullYear()) return `${m}月${d}日`;
+  return `${y}年${m}月${d}日`;
+}
+
+// 任务详情面板（滴答结构：header 工具栏 → 标题 → 正文 → 清单/标签 → 子任务）
 export function TaskDetailPanel({
   task,
   projects,
   onChanged,
+  onClose,
+  docked,
 }: {
   task: Task;
   projects: Project[];
   onChanged: () => void;
+  onClose?: () => void;
+  docked?: boolean;
 }) {
   const [title, setTitle] = useState(task.title);
   const [projectId, setProjectId] = useState(task.project_id);
@@ -22,6 +58,10 @@ export function TaskDetailPanel({
   const [newTag, setNewTag] = useState("");
   const [subtasks, setSubtasks] = useState<Task[]>([]);
   const [newSubtask, setNewSubtask] = useState("");
+  const [showDateInput, setShowDateInput] = useState(false);
+
+  const done = task.status === "done";
+  const overdue = !!task.overdue && !done;
 
   useEffect(() => {
     api.get<Tag[]>("/api/tags").then(setAllTags).catch(() => {});
@@ -32,6 +72,17 @@ export function TaskDetailPanel({
   const saveField = async (payload: Record<string, unknown>) => {
     await api.patch(`/api/tasks/${task.id}`, payload);
     onChanged();
+  };
+
+  const toggleDone = async () => {
+    await saveField({ status: done ? "todo" : "done" });
+  };
+
+  const cyclePriority = async () => {
+    const idx = PRIORITY_CYCLE.indexOf(priority as any);
+    const next = PRIORITY_CYCLE[(idx + 1) % PRIORITY_CYCLE.length];
+    setPriority(next);
+    await saveField({ priority: next });
   };
 
   const addTag = async () => {
@@ -76,109 +127,145 @@ export function TaskDetailPanel({
   };
 
   return (
-    <div className="inline-detail" onClick={(e) => e.stopPropagation()}>
-      <div className="form-field">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => saveField({ title: title.trim() || task.title })} />
+    <div className={`inline-detail${docked ? " docked" : ""}`} onClick={(e) => e.stopPropagation()}>
+      {/* 关闭按钮（滴答 right-menu：面板左上角绝对定位） */}
+      {onClose && (
+        <button className="detail-close-btn" title="关闭" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      )}
+
+      {/* header 工具栏：完成态 + 日期 + 优先级（滴答 td-bar） */}
+      <div className="td-bar">
+        <button className="td-bar-btn td-check" title={done ? "标记未完成" : "标记完成"} onClick={toggleDone}>
+          <Icon name={done ? "completed" : "checkbox"} className={`priority-${priority === "none" ? 0 : ["low", "medium", "high"].indexOf(priority) + 1}`} />
+        </button>
+
+        <div className="td-bar-btn td-date">
+          <button className="td-date-trigger" onClick={() => setShowDateInput((v) => !v)}>
+            <Icon name="date-unselected" className={overdue ? "overdue" : ""} />
+            <span className={overdue ? "overdue" : ""}>
+              {dueDate ? formatDate(dueDate) : "设置日期"}
+            </span>
+          </button>
+          {showDateInput && (
+            <span className="td-date-input">
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                onBlur={() => { saveField({ due_date: dueDate || null }); setShowDateInput(false); }}
+                autoFocus
+              />
+            </span>
+          )}
+        </div>
+
+        <button className="td-bar-btn td-priority" title={`优先级：${PRIORITY_LABEL[priority]}`} onClick={cyclePriority}>
+          <Icon name={PRIORITY_ICON[priority]} />
+        </button>
       </div>
 
-      <div className="form-field">
-        <label>所属项目</label>
-        <select value={projectId ?? ""} onChange={(e) => {
-          const v = e.target.value ? Number(e.target.value) : null;
-          setProjectId(v);
-          saveField({ project_id: v });
-        }}>
-          <option value="">收件箱</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </select>
+      {/* 标题（19px 粗体，可编辑） */}
+      <div className="td-caption">
+        <input
+          className="td-title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onBlur={() => saveField({ title: title.trim() || task.title })}
+          placeholder="任务标题"
+        />
       </div>
 
-      <div className="form-field">
-        <label>优先级</label>
-        <select value={priority} onChange={(e) => {
-          setPriority(e.target.value as any);
-          saveField({ priority: e.target.value });
-        }}>
-          <option value="none">无</option>
-          <option value="low">低</option>
-          <option value="medium">中</option>
-          <option value="high">高</option>
-        </select>
+      {/* 正文 */}
+      <div className="td-section">
+        <textarea
+          className="td-content"
+          rows={4}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onBlur={() => saveField({ notes: notes || null })}
+          placeholder="输入内容或使用 / 快速插入"
+        />
       </div>
 
-      <div className="form-field">
-        <label>日期</label>
-        <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} onBlur={() => saveField({ due_date: dueDate || null })} />
-      </div>
+      {/* 清单 + 标签 */}
+      <div className="td-section td-tag-view">
+        <div className="td-chip-row">
+          <label className="td-chip td-chip-list">
+            <Icon name="normal-list" />
+            <select
+              value={projectId ?? ""}
+              onChange={(e) => {
+                const v = e.target.value ? Number(e.target.value) : null;
+                setProjectId(v);
+                saveField({ project_id: v });
+              }}
+            >
+              <option value="">收集箱</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </label>
 
-      <div className="form-field">
-        <label>标签</label>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
           {allTags.map((t) => {
             const on = selectedTags.includes(t.id);
             return (
-              <span
+              <button
                 key={t.id}
+                className={`td-chip${on ? " on" : ""}`}
                 onClick={() => toggleTag(t.id)}
-                style={{
-                  padding: "3px 10px",
-                  borderRadius: 12,
-                  cursor: "pointer",
-                  fontSize: 12,
-                  background: on ? "var(--dida-primary)" : "var(--dida-grey-8)",
-                  color: on ? "#fff" : "var(--dida-grey)",
-                }}
               >
+                <Icon name="tag" />
                 {t.name}
-              </span>
+              </button>
             );
           })}
-        </div>
-        <div style={{ display: "flex", gap: 6 }}>
+
           <input
-            style={{ flex: 1, padding: "6px 10px", border: "1px solid var(--dida-grey-10)", borderRadius: 8, fontSize: 13 }}
-            placeholder="新标签…"
+            className="td-chip-input"
+            placeholder="添加标签…"
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") addTag(); }}
           />
-          <button className="btn" style={{ padding: "6px 12px", fontSize: 13 }} onClick={addTag}>添加</button>
         </div>
       </div>
 
-      <div className="form-field">
-        <label>子任务</label>
+      {/* 子任务 */}
+      <div className="td-section">
+        <div className="td-section-title">
+          <Icon name="subtask" />
+          子任务
+          {subtasks.length > 0 && <span className="td-section-count">{subtasks.filter((s) => s.status === "done").length}/{subtasks.length}</span>}
+        </div>
+
         {subtasks.map((sub) => (
-          <div key={sub.id} className="subtask-row">
-            <input
-              type="checkbox"
-              className="round-checkbox"
-              checked={sub.status === "done"}
-              onChange={() => toggleSubtask(sub)}
-            />
-            <span style={{ flex: 1, textDecoration: sub.status === "done" ? "line-through" : "none", color: sub.status === "done" ? "#94a3b8" : "inherit" }}>
-              {sub.title}
-            </span>
-            <button className="btn" style={{ padding: "2px 8px", fontSize: 12, color: "var(--dida-dark-red)" }} onClick={() => removeSubtask(sub)}>删</button>
+          <div key={sub.id} className="td-subtask-row">
+            <button
+              className={`td-subtask-check${sub.status === "done" ? " done" : ""}`}
+              onClick={() => toggleSubtask(sub)}
+              aria-label={sub.status === "done" ? "标记未完成" : "标记完成"}
+            >
+              {sub.status === "done" && <Icon name="completed" />}
+            </button>
+            <span className={sub.status === "done" ? "done" : ""}>{sub.title}</span>
+            <button className="td-subtask-del" onClick={() => removeSubtask(sub)} title="删除">
+              <Icon name="close" />
+            </button>
           </div>
         ))}
-        <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+
+        <div className="td-subtask-add">
+          <span className="td-subtask-check" />
           <input
-            style={{ flex: 1, padding: "6px 10px", border: "1px solid var(--dida-grey-10)", borderRadius: 8, fontSize: 13 }}
             placeholder="添加子任务…"
             value={newSubtask}
             onChange={(e) => setNewSubtask(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") addSubtask(); }}
           />
-          <button className="btn" style={{ padding: "6px 12px", fontSize: 13 }} onClick={addSubtask}>添加</button>
         </div>
-      </div>
-
-      <div className="form-field">
-        <label>备注</label>
-        <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => saveField({ notes: notes || null })} />
       </div>
     </div>
   );

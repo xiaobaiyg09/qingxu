@@ -2,7 +2,8 @@ import { NavLink, useLocation } from "react-router-dom";
 import type { Project, Task } from "../types";
 import { Icon } from "../icons/Icon";
 
-// 左侧主侧栏：滴答结构 = 置顶宫格 + 智能清单(所有/收集箱/今天/明天) + 清单分组 + 标签 + 底部迷你月历
+// 左侧主侧栏（滴答结构）：
+// 置顶宫格 → 智能清单（所有/收集箱/今天/明天）→ 分隔线 → 清单 → 标签 → 底部迷你月历
 export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[] }) {
   const location = useLocation();
 
@@ -20,23 +21,32 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
   for (let i = 0; i < startWeekday; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
-  // 收件箱任务数
   const inboxCount = tasks.filter((t) => !t.project_id && t.status !== "done").length;
   const todayCount = tasks.filter((t) => t.due_date === todayDate && t.status !== "done").length;
+
+  // 本周 = 自然周（周一至周日），与后端 weekRange / PRD R9 一致
+  const dayOfWeek = (now.getDay() + 6) % 7; // 周一=0
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - dayOfWeek);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const weekStart = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
+  const weekEnd = `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, "0")}-${String(sunday.getDate()).padStart(2, "0")}`;
+  const weekCount = tasks.filter((t) => t.due_date && t.due_date >= weekStart && t.due_date <= weekEnd).length;
 
   const smartItems = [
     { to: "/all", label: "所有", icon: "all-list", count: tasks.filter((t) => t.parent_id === null).length },
     { to: "/inbox", label: "收集箱", icon: "inbox-list", count: inboxCount },
     { to: "/today", label: "今天", icon: "today-list", count: todayCount },
-    { to: "/week", label: "最近七天", icon: "tomorrow-list", count: 0 },
+    { to: "/week", label: "本周", icon: "tomorrow-list", count: weekCount },
   ];
 
   const activeProjects = projects.filter((p) => p.status === "active");
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-scroll">
-        {/* 置顶清单宫格 */}
+      {/* 置顶清单宫格 */}
+      <div className="pin-area">
         <div className="pinned-grid">
           {activeProjects.slice(0, 8).map((p) => (
             <NavLink key={p.id} to={`/project/${p.id}`} className="pinned-item" title={p.name}>
@@ -47,7 +57,9 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
             </NavLink>
           ))}
         </div>
+      </div>
 
+      <div className="sidebar-scroll">
         {/* 智能清单 */}
         <div className="sidebar-section">
           {smartItems.map((item) => (
@@ -65,15 +77,14 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
           ))}
         </div>
 
+        <div className="sidebar-divider" />
+
         {/* 清单（项目） */}
         <div className="sidebar-section">
           <div className="sidebar-section-title">清单</div>
           <NavLink to="/projects" className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}>
-            <span className="item-chevron">
-              <Icon name="chevron-folder" />
-            </span>
             <span className="item-icon">
-              <span className="list-color-dot" style={{ background: "var(--dida-grey-40)" }} />
+              <Icon name="folder" />
             </span>
             <span className="item-label">全部项目</span>
           </NavLink>
@@ -84,13 +95,14 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
               className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}
             >
               <span className="item-icon">
-                <span className="list-color-dot" style={{ background: p.color || "#4772fa" }} />
+                <Icon name="normal-list" />
               </span>
               <span className="item-label">{p.name}</span>
+              <span className="item-color-dot" style={{ background: p.color || "#4772fa" }} />
             </NavLink>
           ))}
           <NavLink to="/projects" className="sidebar-add">
-            <Icon name="add-small" />
+            <Icon name="add" />
             添加清单
           </NavLink>
         </div>

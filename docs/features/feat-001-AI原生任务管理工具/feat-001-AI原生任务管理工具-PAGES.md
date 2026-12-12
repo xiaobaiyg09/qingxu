@@ -148,37 +148,56 @@ flowchart LR
 
 ## 四、视觉方向
 
-> 基于 `ui-ux-pro-max` skill 推荐综合。Product 域推荐「Flat Design + Micro-interactions」（次要 Minimalism），Style 域推荐「Minimal & Direct」，Typography 推荐「Friendly SaaS」，Color 推荐 Productivity Tool 配色。
+> **维护变更 `20261213-001`**：视觉基线从「ui-ux-pro-max skill 推荐配色」改为「滴答清单官方暗色主题 1:1 对齐」，色值全部取自参考页面 `css/所有 - 滴答清单.css` 的 `[data-theme=night-dark-theme]` 变量表。[查看记录](changes/chg-20261213-001-滴答清单视觉对齐.md)
 
-**色彩**（取自 skill Productivity Tool 配色，微调适配本地工具）：
+> 视觉基线：滴答清单官方 Web 端暗色主题（night-dark-theme）。设计参考页面位于 `参考页面/`，实现以该页面的真实 DOM 结构、CSS 变量和官方 SVG 图标为准。
+
+**色彩**（取自参考页面 `[data-theme=night-dark-theme]` 变量表，非推测值）：
 
 | 角色 | 色值 | 用途 |
 |------|------|------|
-| Primary 主色 | `#3B82F6` | 主要按钮、选中态、高亮 |
-| Secondary 辅助色 | `#60A5FA` | 次要元素、hover |
-| CTA 强调 | `#F97316` | 新建任务/项目的主 CTA（与主色形成对比） |
-| Background 背景 | `#F8FAFC` | 页面背景 |
-| Text 正文 | `#1E293B` | 主文字 |
-| Border 边框 | `#E2E8F0` | 分隔线、卡片边框 |
-| 语义·成功 | `#22C55E` | 已完成 |
-| 语义·警告 | `#F59E0B` | 逾期、卡住 |
-| 语义·错误 | `#EF4444` | 删除、错误 |
+| Primary 主色 | `#4772FA`（`--color-primary:71,114,250`） | 主要按钮、选中态、今日高亮 |
+| Screen 背景 | `#1C1C1C`（`--color-screen-background:28,28,28`） | 主内容区、详情面板底色 |
+| 侧栏背景 | `#1C1C1C`（`--color-sidebar-bg-color:28,28,28`） | 清单侧栏（与主内容同色，靠 1px 分隔线区分） |
+| 窄栏背景 | `#242424`（`--color-left-sidebar-bg-color:36,36,36`） | 最左侧 50px 图标窄栏 |
+| 优先级·高 | `#E13E39`（`--color-priority-high`） | 任务行 checkbox、任务块色条 |
+| 优先级·中 | `#FAA80C`（`--color-priority-medium`） | 同上 |
+| 优先级·低 | `#4772FA`（`--color-primary`） | 同上 |
+| 逾期 | `#E03131`（`--color-dark-red`） | 逾期日期文字 |
+| 成功 | `#0CCE9C`（`--color-green`） | 已完成标记 |
 
-**字体层级**（中文界面，拉丁字体用 Plus Jakarta Sans，中文回退系统字体）：
+**灰色阶梯**（`--color-grey:255,255,255` + 透明度变体）：grey-3 / 5 / 8 / 10 / 20 / 30 / 40 / 60 / 80，对应 `--opacity-variant-grey-*`。语义：grey-80 为正文、grey-40 为辅助文字与图标、grey-8/5 为分隔线与 hover 底、grey-30/20 为分组标题与占位符。
+
+**字体层级**（中文界面，拉丁字体用系统字体）：
 
 | 层级 | 字体 | 大小 | 字重 |
 |------|------|------|------|
-| 页面标题 H1 | Plus Jakarta Sans / PingFang SC | 24px | 700 |
-| 区块标题 H2/H3 | 同上 | 18px / 16px | 600 |
-| 正文 | Plus Jakarta Sans / PingFang SC | 14px | 400 |
-| 辅助文字 | 同上 | 12px | 400 |
+| 页面标题（顶栏） | PingFang SC / 系统字体 | 20px | 600 |
+| 详情面板标题 | 同上 | 19px | 700 |
+| 正文 / 任务标题 | 同上 | 14px | 400 |
+| 辅助文字 / 计数 | 同上 | 12px | 400 |
 
-**间距系统**：4 / 8 / 12 / 16 / 24 / 32 px（基数 4px）
+**间距系统**：4 / 8 / 12 / 16 / 22 / 24 / 32 px（基数 4px；顶栏内边距 15px 22px）
 
-**图标风格**：线性（Lucide），统一 24×24 viewBox，stroke 1.5
+**图标风格**：滴答清单官方 SVG sprite（从参考页面 `__SVG_SPRITE_NODE__` 提取），按图标原始 viewBox 渲染（16/24/28/30/48 均有），`fill: currentColor` 上色。清单行 checkbox 随优先级着色（p0 灰 / p1 蓝 / p2 橙 / p3 红）。
 
 **关键 UX 准则**（来自 skill UX 域）：
 - 空状态必须给引导，不允许空白屏
 - 逾期/卡住等状态**不能只用颜色区分**，需配合图标/文字（Color Only 反模式）
 - 拖拽需有 `cursor-pointer` 和 hover 反馈，过渡 150-200ms
 - 错误信息用 `role="alert"` 或 aria-live 播报
+
+**布局规格（滴答 DOM 结构）**：
+
+| 区域 | 规格 |
+|------|------|
+| 图标窄栏 | 50px 宽，`#242424` 底，右侧 1px `grey-5` 边框；图标 28×28 |
+| 清单侧栏 | 240px 宽；置顶宫格每格 46×56（图标块 28×28 + 名称 12px scale 0.84）；清单行 36px 高、`rounded-10`、左右 12px 内边距；分组标题 12px/700/grey-30 |
+| 顶栏 | `padding: 15px 22px`；标题 20px/600；右侧排序与更多图标 20×20 |
+| 快速添加栏 | `rounded-10`，底色 `grey-3`，最小高 40px，内嵌 24×24 添加图标 |
+| 任务行 | 40px 高；checkbox 绝对定位 `left:16px`（17×17）；标题区 `margin-left:40px`；行底 1px 分隔线 `left:58px/right:30px`，hover 时隐藏 |
+| 分组标题 | 28px 高；折叠三角 12×12（展开朝下，折叠转 -90° 朝右）+ 14px/600 名称 + 12px 计数 |
+| 右侧详情面板 | 宽度 36%（320–520px）；顶部 30px 工具栏（完成态 / 日期 / 优先级）+ 19px 粗体标题 + 正文 + 清单/标签 chip + 子任务列表；左上角 18px 关闭按钮 |
+| 日历·月视图 | 星期表头 32px 高 + 底部 1px 分隔线；单元格最小 78px；日期圆形 24×24（今日填主色）；任务块 18px 高 + 左侧 4px 优先级色条 |
+| 日历·周视图 | 左侧时间轴 68px（第 N 周 + GMT+8 + 逐小时刻度）；右侧 7 列 + 全天行 + 60px 小时网格 |
+

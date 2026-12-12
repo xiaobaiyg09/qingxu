@@ -23,7 +23,7 @@ export function ListView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [quickAdd, setQuickAdd] = useState("");
-  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
 
   const projectNameMap = new Map(projects.map((p) => [p.id, p.name]));
@@ -79,6 +79,8 @@ export function ListView({
     load();
   };
 
+  const selectedTask = tasks.find((t) => t.id === selectedId) ?? null;
+
   return (
     <>
       {/* 顶部工具栏（滴答结构） */}
@@ -97,58 +99,119 @@ export function ListView({
         </div>
       </div>
 
-      <div className="task-scroll">
-        {/* 快速添加栏 */}
-        <div className="quick-add-bar">
-          <span className="add-icon">
-            <Icon name="add-kanban-task" />
-          </span>
-          <input
-            value={quickAdd}
-            onChange={(e) => setQuickAdd(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") quickAddTask();
-            }}
-            placeholder={`添加任务至"${title}"`}
-          />
+      <div className="list-detail-wrap">
+        <div className="task-scroll">
+          {/* 快速添加栏 */}
+          <div className="quick-add-bar">
+            <span className="add-icon">
+              <Icon name="add-kanban-task" />
+            </span>
+            <input
+              value={quickAdd}
+              onChange={(e) => setQuickAdd(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") quickAddTask();
+              }}
+              placeholder={`添加任务至"${title}"`}
+            />
+          </div>
+
+          {loading ? (
+            <div className="empty-state">加载中…</div>
+          ) : error ? (
+            <div className="error-state">
+              <p>加载失败</p>
+              <button className="btn" onClick={load}>重试</button>
+            </div>
+          ) : tasks.length === 0 ? (
+            <EmptyState title={`${title}没有任务`} />
+          ) : (
+            <div className="task-list">
+              <GroupedTasks
+                tasks={tasks}
+                projectNameMap={projectNameMap}
+                subtaskMap={subtaskMap}
+                selectedId={selectedId}
+                onToggle={toggleTask}
+                onOpen={setSelectedId}
+              />
+            </div>
+          )}
         </div>
 
-        {loading ? (
-          <div className="empty-state">加载中…</div>
-        ) : error ? (
-          <div className="error-state">
-            <p>加载失败</p>
-            <button className="btn" onClick={load}>重试</button>
-          </div>
-        ) : tasks.length === 0 ? (
-          <EmptyState title={`${title}没有任务`} />
-        ) : (
-          <div className="task-list">
-            {tasks.map((t) => (
-              <div key={t.id}>
+        {/* 右侧常驻详情面板（滴答：36% 宽） */}
+        {selectedTask && (
+          <TaskDetailPanel
+            task={selectedTask}
+            projects={projects}
+            onChanged={() => { load(); notify(); }}
+            onClose={() => setSelectedId(null)}
+            docked
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+// 任务分组显示（滴答 section-header：三角折叠 + 组名 + 计数）
+function GroupedTasks({
+  tasks,
+  projectNameMap,
+  subtaskMap,
+  selectedId,
+  onToggle,
+  onOpen,
+}: {
+  tasks: Task[];
+  projectNameMap: Map<number, string>;
+  subtaskMap: Record<number, { done: number; total: number }>;
+  selectedId: number | null;
+  onToggle: (t: Task) => void;
+  onOpen: (id: number) => void;
+}) {
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  // 分组：null 项目 → 收集箱；其余按项目分组
+  const groups = new Map<string, Task[]>();
+  for (const t of tasks) {
+    const key = t.project_id == null ? "__inbox__" : `p${t.project_id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(t);
+  }
+
+  return (
+    <>
+      {Array.from(groups.entries()).map(([key, groupTasks]) => {
+        const isInbox = key === "__inbox__";
+        const groupName = isInbox ? "收集箱" : projectNameMap.get(Number(key.slice(1))) ?? "未命名清单";
+        const isCollapsed = collapsed[key] ?? false;
+        return (
+          <div key={key}>
+            <div
+              className="task-group-header"
+              onClick={() => setCollapsed((c) => ({ ...c, [key]: !isCollapsed }))}
+            >
+              <span className={`group-chevron${isCollapsed ? " collapsed" : ""}`}>
+                <Icon name="thin-triangle-down" />
+              </span>
+              {groupName}
+              <span className="group-count">{groupTasks.length}</span>
+            </div>
+            {!isCollapsed && groupTasks.map((t) => (
+              <div key={t.id} className={selectedId === t.id ? "task-row-selected" : ""}>
                 <TaskRow
                   task={t}
                   projectName={t.project_id ? projectNameMap.get(t.project_id) : undefined}
                   subtaskInfo={subtaskMap[t.id]}
-                  onToggle={() => toggleTask(t)}
-                  onOpen={() => setExpandedId(expandedId === t.id ? null : t.id)}
+                  onToggle={() => onToggle(t)}
+                  onOpen={() => onOpen(t.id)}
                 />
-                {expandedId === t.id && (
-                  <TaskDetailPanel
-                    task={t}
-                    projects={projects}
-                    onChanged={() => {
-                      load();
-                      loadSubtaskProgress(t.id);
-                      notify();
-                    }}
-                  />
-                )}
               </div>
             ))}
           </div>
-        )}
-      </div>
+        );
+      })}
     </>
   );
 }
