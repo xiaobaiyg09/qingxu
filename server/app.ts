@@ -1,0 +1,13 @@
+import Fastify, { FastifyInstance } from "fastify";
+import type Database from "better-sqlite3";
+
+// buildApp：构建 Fastify 实例并注册路由。传入 db 以便测试注入内存库。
+export function buildApp(db: Database.Database): FastifyInstance {
+  const app = Fastify();
+
+  app.get("/api/health", async () => {
+    return { status: "ok" };
+  });
+
+  return app;
+}
