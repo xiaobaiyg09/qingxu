@@ -7,7 +7,7 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
   const now = () => new Date().toISOString();
 
   app.get("/api/tasks", async (req) => {
-    const { filter, project_id } = req.query as { filter?: string; project_id?: string };
+    const { filter, project_id, parent_id } = req.query as { filter?: string; project_id?: string; parent_id?: string };
     let sql = "SELECT * FROM tasks";
     const conds: string[] = [];
     const params: unknown[] = [];
@@ -16,10 +16,13 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       conds.push("project_id=?");
       params.push(project_id);
     }
-    const { parent_id } = req.query as { parent_id?: string };
     if (parent_id) {
+      // 显式查子任务（PRD R16）
       conds.push("parent_id=?");
       params.push(parent_id);
+    } else {
+      // 默认只返回顶层任务，子任务跟随父任务折叠（PRD 假设4）
+      conds.push("parent_id IS NULL");
     }
     if (filter === "today") {
       conds.push("due_date=?");
