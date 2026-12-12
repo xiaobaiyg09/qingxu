@@ -87,7 +87,7 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
                 </div>
                 <div style={{ display: "flex", gap: 4 }} onClick={(e) => e.stopPropagation()}>
                   <button className="btn" style={{ padding: "2px 8px", fontSize: 12 }} onClick={() => { setEditingProject(p); setName(p.name); setColor(p.color || "#3b82f6"); }}>编辑</button>
-                  <button className="btn" style={{ padding: "2px 8px", fontSize: 12, color: "var(--error)" }} onClick={() => deleteProject(p)}>删除</button>
+                  <button className="btn" style={{ padding: "2px 8px", fontSize: 12, color: "var(--dida-dark-red)" }} onClick={() => deleteProject(p)}>删除</button>
                 </div>
               </div>
               {p.group_name && <div style={{ fontSize: 12, color: "#64748b" }}>{p.group_name}</div>}

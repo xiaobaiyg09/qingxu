@@ -1,13 +1,23 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Task, Project } from "../types";
+import { Icon } from "../icons/Icon";
 import { TaskRow } from "../components/TaskRow";
-import { EmptyState } from "../components/EmptyState";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
+import { EmptyState } from "../components/EmptyState";
 
 const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
-export function ListView({ title, filter }: { title: string; filter: string }) {
+// 滴答清单列表页：顶部工具栏 + 快速添加栏 + 任务列表（分组暂用单组）
+export function ListView({
+  title,
+  filter,
+  onChanged,
+}: {
+  title: string;
+  filter: string;
+  onChanged?: () => void;
+}) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,6 +25,8 @@ export function ListView({ title, filter }: { title: string; filter: string }) {
   const [quickAdd, setQuickAdd] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
+
+  const projectNameMap = new Map(projects.map((p) => [p.id, p.name]));
 
   const load = () => {
     setLoading(true);
@@ -41,18 +53,23 @@ export function ListView({ title, filter }: { title: string; filter: string }) {
     api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
   }, [filter]);
 
-  // 快速添加：回车创建任务（滴答清单交互）
+  const notify = () => {
+    onChanged?.();
+  };
+
   const quickAddTask = async () => {
     if (!quickAdd.trim()) return;
     await api.post("/api/tasks", { title: quickAdd.trim() });
     setQuickAdd("");
     load();
+    notify();
   };
 
   const toggleTask = async (task: Task) => {
     const newStatus = task.status === "done" ? "todo" : "done";
     await api.patch(`/api/tasks/${task.id}`, { status: newStatus });
     load();
+    notify();
   };
 
   const cyclePriority = async (task: Task) => {
@@ -62,64 +79,76 @@ export function ListView({ title, filter }: { title: string; filter: string }) {
     load();
   };
 
-  if (loading) {
-    return <div className="page-title">加载中…</div>;
-  }
-  if (error) {
-    return (
-      <div className="error-state">
-        <p>加载失败</p>
-        <button className="btn" onClick={load}>重试</button>
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <h1 className="page-title">
-        {title} <span style={{ fontSize: 14, color: "#64748b" }}>{tasks.length}</span>
-      </h1>
-
-      {/* 快速添加栏（滴答清单：回车即创建） */}
-      <div className="quick-add">
-        <span className="plus">＋</span>
-        <input
-          value={quickAdd}
-          onChange={(e) => setQuickAdd(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") quickAddTask();
-          }}
-          placeholder="添加任务，回车创建"
-        />
+    <>
+      {/* 顶部工具栏（滴答结构） */}
+      <div className="topbar">
+        <button className="collapse-btn" title="收起侧栏">
+          <Icon name="sidebar-collapse" />
+        </button>
+        <div className="page-title">{title}</div>
+        <div className="topbar-actions">
+          <button className="action-icon" title="排序">
+            <Icon name="sort" />
+          </button>
+          <button className="action-icon" title="更多">
+            <Icon name="more-titlebar" />
+          </button>
+        </div>
       </div>
 
-      {tasks.length === 0 ? (
-        <EmptyState title={`${title}没有任务`} />
-      ) : (
-        <div className="task-list">
-          {tasks.map((t) => (
-            <div key={t.id}>
-              <TaskRow
-                task={t}
-                onToggle={() => toggleTask(t)}
-                onEdit={() => setExpandedId(expandedId === t.id ? null : t.id)}
-                onCyclePriority={() => cyclePriority(t)}
-                subtaskInfo={subtaskMap[t.id]}
-              />
-              {expandedId === t.id && (
-                <TaskDetailPanel
-                  task={t}
-                  projects={projects}
-                  onChanged={() => {
-                    load();
-                    loadSubtaskProgress(t.id);
-                  }}
-                />
-              )}
-            </div>
-          ))}
+      <div className="task-scroll">
+        {/* 快速添加栏 */}
+        <div className="quick-add-bar">
+          <span className="add-icon">
+            <Icon name="add-kanban-task" />
+          </span>
+          <input
+            value={quickAdd}
+            onChange={(e) => setQuickAdd(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") quickAddTask();
+            }}
+            placeholder={`添加任务至"${title}"`}
+          />
         </div>
-      )}
-    </div>
+
+        {loading ? (
+          <div className="empty-state">加载中…</div>
+        ) : error ? (
+          <div className="error-state">
+            <p>加载失败</p>
+            <button className="btn" onClick={load}>重试</button>
+          </div>
+        ) : tasks.length === 0 ? (
+          <EmptyState title={`${title}没有任务`} />
+        ) : (
+          <div className="task-list">
+            {tasks.map((t) => (
+              <div key={t.id}>
+                <TaskRow
+                  task={t}
+                  projectName={t.project_id ? projectNameMap.get(t.project_id) : undefined}
+                  subtaskInfo={subtaskMap[t.id]}
+                  onToggle={() => toggleTask(t)}
+                  onOpen={() => setExpandedId(expandedId === t.id ? null : t.id)}
+                />
+                {expandedId === t.id && (
+                  <TaskDetailPanel
+                    task={t}
+                    projects={projects}
+                    onChanged={() => {
+                      load();
+                      loadSubtaskProgress(t.id);
+                      notify();
+                    }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

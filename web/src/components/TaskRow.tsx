@@ -1,81 +1,93 @@
 import type { Task } from "../types";
+import { Icon } from "../icons/Icon";
 
-// 旗帜优先级（滴答清单风格：红/橙/蓝/灰）
-const FLAG: Record<string, { color: string; label: string }> = {
-  high: { color: "#ef4444", label: "高" },
-  medium: { color: "#f59e0b", label: "中" },
-  low: { color: "#3b82f6", label: "低" },
-  none: { color: "#cbd5e1", label: "无" },
+// 滴答 checkbox 图标随优先级着色（p0 灰/p1 蓝/p2 橙/p3 红）
+const PRIORITY_CLASS: Record<string, string> = {
+  none: "priority-0",
+  low: "priority-1",
+  medium: "priority-2",
+  high: "priority-3",
 };
 
-const TAG_COLORS = ["#eff6ff", "#f0fdf4", "#fef3c7", "#fce7f3", "#f1f5f9"];
+function formatDue(dueDate: string): string {
+  // 滴答格式：12月2日 / 明天 / 今天
+  const today = new Date();
+  const [y, m, d] = dueDate.split("-").map(Number);
+  const due = new Date(y, m - 1, d);
+  const isSameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  if (isSameDay(due, today)) return "今天";
+  if (isSameDay(due, tomorrow)) return "明天";
+  const nowYear = today.getFullYear();
+  if (y === nowYear) return `${m}月${d}日`;
+  return `${y}年${m}月${d}日`;
+}
 
 export function TaskRow({
   task,
-  onToggle,
-  onEdit,
-  onCyclePriority,
+  projectName,
   subtaskInfo,
+  onToggle,
+  onOpen,
 }: {
   task: Task;
-  onToggle: () => void;
-  onEdit: () => void;
-  onCyclePriority: () => void;
+  projectName?: string;
   subtaskInfo?: { done: number; total: number };
+  onToggle: () => void;
+  onOpen: () => void;
 }) {
-  const cls = [
-    "task-row",
-    task.status === "done" ? "done" : "",
-    task.overdue ? "overdue" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
-  const flag = FLAG[task.priority] ?? FLAG.none;
+  const done = task.status === "done";
+  const overdue = task.overdue && !done;
   const hasSubtasks = subtaskInfo && subtaskInfo.total > 0;
 
   return (
-    <div className={cls} onClick={onEdit}>
-      <input
-        type="checkbox"
-        className="round-checkbox"
-        checked={task.status === "done"}
-        onChange={(e) => {
-          e.stopPropagation();
-          onToggle();
-        }}
-      />
-      <span className="task-title">{task.title}</span>
-      {(task.tags ?? []).map((t, i) => (
-        <span
-          key={t}
-          className="tag-chip"
-          style={{ background: TAG_COLORS[i % TAG_COLORS.length], color: "#475569" }}
-        >
-          {t}
-        </span>
-      ))}
-      {hasSubtasks && (
-        <span
-          className="subtask-count"
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit();
-          }}
-        >
-          {subtaskInfo!.done}/{subtaskInfo!.total}
-        </span>
-      )}
-      {task.due_date && <span className="task-due">{task.due_date.slice(5)}</span>}
-      <span
-        className={`priority-flag ${task.priority}`}
-        title={`优先级：${flag.label}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          onCyclePriority();
-        }}
-      >
-        ⚑
+    <div
+      className={`task-row${done ? " done" : ""}`}
+      onClick={onOpen}
+      data-testid="task-row"
+    >
+      <span className="task-drag">
+        <Icon name="drag" />
+      </span>
+
+      {/* 圆角方形 checkbox（滴答官方图标，随优先级着色） */}
+      <span className="task-check" onClick={(e) => { e.stopPropagation(); onToggle(); }}>
+        {done ? (
+          <span className={`checked-fill priority-bg-${PRIORITY_CLASS[task.priority]}`} style={{ background: "var(--dida-primary)" }}>
+            <Icon name="completed" />
+          </span>
+        ) : (
+          <Icon name="checkbox" className={PRIORITY_CLASS[task.priority]} />
+        )}
+      </span>
+
+      <div className="task-inner">
+        <div className="task-title">{task.title}</div>
+        <div className="task-tips">
+          {hasSubtasks && (
+            <span className="task-tip">
+              <Icon name="subtask" className="mini-icon" />
+              {subtaskInfo!.done}/{subtaskInfo!.total}
+            </span>
+          )}
+          {task.notes && (
+            <span className="task-tip">
+              <Icon name="item-note" className="mini-icon" />
+            </span>
+          )}
+          {projectName && (
+            <span className="task-tip">{projectName}</span>
+          )}
+          {task.due_date && (
+            <span className={`task-tip due${overdue ? " overdue" : ""}`}>{formatDue(task.due_date)}</span>
+          )}
+        </div>
+      </div>
+
+      <span className="task-more">
+        <Icon name="more-for-task" />
       </span>
     </div>
   );

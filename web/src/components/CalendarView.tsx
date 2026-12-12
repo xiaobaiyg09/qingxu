@@ -83,7 +83,7 @@ export function CalendarView({ tasks }: { tasks: Task[] }) {
           const dayTasks = tasks.filter((t) => t.due_date === ds);
           const isToday = ds === toDateStr(new Date());
           return (
-            <div key={ds} className="calendar-cell" style={isToday ? { borderColor: "var(--primary)" } : undefined}>
+            <div key={ds} className="calendar-cell" style={isToday ? { borderColor: "var(--dida-primary)" } : undefined}>
               <div className="date-num">{WEEKDAYS[d.getDay()]} {d.getDate()}</div>
               {dayTasks.map((t) => (
                 <div key={t.id} className="calendar-task">{t.title}</div>

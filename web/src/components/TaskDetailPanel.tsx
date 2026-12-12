@@ -127,8 +127,8 @@ export function TaskDetailPanel({
                   borderRadius: 12,
                   cursor: "pointer",
                   fontSize: 12,
-                  background: on ? "var(--primary)" : "#f1f5f9",
-                  color: on ? "#fff" : "var(--text)",
+                  background: on ? "var(--dida-primary)" : "var(--dida-grey-8)",
+                  color: on ? "#fff" : "var(--dida-grey)",
                 }}
               >
                 {t.name}
@@ -138,7 +138,7 @@ export function TaskDetailPanel({
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           <input
-            style={{ flex: 1, padding: "6px 10px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 13 }}
+            style={{ flex: 1, padding: "6px 10px", border: "1px solid var(--dida-grey-10)", borderRadius: 8, fontSize: 13 }}
             placeholder="新标签…"
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
@@ -161,12 +161,12 @@ export function TaskDetailPanel({
             <span style={{ flex: 1, textDecoration: sub.status === "done" ? "line-through" : "none", color: sub.status === "done" ? "#94a3b8" : "inherit" }}>
               {sub.title}
             </span>
-            <button className="btn" style={{ padding: "2px 8px", fontSize: 12, color: "var(--error)" }} onClick={() => removeSubtask(sub)}>删</button>
+            <button className="btn" style={{ padding: "2px 8px", fontSize: 12, color: "var(--dida-dark-red)" }} onClick={() => removeSubtask(sub)}>删</button>
           </div>
         ))}
         <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
           <input
-            style={{ flex: 1, padding: "6px 10px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 13 }}
+            style={{ flex: 1, padding: "6px 10px", border: "1px solid var(--dida-grey-10)", borderRadius: 8, fontSize: 13 }}
             placeholder="添加子任务…"
             value={newSubtask}
             onChange={(e) => setNewSubtask(e.target.value)}
