@@ -16,6 +16,17 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     return row;
   });
 
+  // 项目进度：已完成任务数/总任务数（PRD R5）
+  app.get("/api/projects/:id/progress", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const row = db.prepare("SELECT * FROM projects WHERE id=?").get(id);
+    if (!row) return reply.code(404).send({ error: "not found" });
+    const done = (db.prepare("SELECT COUNT(*) c FROM tasks WHERE project_id=? AND status='done'").get(id) as { c: number }).c;
+    const total = (db.prepare("SELECT COUNT(*) c FROM tasks WHERE project_id=?").get(id) as { c: number }).c;
+    const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+    return { done, total, percent };
+  });
+
   app.post("/api/projects", async (req, reply) => {
     const { name, color, group_name, goal, notes, due_date } = req.body as {
       name?: string;
