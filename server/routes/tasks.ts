@@ -64,6 +64,11 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
         values.push(body[key] ?? null);
       }
     }
+    // 状态流转联动 completed_at（PRD R2）：done 写入时间，撤销清空
+    if ("status" in body) {
+      fields.push("completed_at=?");
+      values.push(body.status === "done" ? now() : null);
+    }
     fields.push("updated_at=?");
     values.push(now());
     values.push(id);
