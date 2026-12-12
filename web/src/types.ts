@@ -33,6 +33,7 @@ export interface Task {
   created_at: string;
   updated_at: string;
   overdue?: boolean;
+  tags?: string[];
 }
 
 export interface Tag {

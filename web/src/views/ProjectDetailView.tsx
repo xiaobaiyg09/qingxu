@@ -3,13 +3,15 @@ import { useParams } from "react-router-dom";
 import { api } from "../api";
 import type { Project, Task, ProgressLog, Stakeholder, CommunicationLog } from "../types";
 import { TaskRow } from "../components/TaskRow";
-import { TaskEditorModal } from "../components/TaskEditorModal";
+import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { KanbanBoard } from "../components/KanbanBoard";
 import { CalendarView } from "../components/CalendarView";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "活跃", paused: "暂停", someday: "Someday", completed: "已完成", archived: "归档",
 };
+
+const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
 export function ProjectDetailView() {
   const { id } = useParams();
@@ -19,18 +21,28 @@ export function ProjectDetailView() {
   const [progress, setProgress] = useState(0);
   const [stuck, setStuck] = useState(false);
   const [view, setView] = useState<"list" | "kanban" | "calendar">("list");
-  const [showTaskModal, setShowTaskModal] = useState(false);
-  const [editing, setEditing] = useState<Task | null>(null);
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [quickAdd, setQuickAdd] = useState("");
+  const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
   const [editingNextAction, setEditingNextAction] = useState(false);
   const [nextActionText, setNextActionText] = useState("");
 
   const load = () => {
     if (!id) return;
     api.get<Project>(`/api/projects/${id}`).then(setProject).catch(() => {});
-    api.get<Task[]>(`/api/tasks?project_id=${id}`).then(setTasks).catch(() => {});
+    api.get<Task[]>(`/api/tasks?project_id=${id}`).then((list) => {
+      setTasks(list);
+      list.forEach((t) => loadSubtaskProgress(t.id));
+    }).catch(() => {});
     api.get<{ percent: number }>(`/api/projects/${id}/progress`).then((r) => setProgress(r.percent)).catch(() => {});
     api.get<{ stuck: boolean }>(`/api/projects/${id}/stuck`).then((r) => setStuck(r.stuck)).catch(() => {});
     api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
+  };
+
+  const loadSubtaskProgress = (taskId: number) => {
+    api.get<{ done: number; total: number }>(`/api/tasks/${taskId}/progress`)
+      .then((r) => setSubtaskMap((m) => ({ ...m, [taskId]: r })))
+      .catch(() => {});
   };
 
   useEffect(() => { load(); }, [id]);
@@ -38,6 +50,20 @@ export function ProjectDetailView() {
   const toggleTask = async (task: Task) => {
     const newStatus = task.status === "done" ? "todo" : "done";
     await api.patch(`/api/tasks/${task.id}`, { status: newStatus });
+    load();
+  };
+
+  const cyclePriority = async (task: Task) => {
+    const idx = PRIORITY_CYCLE.indexOf(task.priority as any);
+    const next = PRIORITY_CYCLE[(idx + 1) % PRIORITY_CYCLE.length];
+    await api.patch(`/api/tasks/${task.id}`, { priority: next });
+    load();
+  };
+
+  const quickAddTask = async () => {
+    if (!id || !quickAdd.trim()) return;
+    await api.post("/api/tasks", { title: quickAdd.trim(), project_id: Number(id) });
+    setQuickAdd("");
     load();
   };
 
@@ -77,9 +103,6 @@ export function ProjectDetailView() {
             <button className="btn" style={{ padding: "2px 8px", fontSize: 12, marginLeft: 8 }} onClick={() => { setNextActionText(project.next_action_text ?? ""); setEditingNextAction(true); }}>设置</button>
           </span>
         )}
-        <div style={{ marginLeft: "auto" }}>
-          <button className="btn btn-primary" onClick={() => { setEditing(null); setShowTaskModal(true); }}>新建任务</button>
-        </div>
       </div>
 
       {editingNextAction && (
@@ -110,24 +133,46 @@ export function ProjectDetailView() {
       </div>
 
       {view === "list" && (
-        <div className="task-list">
-          {tasks.length === 0 ? (
-            <div className="empty-state"><p>暂无任务，新建一个</p></div>
-          ) : (
-            tasks.map((t) => (
-              <TaskRow key={t.id} task={t} onToggle={() => toggleTask(t)} onEdit={() => { setEditing(t); setShowTaskModal(true); }} />
-            ))
-          )}
+        <div>
+          <div className="quick-add">
+            <span className="plus">＋</span>
+            <input
+              value={quickAdd}
+              onChange={(e) => setQuickAdd(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") quickAddTask(); }}
+              placeholder="添加任务，回车创建"
+            />
+          </div>
+          <div className="task-list">
+            {tasks.length === 0 ? (
+              <div className="empty-state"><p>暂无任务，添加一个开始</p></div>
+            ) : (
+              tasks.map((t) => (
+                <div key={t.id}>
+                  <TaskRow
+                    task={t}
+                    onToggle={() => toggleTask(t)}
+                    onEdit={() => setExpandedId(expandedId === t.id ? null : t.id)}
+                    onCyclePriority={() => cyclePriority(t)}
+                    subtaskInfo={subtaskMap[t.id]}
+                  />
+                  {expandedId === t.id && (
+                    <TaskDetailPanel
+                      task={t}
+                      projects={projects}
+                      onChanged={() => { load(); loadSubtaskProgress(t.id); }}
+                    />
+                  )}
+                </div>
+              ))
+            )}
+          </div>
         </div>
       )}
       {view === "kanban" && <KanbanBoard tasks={tasks} onMove={(taskId, status) => api.patch(`/api/tasks/${taskId}`, { status }).then(load)} />}
       {view === "calendar" && <CalendarView tasks={tasks} />}
 
       <ProjectPanels projectId={Number(id)} project={project} onProjectChange={load} />
-
-      {showTaskModal && (
-        <TaskEditorModal task={editing} projects={projects} defaultProjectId={Number(id)} onClose={() => setShowTaskModal(false)} onSaved={load} />
-      )}
     </div>
   );
 }

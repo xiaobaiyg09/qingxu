@@ -33,8 +33,15 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     sql += " ORDER BY created_at DESC";
 
     const rows = db.prepare(sql).all(...params) as Array<Record<string, unknown>>;
-    // 逾期标记（PRD R10）
-    return rows.map((r) => ({ ...r, overdue: isOverdue(r.due_date as string | null, r.status as string) }));
+    // 逾期标记（PRD R10）+ 标签（任务行显示 chips）
+    const tagStmt = db.prepare(
+      "SELECT t.name FROM tags t JOIN task_tags tt ON t.id=tt.tag_id WHERE tt.task_id=?"
+    );
+    return rows.map((r) => ({
+      ...r,
+      overdue: isOverdue(r.due_date as string | null, r.status as string),
+      tags: (tagStmt.all(r.id) as { name: string }[]).map((t) => t.name),
+    }));
   });
 
   app.get("/api/tasks/:id", async (req, reply) => {

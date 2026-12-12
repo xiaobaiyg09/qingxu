@@ -1,20 +1,27 @@
 import type { Task } from "../types";
 
-const PRIORITY_LABEL: Record<string, string> = {
-  high: "高",
-  medium: "中",
-  low: "低",
-  none: "",
+// 旗帜优先级（滴答清单风格：红/橙/蓝/灰）
+const FLAG: Record<string, { color: string; label: string }> = {
+  high: { color: "#ef4444", label: "高" },
+  medium: { color: "#f59e0b", label: "中" },
+  low: { color: "#3b82f6", label: "低" },
+  none: { color: "#cbd5e1", label: "无" },
 };
+
+const TAG_COLORS = ["#eff6ff", "#f0fdf4", "#fef3c7", "#fce7f3", "#f1f5f9"];
 
 export function TaskRow({
   task,
   onToggle,
   onEdit,
+  onCyclePriority,
+  subtaskInfo,
 }: {
   task: Task;
   onToggle: () => void;
   onEdit: () => void;
+  onCyclePriority: () => void;
+  subtaskInfo?: { done: number; total: number };
 }) {
   const cls = [
     "task-row",
@@ -24,11 +31,14 @@ export function TaskRow({
     .filter(Boolean)
     .join(" ");
 
+  const flag = FLAG[task.priority] ?? FLAG.none;
+  const hasSubtasks = subtaskInfo && subtaskInfo.total > 0;
+
   return (
     <div className={cls} onClick={onEdit}>
       <input
         type="checkbox"
-        className="task-checkbox"
+        className="round-checkbox"
         checked={task.status === "done"}
         onChange={(e) => {
           e.stopPropagation();
@@ -36,13 +46,37 @@ export function TaskRow({
         }}
       />
       <span className="task-title">{task.title}</span>
-      {task.priority !== "none" && (
-        <span className={`priority-badge ${task.priority}`}>{PRIORITY_LABEL[task.priority]}</span>
+      {(task.tags ?? []).map((t, i) => (
+        <span
+          key={t}
+          className="tag-chip"
+          style={{ background: TAG_COLORS[i % TAG_COLORS.length], color: "#475569" }}
+        >
+          {t}
+        </span>
+      ))}
+      {hasSubtasks && (
+        <span
+          className="subtask-count"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit();
+          }}
+        >
+          {subtaskInfo!.done}/{subtaskInfo!.total}
+        </span>
       )}
-      {task.due_date && <span style={{ fontSize: 12, color: "#64748b" }}>{task.due_date}</span>}
-      {task.overdue && task.status !== "done" && (
-        <span className="stuck-badge">逾期</span>
-      )}
+      {task.due_date && <span className="task-due">{task.due_date.slice(5)}</span>}
+      <span
+        className={`priority-flag ${task.priority}`}
+        title={`优先级：${flag.label}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onCyclePriority();
+        }}
+      >
+        ⚑
+      </span>
     </div>
   );
 }
