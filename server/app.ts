@@ -1,5 +1,6 @@
 import Fastify, { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
+import { registerProjectRoutes } from "./routes/projects";
 
 // buildApp：构建 Fastify 实例并注册路由。传入 db 以便测试注入内存库。
 export function buildApp(db: Database.Database): FastifyInstance {
@@ -8,6 +9,8 @@ export function buildApp(db: Database.Database): FastifyInstance {
   app.get("/api/health", async () => {
     return { status: "ok" };
   });
+
+  registerProjectRoutes(app, db);
 
   return app;
 }

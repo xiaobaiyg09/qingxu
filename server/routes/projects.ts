@@ -1,0 +1,77 @@
+import { FastifyInstance } from "fastify";
+import type Database from "better-sqlite3";
+
+// 项目 CRUD。删除级联删除其下任务/干系人/进展/沟通记录（PRD R17）。
+export function registerProjectRoutes(app: FastifyInstance, db: Database.Database): void {
+  const now = () => new Date().toISOString();
+
+  app.get("/api/projects", async () => {
+    return db.prepare("SELECT * FROM projects ORDER BY created_at DESC").all();
+  });
+
+  app.get("/api/projects/:id", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const row = db.prepare("SELECT * FROM projects WHERE id=?").get(id);
+    if (!row) return reply.code(404).send({ error: "not found" });
+    return row;
+  });
+
+  app.post("/api/projects", async (req, reply) => {
+    const { name, color, group_name, goal, notes, due_date } = req.body as {
+      name?: string;
+      color?: string;
+      group_name?: string;
+      goal?: string;
+      notes?: string;
+      due_date?: string;
+    };
+    if (!name) return reply.code(400).send({ error: "name is required" });
+    const ts = now();
+    const info = db
+      .prepare(
+        `INSERT INTO projects(name, color, group_name, goal, notes, due_date, created_at, updated_at)
+         VALUES(?,?,?,?,?,?,?,?)`
+      )
+      .run(name, color ?? null, group_name ?? null, goal ?? null, notes ?? null, due_date ?? null, ts, ts);
+    const row = db.prepare("SELECT * FROM projects WHERE id=?").get(info.lastInsertRowid);
+    return reply.code(201).send(row);
+  });
+
+  app.patch("/api/projects/:id", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const existing = db.prepare("SELECT * FROM projects WHERE id=?").get(id);
+    if (!existing) return reply.code(404).send({ error: "not found" });
+
+    const body = req.body as Record<string, unknown>;
+    const fields: string[] = [];
+    const values: unknown[] = [];
+    const allowed = ["name", "color", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text"];
+    for (const key of allowed) {
+      if (key in body) {
+        fields.push(`${key}=?`);
+        values.push(body[key] ?? null);
+      }
+    }
+    fields.push("updated_at=?");
+    values.push(now());
+    values.push(id);
+    db.prepare(`UPDATE projects SET ${fields.join(",")} WHERE id=?`).run(...values);
+    return db.prepare("SELECT * FROM projects WHERE id=?").get(id);
+  });
+
+  app.delete("/api/projects/:id", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const existing = db.prepare("SELECT * FROM projects WHERE id=?").get(id);
+    if (!existing) return reply.code(404).send({ error: "not found" });
+
+    // 级联删除：先删沟通记录（依赖干系人），再删干系人、进展、任务、项目
+    db.prepare(
+      "DELETE FROM communication_logs WHERE stakeholder_id IN (SELECT id FROM stakeholders WHERE project_id=?)"
+    ).run(id);
+    db.prepare("DELETE FROM stakeholders WHERE project_id=?").run(id);
+    db.prepare("DELETE FROM progress_logs WHERE project_id=?").run(id);
+    db.prepare("DELETE FROM tasks WHERE project_id=?").run(id);
+    db.prepare("DELETE FROM projects WHERE id=?").run(id);
+    return reply.code(204).send();
+  });
+}

@@ -32,6 +32,7 @@ describe("S-02 项目 CRUD", () => {
       payload: { name: "旧名" },
     });
     const { id, updated_at } = created.json();
+    await new Promise((r) => setTimeout(r, 5));
     const res = await app.inject({
       method: "PATCH",
       url: `/api/projects/${id}`,
