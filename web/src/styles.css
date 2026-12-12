@@ -1082,3 +1082,98 @@ a {
 .sidebar-scroll {
   padding-bottom: 12px;
 }
+
+/* ===== 内联详情面板暗色（滴答对齐）===== */
+.inline-detail {
+  background: var(--dida-grey-5);
+  border-radius: 10px;
+  margin: 0 0 8px 18px;
+  padding: 16px;
+  width: calc(100% - 18px);
+  color: var(--dida-grey);
+}
+
+.inline-detail .form-field {
+  margin-bottom: 10px;
+}
+
+.inline-detail .form-field label {
+  display: block;
+  font-size: 12px;
+  color: var(--dida-grey-40);
+  margin-bottom: 4px;
+}
+
+.inline-detail input,
+.inline-detail select,
+.inline-detail textarea {
+  width: 100%;
+  background: var(--dida-grey-8);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  outline: none;
+  color: var(--dida-grey);
+}
+
+.inline-detail input:focus,
+.inline-detail select:focus,
+.inline-detail textarea:focus {
+  border-color: var(--dida-primary);
+}
+
+.inline-detail select {
+  width: auto;
+  min-width: 160px;
+}
+
+.inline-detail textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+.inline-detail input[type="date"] {
+  color-scheme: dark;
+  width: auto;
+  min-width: 160px;
+}
+
+/* 详情标题输入 */
+.inline-detail .form-field:first-child input {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* 子任务行复选框（方形小 checkbox） */
+.subtask-row .round-checkbox {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--dida-grey-40);
+  border-radius: 4px;
+  cursor: pointer;
+  position: relative;
+}
+
+.subtask-row .round-checkbox:checked {
+  background: var(--dida-primary);
+  border-color: var(--dida-primary);
+}
+
+.subtask-row .round-checkbox:checked::after {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+/* 拖拽柄不遮挡 checkbox（滴答把柄放在 checkbox 左侧） */
+.task-drag {
+  left: 2px;
+}
