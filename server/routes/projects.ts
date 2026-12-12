@@ -27,23 +27,34 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     return { done, total, percent };
   });
 
+  // 卡住检测：仅活跃项目且无下一步行动时 stuck（PRD R7）
+  app.get("/api/projects/:id/stuck", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const row = db.prepare("SELECT * FROM projects WHERE id=?").get(id) as { status: string; next_action_task_id: number | null; next_action_text: string | null };
+    if (!row) return reply.code(404).send({ error: "not found" });
+    const hasNextAction = row.next_action_task_id != null || (row.next_action_text != null && row.next_action_text !== "");
+    const stuck = row.status === "active" && !hasNextAction;
+    return { stuck };
+  });
+
   app.post("/api/projects", async (req, reply) => {
-    const { name, color, group_name, goal, notes, due_date } = req.body as {
+    const { name, color, group_name, goal, notes, due_date, status } = req.body as {
       name?: string;
       color?: string;
       group_name?: string;
       goal?: string;
       notes?: string;
       due_date?: string;
+      status?: string;
     };
     if (!name) return reply.code(400).send({ error: "name is required" });
     const ts = now();
     const info = db
       .prepare(
-        `INSERT INTO projects(name, color, group_name, goal, notes, due_date, created_at, updated_at)
-         VALUES(?,?,?,?,?,?,?,?)`
+        `INSERT INTO projects(name, color, group_name, status, goal, notes, due_date, created_at, updated_at)
+         VALUES(?,?,?,?,?,?,?,?,?)`
       )
-      .run(name, color ?? null, group_name ?? null, goal ?? null, notes ?? null, due_date ?? null, ts, ts);
+      .run(name, color ?? null, group_name ?? null, status ?? "active", goal ?? null, notes ?? null, due_date ?? null, ts, ts);
     const row = db.prepare("SELECT * FROM projects WHERE id=?").get(info.lastInsertRowid);
     return reply.code(201).send(row);
   });
