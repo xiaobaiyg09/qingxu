@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api";
-import type { Project, Task, ProgressLog, Stakeholder } from "../types";
+import type { Project, Task, ProgressLog, Stakeholder, CommunicationLog } from "../types";
 import { TaskRow } from "../components/TaskRow";
 import { TaskEditorModal } from "../components/TaskEditorModal";
 import { KanbanBoard } from "../components/KanbanBoard";
@@ -83,7 +83,7 @@ export function ProjectDetailView() {
       {view === "kanban" && <KanbanBoard tasks={tasks} onMove={(taskId, status) => api.patch(`/api/tasks/${taskId}`, { status }).then(load)} />}
       {view === "calendar" && <CalendarView tasks={tasks} />}
 
-      <ProjectPanels projectId={Number(id)} />
+      <ProjectPanels projectId={Number(id)} project={project} onProjectChange={load} />
 
       {showTaskModal && (
         <TaskEditorModal task={editing} projects={projects} defaultProjectId={Number(id)} onClose={() => setShowTaskModal(false)} onSaved={load} />
@@ -92,35 +92,151 @@ export function ProjectDetailView() {
   );
 }
 
-function ProjectPanels({ projectId }: { projectId: number }) {
+function ProjectPanels({ projectId, project, onProjectChange }: { projectId: number; project: Project; onProjectChange: () => void }) {
   return (
     <div style={{ marginTop: 32, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
       <StakeholderPanel projectId={projectId} />
       <ProgressPanel projectId={projectId} />
+      <NotesPanel project={project} onSaved={onProjectChange} />
     </div>
   );
 }
 
 function StakeholderPanel({ projectId }: { projectId: number }) {
   const [stakeholders, setStakeholders] = useState<Stakeholder[]>([]);
-  const [logs, setLogs] = useState<Record<number, any[]>>({});
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const [logs, setLogs] = useState<Record<number, CommunicationLog[]>>({});
+  const [showAdd, setShowAdd] = useState(false);
+  // 新增干系人表单态
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("");
+  const [influence, setInfluence] = useState("medium");
+  const [expectation, setExpectation] = useState("");
+  // 追加沟通记录
+  const [logContent, setLogContent] = useState("");
 
-  useEffect(() => {
+  const load = () => {
     api.get<Stakeholder[]>(`/api/projects/${projectId}/stakeholders`).then(setStakeholders).catch(() => {});
-  }, [projectId]);
+  };
+  useEffect(() => { load(); }, [projectId]);
+
+  const loadLogs = (sid: number) => {
+    api.get<CommunicationLog[]>(`/api/stakeholders/${sid}/communications`).then((r) =>
+      setLogs((m) => ({ ...m, [sid]: r }))
+    ).catch(() => {});
+  };
+
+  const addStakeholder = async () => {
+    if (!name.trim()) return;
+    await api.post("/api/stakeholders", {
+      project_id: projectId,
+      name: name.trim(),
+      role: role.trim() || null,
+      influence,
+      expectation: expectation.trim() || null,
+    });
+    setName(""); setRole(""); setInfluence("medium"); setExpectation("");
+    setShowAdd(false);
+    load();
+  };
+
+  const addLog = async (sid: number) => {
+    if (!logContent.trim()) return;
+    await api.post(`/api/stakeholders/${sid}/communications`, { content: logContent.trim() });
+    setLogContent("");
+    loadLogs(sid);
+  };
+
+  const removeStakeholder = async (sid: number) => {
+    await api.delete(`/api/stakeholders/${sid}`);
+    load();
+  };
 
   return (
     <section>
-      <h3>干系人</h3>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <h3>干系人</h3>
+        <button className="btn" onClick={() => setShowAdd(!showAdd)}>＋ 新增</button>
+      </div>
+
+      {showAdd && (
+        <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 8, padding: 12, marginBottom: 12 }}>
+          <div className="form-field">
+            <label>姓名</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="form-field">
+            <label>角色/关系</label>
+            <input value={role} onChange={(e) => setRole(e.target.value)} />
+          </div>
+          <div className="form-field">
+            <label>利益影响力</label>
+            <select value={influence} onChange={(e) => setInfluence(e.target.value)}>
+              <option value="high">高</option>
+              <option value="medium">中</option>
+              <option value="low">低</option>
+            </select>
+          </div>
+          <div className="form-field">
+            <label>预期/关注点</label>
+            <textarea rows={2} value={expectation} onChange={(e) => setExpectation(e.target.value)} />
+          </div>
+          <div className="modal-actions" style={{ marginTop: 8 }}>
+            <button className="btn" onClick={() => setShowAdd(false)}>取消</button>
+            <button className="btn btn-primary" onClick={addStakeholder}>保存</button>
+          </div>
+        </div>
+      )}
+
       {stakeholders.length === 0 ? (
         <p style={{ color: "#64748b", fontSize: 13 }}>暂无干系人</p>
       ) : (
         stakeholders.map((s) => (
           <div key={s.id} className="timeline-item">
-            <strong>{s.name}</strong>
-            {s.role && <span style={{ fontSize: 12, color: "#64748b" }}> · {s.role}</span>}
-            {s.influence !== "medium" && <span className="priority-badge medium" style={{ marginLeft: 8 }}>影响力{s.influence === "high" ? "高" : "低"}</span>}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <strong>{s.name}</strong>
+                {s.role && <span style={{ fontSize: 12, color: "#64748b" }}> · {s.role}</span>}
+                {s.influence !== "medium" && <span className="priority-badge medium" style={{ marginLeft: 8 }}>影响力{s.influence === "high" ? "高" : "低"}</span>}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  className="btn"
+                  style={{ padding: "2px 8px", fontSize: 12 }}
+                  onClick={() => {
+                    if (expanded === s.id) setExpanded(null);
+                    else { setExpanded(s.id); loadLogs(s.id); }
+                  }}
+                >
+                  {expanded === s.id ? "收起" : "沟通记录"}
+                </button>
+                <button className="btn" style={{ padding: "2px 8px", fontSize: 12, color: "var(--error)" }} onClick={() => removeStakeholder(s.id)}>删除</button>
+              </div>
+            </div>
             {s.expectation && <p style={{ fontSize: 13, marginTop: 4 }}>{s.expectation}</p>}
+
+            {expanded === s.id && (
+              <div style={{ marginTop: 8 }}>
+                {(logs[s.id] ?? []).length === 0 && (
+                  <p style={{ fontSize: 12, color: "#64748b" }}>暂无沟通记录</p>
+                )}
+                {(logs[s.id] ?? []).map((l) => (
+                  <div key={l.id} style={{ fontSize: 13, padding: "4px 0", borderTop: "1px solid var(--border)" }}>
+                    <span className="date" style={{ color: "#64748b" }}>{l.date} </span>
+                    {l.content}
+                  </div>
+                ))}
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <input
+                    style={{ flex: 1, padding: "6px 10px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 13 }}
+                    placeholder="记录一次沟通…"
+                    value={logContent}
+                    onChange={(e) => setLogContent(e.target.value)}
+                  />
+                  <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => addLog(s.id)}>记录</button>
+                </div>
+              </div>
+            )}
           </div>
         ))
       )}
@@ -166,6 +282,48 @@ function ProgressPanel({ projectId }: { projectId: number }) {
             <p>{l.content}</p>
           </div>
         ))
+      )}
+    </section>
+  );
+}
+
+function NotesPanel({ project, onSaved }: { project: Project; onSaved: () => void }) {
+  const [notes, setNotes] = useState(project.notes ?? "");
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    await api.patch(`/api/projects/${project.id}`, { notes: notes || null });
+    setSaving(false);
+    setEditing(false);
+    onSaved();
+  };
+
+  return (
+    <section>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <h3>项目备注</h3>
+        {!editing && <button className="btn" style={{ padding: "2px 8px", fontSize: 12 }} onClick={() => setEditing(true)}>编辑</button>}
+      </div>
+      {editing ? (
+        <div>
+          <textarea
+            rows={6}
+            style={{ width: "100%", padding: "8px 12px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 14 }}
+            placeholder="项目背景、目标、说明…"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+          <div className="modal-actions" style={{ marginTop: 8 }}>
+            <button className="btn" onClick={() => { setNotes(project.notes ?? ""); setEditing(false); }}>取消</button>
+            <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? "保存中…" : "保存"}</button>
+          </div>
+        </div>
+      ) : notes ? (
+        <p style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{notes}</p>
+      ) : (
+        <p style={{ color: "#64748b", fontSize: 13 }}>暂无备注，记录项目背景与目标</p>
       )}
     </section>
   );
