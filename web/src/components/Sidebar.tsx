@@ -1,17 +1,32 @@
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
-import type { Project, Task } from "../types";
+import { api } from "../api";
+import type { Project, Tag, Task } from "../types";
 import { Icon } from "../icons/Icon";
+import { scheduleRangeIncludesDate, scheduleRangeOverlaps } from "../scheduleRange";
 
 // 左侧主侧栏（滴答结构）：
 // 智能清单（所有/收集箱/今天/明天）→ 分隔线 → 项目（需关注）→ 标签
-export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[] }) {
+export function Sidebar({
+  projects,
+  tasks,
+  tags,
+  onTagsChanged,
+}: {
+  projects: Project[];
+  tasks: Task[];
+  tags: Tag[];
+  onTagsChanged: () => void | Promise<void>;
+}) {
+  const [addingTag, setAddingTag] = useState(false);
+  const [newTag, setNewTag] = useState("");
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
   const todayDate = `${year}-${String(month + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   const inboxCount = tasks.filter((t) => !t.project_id && t.status !== "done").length;
-  const todayCount = tasks.filter((t) => t.due_date === todayDate && t.status !== "done").length;
+  const todayCount = tasks.filter((t) => scheduleRangeIncludesDate(t, todayDate) && t.status !== "done").length;
 
   // 本周 = 自然周（周一至周日），与后端 weekRange / PRD R9 一致
   const dayOfWeek = (now.getDay() + 6) % 7; // 周一=0
@@ -21,10 +36,12 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
   sunday.setDate(monday.getDate() + 6);
   const weekStart = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
   const weekEnd = `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, "0")}-${String(sunday.getDate()).padStart(2, "0")}`;
-  const weekCount = tasks.filter((t) => t.due_date && t.due_date >= weekStart && t.due_date <= weekEnd).length;
+  const weekCount = tasks.filter(
+    (t) => scheduleRangeOverlaps(t, weekStart, weekEnd) && t.status !== "done"
+  ).length;
 
   const smartItems = [
-    { to: "/all", label: "所有", icon: "all-list", count: tasks.filter((t) => t.parent_id === null).length },
+    { to: "/all", label: "所有", icon: "all-list", count: tasks.filter((t) => t.parent_id === null && t.status !== "done").length },
     { to: "/inbox", label: "收集箱", icon: "inbox-list", count: inboxCount },
     { to: "/today", label: "今天", icon: "today-list", count: todayCount },
     { to: "/week", label: "本周", icon: "tomorrow-list", count: weekCount },
@@ -34,6 +51,21 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
   const focusedProjects = projects.filter(
     (p) => p.status === "active" && (p.pinned === 1 || p.stuck === true)
   );
+
+  const addTag = async () => {
+    const name = newTag.trim();
+    if (!name) return;
+    await api.post<Tag>("/api/tags", { name });
+    setNewTag("");
+    setAddingTag(false);
+    await onTagsChanged();
+  };
+
+  const deleteTag = async (tag: Tag) => {
+    if (!window.confirm(`删除标签“${tag.name}”？所有任务将解除此标签，任务不会被删除。`)) return;
+    await api.delete(`/api/tags/${tag.id}`);
+    await onTagsChanged();
+  };
 
   return (
     <aside className="sidebar">
@@ -93,13 +125,46 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
 
         {/* 标签 */}
         <div className="sidebar-section">
-          <div className="sidebar-section-title">标签</div>
-          <div className="sidebar-item">
-            <span className="item-icon">
-              <Icon name="tag" />
-            </span>
-            <span className="item-label" style={{ color: "var(--dida-grey-40)" }}>按标签查看</span>
+          <div className="sidebar-section-title sidebar-tag-title">
+            <button className="sidebar-section-label" onClick={() => setAddingTag(true)}>标签</button>
+            <button className="sidebar-title-add" title="新增标签" aria-label="新增标签" onClick={() => setAddingTag(true)}>
+              <Icon name="add-small" />
+            </button>
           </div>
+          {addingTag && (
+            <div className="sidebar-tag-add">
+              <Icon name="tag" />
+              <input
+                value={newTag}
+                onChange={(e) => setNewTag(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") addTag();
+                  if (e.key === "Escape") { setNewTag(""); setAddingTag(false); }
+                }}
+                onBlur={() => { if (!newTag.trim()) setAddingTag(false); }}
+                placeholder="标签名称"
+                aria-label="标签名称"
+                autoFocus
+              />
+            </div>
+          )}
+          {tags.map((tag) => (
+            <div className="sidebar-tag-row" key={tag.id}>
+              <NavLink to={`/tag/${tag.id}`} className={({ isActive }) => `sidebar-item sidebar-tag-item${isActive ? " active" : ""}`}>
+                <span className="item-icon"><Icon name="tag" /></span>
+                <span className="item-label">{tag.name}</span>
+              </NavLink>
+              <button
+                className="sidebar-tag-delete"
+                title={`删除标签“${tag.name}”`}
+                aria-label={`删除标签“${tag.name}”`}
+                onClick={() => deleteTag(tag)}
+              >
+                <Icon name="delete" />
+              </button>
+            </div>
+          ))}
+          {!addingTag && tags.length === 0 && <div className="sidebar-tag-empty">暂无标签</div>}
         </div>
       </div>
 

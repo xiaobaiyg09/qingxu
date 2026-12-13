@@ -27,11 +27,10 @@ describe("S-12 子任务不进入顶层任务列表", () => {
   });
 
   it("AC-2：智能清单也不含子任务", async () => {
-    const now = new Date().toISOString();
     const today = new Date();
     const ds = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    db.prepare("INSERT INTO tasks(id, title, due_date, created_at, updated_at) VALUES(1, '父', ?, ?, ?)").run(ds, now, now);
-    db.prepare("INSERT INTO tasks(id, title, parent_id, due_date, created_at, updated_at) VALUES(2, '子', 1, ?, ?, ?)").run(ds, now, now);
+    const parent = await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "父", due_date: ds } });
+    await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "子", parent_id: parent.json().id, due_date: ds } });
 
     const res = await app.inject({ method: "GET", url: "/api/tasks?filter=today" });
     const body = res.json();
