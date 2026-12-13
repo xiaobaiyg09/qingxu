@@ -29,9 +29,10 @@ describe("feat-002 S-07 任务详情排期接入", () => {
   });
 
   it("AC-1：详情使用排期按钮且不再渲染原生临时日期输入", () => {
-    const html = renderToStaticMarkup(React.createElement(TaskDetailPanel, {
+    const html = renderToStaticMarkup(React.createElement(TaskDetailPanel as React.ComponentType<Record<string, unknown>>, {
       task: task({ schedule_type: "all_day", due_date: "2026-12-17", start_date: "2026-12-17", end_date: "2026-12-17" }),
       projects: [], onChanged: () => {},
+      ...({ tags: [], onTagsChanged: () => {} } as Record<string, unknown>),
     }));
     expect(html).toContain('aria-label="编辑任务日期和时间"');
     expect(html).not.toContain('type="date"');

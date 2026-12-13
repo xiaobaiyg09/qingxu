@@ -6,7 +6,10 @@ import { TaskDatePicker } from "./calendar/TaskDatePicker";
 import { formatScheduleSummary } from "../calendar/formatSchedule";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
 import { toLocalDateString } from "../localDate";
-import { detailStateFromTask, scheduleFingerprint } from "./taskDetailState";
+import {
+  closeSchedulePicker, createScheduleSync, detailStateFromTask, observeScheduleProps, saveScheduleLocally,
+  scheduleFingerprint,
+} from "./taskDetailState";
 
 const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
@@ -43,6 +46,7 @@ export function TaskDetailPanel({
   const [projectId, setProjectId] = useState(task.project_id);
   const [priority, setPriority] = useState(task.priority);
   const [savedSchedule, setSavedSchedule] = useState(task);
+  const scheduleSyncRef = useRef(createScheduleSync(task));
   const [notes, setNotes] = useState(task.notes ?? "");
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
@@ -62,6 +66,7 @@ export function TaskDetailPanel({
     setPriority(state.priority);
     setNotes(state.notes);
     setSavedSchedule(state.savedSchedule);
+    scheduleSyncRef.current = createScheduleSync(task);
     setShowDatePicker(false);
     api.get<Tag[]>("/api/tags").then(setAllTags).catch(() => {});
     api.get<Tag[]>(`/api/tasks/${task.id}/tags`).then((t) => setSelectedTags(t.map((x) => x.id))).catch(() => {});
@@ -69,7 +74,8 @@ export function TaskDetailPanel({
   }, [task.id]);
 
   useEffect(() => {
-    if (!showDatePicker) setSavedSchedule(task);
+    scheduleSyncRef.current = observeScheduleProps(scheduleSyncRef.current, task, showDatePicker);
+    setSavedSchedule(scheduleSyncRef.current.displayed);
   }, [scheduleFingerprint(task), showDatePicker]);
 
   const saveField = async (payload: Record<string, unknown>) => {
@@ -79,8 +85,15 @@ export function TaskDetailPanel({
 
   const saveSchedule = async (schedule: ScheduleDraft) => {
     const updated = await api.patch<Task>(`/api/tasks/${task.id}`, schedule);
-    setSavedSchedule(updated);
+    scheduleSyncRef.current = saveScheduleLocally(scheduleSyncRef.current, updated);
+    setSavedSchedule(scheduleSyncRef.current.displayed);
     onChanged();
+  };
+
+  const closeDatePicker = () => {
+    scheduleSyncRef.current = closeSchedulePicker(scheduleSyncRef.current);
+    setSavedSchedule(scheduleSyncRef.current.displayed);
+    setShowDatePicker(false);
   };
 
   const toggleDone = async () => {
@@ -164,7 +177,7 @@ export function TaskDetailPanel({
                 today={toLocalDateString(new Date())}
                 anchorRef={dateButtonRef}
                 onSave={saveSchedule}
-                onClose={() => setShowDatePicker(false)}
+                onClose={closeDatePicker}
               />
             </div>
           )}
