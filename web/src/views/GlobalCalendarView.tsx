@@ -8,6 +8,7 @@ import { api } from "../api";
 import { buildCalendarRangeUrl, loadCalendarPreferences, saveCalendarPreferences } from "../calendar/preferences";
 import type { CalendarViewName } from "../calendar/calendarConfig";
 import type { Project, Tag, Task } from "../types";
+import type { ScheduleDraft } from "../calendar/scheduleRules";
 
 const today = () => {
   const date = new Date();
@@ -72,6 +73,19 @@ export function GlobalCalendarView({
   useEffect(() => { saveCalendarPreferences(getStorage(), preferences); }, [preferences]);
 
   const updatePreferences = (next: typeof preferences) => setPreferences(next);
+
+  const saveSchedule = async (taskId: number, patch: ScheduleDraft): Promise<boolean> => {
+    try {
+      await api.patch(`/api/tasks/${taskId}`, patch);
+      await load({ afterSave: true });
+      onChanged();
+      return true;
+    } catch {
+      setMessage("排期保存失败，已恢复原位置");
+      setMessageTone("error");
+      return false;
+    }
+  };
   const visible = tasks.filter((task) => task.project_id == null
     ? preferences.projectIds == null || preferences.projectIds.includes("inbox")
     : visibleProjects(projects, preferences.projectIds).some((project) => project.id === task.project_id));
@@ -109,6 +123,7 @@ export function GlobalCalendarView({
                   setRange((current) => current?.start === start && current?.end === end ? current : { start, end });
                 }}
                 onActiveDateChange={setActiveDate}
+                onScheduleChange={saveSchedule}
               />
               {!loading && !error && visible.length === 0 && range && (
                 <div className="calendar-empty">此时间范围暂无排期</div>

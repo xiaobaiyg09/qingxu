@@ -5,16 +5,27 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import zhCnLocale from "@fullcalendar/core/locales/zh-cn";
-import type { DatesSetArg, EventClickArg, EventMountArg, MoreLinkArg } from "@fullcalendar/core";
+import type {
+  DatesSetArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg,
+} from "@fullcalendar/core";
 import type { Project, Task } from "../../types";
 import {
   buildCalendarEvents, calendarViewOptions, eventAriaLabel, needsExpandedTimeRange, type CalendarViewName,
 } from "../../calendar/calendarConfig";
 import { CalendarEventContent } from "./CalendarEventContent";
 import { CalendarToolbar } from "./CalendarToolbar";
+import { dropToSchedulePatch, resizeToSchedulePatch, shouldAllowDrag } from "../../calendar/dragSchedule";
+import type { ScheduleDraft } from "../../calendar/scheduleRules";
+
+function toLocalDateTime(value: Date): string {
+  const date = [value.getFullYear(), String(value.getMonth() + 1).padStart(2, "0"), String(value.getDate()).padStart(2, "0")].join("-");
+  const time = [String(value.getHours()).padStart(2, "0"), String(value.getMinutes()).padStart(2, "0")].join(":");
+  return date + "T" + time;
+}
 
 export function CalendarShell({
   tasks, projects, view, expandedTimeRange, activeDate, onViewChange, onToggleTimeRange, onOpen, onRangeChange, onActiveDateChange,
+  onScheduleChange,
 }: {
   tasks: Task[];
   projects: Project[];
@@ -26,12 +37,16 @@ export function CalendarShell({
   onOpen: (taskId: number) => void;
   onRangeChange?: (start: string, endInclusive: string) => void;
   onActiveDateChange?: (date: string) => void;
+  onScheduleChange?: (taskId: number, patch: ScheduleDraft) => Promise<boolean>;
 }) {
   const calendarRef = useRef<FullCalendar>(null);
   const [rangeLabel, setRangeLabel] = useState("");
+  const savingRef = useRef(new Set<number>());
+  const draggingRef = useRef(false);
   const events = useMemo(() => buildCalendarEvents(tasks, projects), [tasks, projects]);
   const expanded = expandedTimeRange || needsExpandedTimeRange(tasks);
   const options = calendarViewOptions(view, expanded);
+  const editable = !!onScheduleChange && shouldAllowDrag(view);
   const initialDate = activeDate ? new Date(activeDate + "T00:00:00") : new Date();
 
   useEffect(() => {
@@ -56,7 +71,10 @@ export function CalendarShell({
     onRangeChange?.(format(arg.start), format(endInclusive));
   };
 
-  const openEvent = (arg: EventClickArg) => onOpen(Number(arg.event.id));
+  const openEvent = (arg: EventClickArg) => {
+    if (draggingRef.current) return;
+    onOpen(Number(arg.event.id));
+  };
   const eventDidMount = (arg: EventMountArg) => {
     const event = events.find((item) => item.id === arg.event.id);
     if (!event) return;
@@ -76,6 +94,44 @@ export function CalendarShell({
     onViewChange("timeGridDay");
     return "timeGridDay";
   };
+
+  const commit = async (taskId: number, patch: ScheduleDraft | null, revert: () => void) => {
+    if (!patch || !onScheduleChange) return;
+    if (savingRef.current.has(taskId)) {
+      revert();
+      return;
+    }
+    savingRef.current.add(taskId);
+    try {
+      const ok = await onScheduleChange(taskId, patch);
+      if (!ok) revert();
+    } catch {
+      revert();
+    } finally {
+      savingRef.current.delete(taskId);
+      draggingRef.current = false;
+    }
+  };
+
+  const eventDrop = (arg: EventDropArg) => {
+    draggingRef.current = true;
+    const task = tasks.find((item) => item.id === Number(arg.event.id));
+    const patch = task ? dropToSchedulePatch(task, {
+      start: toLocalDateTime(arg.event.start!), end: toLocalDateTime(arg.event.end ?? arg.event.start!), allDay: arg.event.allDay,
+    }) : null;
+    void commit(Number(arg.event.id), patch, () => arg.revert());
+  };
+
+  const eventResize = (arg: EventChangeArg) => {
+    draggingRef.current = true;
+    const task = tasks.find((item) => item.id === Number(arg.event.id));
+    const patch = task ? resizeToSchedulePatch(task, {
+      start: toLocalDateTime(arg.event.start!), end: toLocalDateTime(arg.event.end ?? arg.event.start!), allDay: arg.event.allDay,
+    }) : null;
+    void commit(Number(arg.event.id), patch, () => arg.revert());
+  };
+
+  const eventDragStart = () => { draggingRef.current = true; };
 
   const dateClick = (arg: DateClickArg) => {
     if (view === "dayGridMonth") {
@@ -106,6 +162,11 @@ export function CalendarShell({
           eventContent={CalendarEventContent}
           eventClick={openEvent}
           eventDidMount={eventDidMount}
+          eventStartEditable={editable}
+          eventDurationEditable={editable}
+          eventDragStart={eventDragStart}
+          eventDrop={eventDrop}
+          eventResize={eventResize}
           datesSet={datesSet}
           dateClick={dateClick}
           moreLinkClick={moreLinkClick}
