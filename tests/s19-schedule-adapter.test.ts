@@ -56,11 +56,23 @@ describe("feat-002 S-05 前端排期转换与日历适配器", () => {
       schedule_type: "all_day", due_date: "2024-02-28", start_date: "2024-02-28", end_date: "2024-02-29",
     });
     const event = taskToCalendarEvent(source);
+    if (!event) throw new Error("全天任务应转换为事件");
     expect(event).toMatchObject({ id: "42", start: "2024-02-28", end: "2024-03-01", allDay: true });
     expect(calendarEventToSchedule(event)).toEqual({
       schedule_type: "all_day", start_date: "2024-02-28", end_date: "2024-02-29",
       start_time: null, end_time: null, due_date: "2024-02-28",
     });
+  });
+
+  it("AC-4：单日跨年全天可逆，无排期不生成事件", () => {
+    const source = task({
+      schedule_type: "all_day", due_date: "2026-12-31", start_date: "2026-12-31", end_date: "2026-12-31",
+    });
+    const event = taskToCalendarEvent(source);
+    if (!event) throw new Error("单日全天应转换为事件");
+    expect(event).toMatchObject({ start: "2026-12-31", end: "2027-01-01", allDay: true });
+    expect(calendarEventToSchedule(event)).toMatchObject({ start_date: "2026-12-31", end_date: "2026-12-31" });
+    expect(taskToCalendarEvent(task({ schedule_type: "none" }))).toBeNull();
   });
 
   it("AC-5：具体时间字符串不随进程时区换算且保留精确分钟", () => {
@@ -71,6 +83,7 @@ describe("feat-002 S-05 前端排期转换与日历适配器", () => {
     for (const timezone of ["Asia/Shanghai", "Asia/Tokyo", "America/New_York"]) {
       process.env.TZ = timezone;
       const event = taskToCalendarEvent(source);
+      if (!event) throw new Error("时间段任务应转换为事件");
       expect(event).toMatchObject({ start: "2026-12-17T09:07", end: "2026-12-17T10:13", allDay: false });
       expect(calendarEventToSchedule(event)).toMatchObject({
         start_date: "2026-12-17", start_time: "09:07", end_date: "2026-12-17", end_time: "10:13",
