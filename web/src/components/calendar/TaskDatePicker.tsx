@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Task } from "../../types";
 import { setEndClock, type ScheduleDraft } from "../../calendar/scheduleRules";
 import { Icon } from "../../icons/Icon";
@@ -8,6 +8,9 @@ import {
 } from "./datePickerDraft";
 
 const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
+const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) =>
+  `${String(Math.floor(index / 2)).padStart(2, "0")}:${index % 2 === 0 ? "00" : "30"}`
+);
 
 function toDateString(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -24,10 +27,11 @@ function payloadFromDraft(draft: DatePickerDraft): ScheduleDraft {
 }
 
 export function TaskDatePicker({
-  task, today, onSave, onClose,
+  task, today, anchorRef, onSave, onClose,
 }: {
   task: Task;
   today: string;
+  anchorRef: RefObject<HTMLElement | null>;
   onSave: (schedule: ScheduleDraft) => Promise<void>;
   onClose: () => void;
 }) {
@@ -37,10 +41,18 @@ export function TaskDatePicker({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const firstTabRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    dialogRef.current?.focus();
+    firstTabRef.current?.focus();
   }, []);
+
+  const closeAndRestoreFocus = () => {
+    onClose();
+    const restore = () => anchorRef.current?.focus();
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(restore);
+    else restore();
+  };
 
   const days = useMemo(() => {
     const [year, month] = visibleMonth;
@@ -75,7 +87,7 @@ export function TaskDatePicker({
       setSaving(true);
       setError("");
       await onSave(payloadFromDraft(draft));
-      onClose();
+      closeAndRestoreFocus();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -86,7 +98,7 @@ export function TaskDatePicker({
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      onClose();
+      closeAndRestoreFocus();
       return;
     }
     if (event.key !== "Tab") return;
@@ -107,7 +119,7 @@ export function TaskDatePicker({
       aria-label="设置任务日期和时间" tabIndex={-1} ref={dialogRef} onKeyDown={onKeyDown}
     >
       <div className="date-picker-tabs" role="tablist">
-        <button role="tab" aria-selected={draft.mode === "date"} onClick={() => updateMode("date")}>日期</button>
+        <button ref={firstTabRef} data-autofocus="true" role="tab" aria-selected={draft.mode === "date"} onClick={() => updateMode("date")}>日期</button>
         <button role="tab" aria-selected={draft.mode === "range"} onClick={() => updateMode("range")}>时间段</button>
       </div>
 
@@ -119,19 +131,20 @@ export function TaskDatePicker({
           } else setDraft(selectDateRange(draft, e.target.value, draft.end_date ?? e.target.value));
         }} /></label>
         {draft.mode === "range" && (
-          <label>开始时间<input type="time" step={60} value={draft.start_time ?? ""} onChange={(e) => {
+          <label>开始时间<input type="time" step={60} list="task-time-options" value={draft.start_time ?? ""} onChange={(e) => {
             try { setDraft(changeDraftStart(draft, draft.start_date!, e.target.value)); setError(""); }
             catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
           }} /></label>
         )}
         <label>结束日期<input type="date" value={draft.end_date ?? ""} onChange={(e) => setDraft({ ...draft, end_date: e.target.value, dirty: true })} /></label>
         {draft.mode === "range" && (
-          <label>结束时间<input type="time" step={60} value={draft.end_time ?? ""} onChange={(e) => {
+          <label>结束时间<input type="time" step={60} list="task-time-options" value={draft.end_time ?? ""} onChange={(e) => {
             try { setDraft({ ...draft, ...setEndClock({ start_date: draft.start_date!, start_time: draft.start_time!, end_date: draft.end_date! }, e.target.value), dirty: true }); setError(""); }
             catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
           }} /></label>
         )}
       </div>
+      <datalist id="task-time-options">{TIME_OPTIONS.map((value) => <option key={value} value={value} />)}</datalist>
 
       <div className="date-picker-month-head">
         <button aria-label="上个月" title="上个月" onClick={() => setVisibleMonth(month === 0 ? [year - 1, 11] : [year, month - 1])}><Icon name="chevron-left" /></button>
