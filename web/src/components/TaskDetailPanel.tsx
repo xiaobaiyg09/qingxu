@@ -6,6 +6,7 @@ import { TaskDatePicker } from "./calendar/TaskDatePicker";
 import { formatScheduleSummary } from "../calendar/formatSchedule";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
 import { toLocalDateString } from "../localDate";
+import { detailStateFromTask, scheduleFingerprint } from "./taskDetailState";
 
 const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
@@ -55,12 +56,21 @@ export function TaskDetailPanel({
   const overdue = !!task.overdue && !done;
 
   useEffect(() => {
-    setSavedSchedule(task);
+    const state = detailStateFromTask(task);
+    setTitle(state.title);
+    setProjectId(state.projectId);
+    setPriority(state.priority);
+    setNotes(state.notes);
+    setSavedSchedule(state.savedSchedule);
     setShowDatePicker(false);
     api.get<Tag[]>("/api/tags").then(setAllTags).catch(() => {});
     api.get<Tag[]>(`/api/tasks/${task.id}/tags`).then((t) => setSelectedTags(t.map((x) => x.id))).catch(() => {});
     api.get<Task[]>(`/api/tasks?parent_id=${task.id}`).then(setSubtasks).catch(() => {});
   }, [task.id]);
+
+  useEffect(() => {
+    if (!showDatePicker) setSavedSchedule(task);
+  }, [scheduleFingerprint(task), showDatePicker]);
 
   const saveField = async (payload: Record<string, unknown>) => {
     await api.patch(`/api/tasks/${task.id}`, payload);
