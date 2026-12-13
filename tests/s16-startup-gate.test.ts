@@ -36,4 +36,22 @@ describe("feat-002 S-02 服务启动迁移硬门", () => {
 
     await expect(fetch(`http://127.0.0.1:${port}/api/health`)).rejects.toThrow();
   });
+
+  it("AC-5：成功启动可服务并能完整关闭", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "task-manager-startup-"));
+    tempDirs.push(dir);
+    const dbPath = join(dir, "app.sqlite");
+    const port = await unusedPort();
+
+    const app = await startServer({ dbPath, port });
+    const health = await fetch(`http://127.0.0.1:${port}/api/health`);
+    expect(health.status).toBe(200);
+
+    await app.close();
+    await expect(fetch(`http://127.0.0.1:${port}/api/health`)).rejects.toThrow();
+
+    const reopened = new Database(dbPath);
+    expect(reopened.pragma("user_version", { simple: true })).toBe(1);
+    reopened.close();
+  });
 });
