@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TaskDetailPanel } from "../web/src/components/TaskDetailPanel";
 import { formatScheduleSummary } from "../web/src/calendar/formatSchedule";
+import { detailStateFromTask, scheduleFingerprint } from "../web/src/components/taskDetailState";
 import type { Task } from "../web/src/types";
 
 function task(overrides: Partial<Task>): Task {
@@ -27,10 +28,31 @@ describe("feat-002 S-07 任务详情排期接入", () => {
   it("AC-1：详情使用排期按钮且不再渲染原生临时日期输入", () => {
     const html = renderToStaticMarkup(React.createElement(TaskDetailPanel, {
       task: task({ schedule_type: "all_day", due_date: "2026-12-17", start_date: "2026-12-17", end_date: "2026-12-17" }),
-      projects: [], onChanged: () => {},
+      projects: [], tags: [], onTagsChanged: () => {}, onChanged: () => {},
     }));
     expect(html).toContain('aria-label="编辑任务日期和时间"');
     expect(html).not.toContain('type="date"');
     expect(html).not.toContain('class="td-date-input"');
+  });
+
+  it("AC-2：任务切换会从新任务重建全部详情字段", () => {
+    const next = task({
+      id: 2, title: "第二条", project_id: 9, priority: "high", notes: "第二条备注",
+      schedule_type: "timed", due_date: "2026-12-20", start_date: "2026-12-20", start_time: "09:00",
+      end_date: "2026-12-20", end_time: "10:00",
+    });
+    expect(detailStateFromTask(next)).toEqual({
+      title: "第二条", projectId: 9, priority: "high", notes: "第二条备注", savedSchedule: next,
+    });
+  });
+
+  it("AC-2：同 ID 排期变化可被稳定识别", () => {
+    const before = task({ id: 1, schedule_type: "all_day", start_date: "2026-12-17", end_date: "2026-12-17" });
+    const after = task({
+      id: 1, schedule_type: "timed", start_date: "2026-12-17", start_time: "09:00",
+      end_date: "2026-12-17", end_time: "10:00",
+    });
+    expect(scheduleFingerprint(before)).not.toBe(scheduleFingerprint(after));
+    expect(scheduleFingerprint(after)).toBe(scheduleFingerprint({ ...after }));
   });
 });
