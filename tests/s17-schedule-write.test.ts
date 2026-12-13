@@ -94,4 +94,51 @@ describe("feat-002 S-03 排期写入校验与旧调用兼容", () => {
       due_date: null,
     });
   });
+
+  it.each([
+    ["不存在项目", { project_id: 999, schedule_type: "all_day", start_date: "2026-12-17", end_date: "2026-12-17" }, "project_id"],
+    ["无效日期", { schedule_type: "all_day", start_date: "2026-02-30", end_date: "2026-02-30" }, "start_date"],
+    ["无效时间", { schedule_type: "timed", start_date: "2026-12-17", end_date: "2026-12-17", start_time: "25:00", end_time: "26:00" }, "start_time"],
+    ["缺结束时间", { schedule_type: "timed", start_date: "2026-12-17", end_date: "2026-12-17", start_time: "09:00" }, "end_time"],
+    ["结束不晚于开始", { schedule_type: "timed", start_date: "2026-12-17", end_date: "2026-12-17", start_time: "10:00", end_time: "09:00" }, "end_time"],
+    ["新旧日期矛盾", { due_date: "2026-12-18", schedule_type: "all_day", start_date: "2026-12-17", end_date: "2026-12-17" }, "due_date"],
+  ])("AC-3/5：%s 的 POST 返回字段错误且不新增任务", async (_name, schedule, field) => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/tasks",
+      payload: { title: "非法任务", ...schedule },
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ field });
+    expect(JSON.stringify(res.json())).not.toMatch(/SELECT|sqlite|\/Users\//i);
+    expect(db.prepare("SELECT COUNT(*) FROM tasks").pluck().get()).toBe(0);
+  });
+
+  it("AC-3：非法 PATCH 不改变原任务", async () => {
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/tasks",
+      payload: {
+        title: "原任务", schedule_type: "timed",
+        start_date: "2026-12-17", start_time: "09:00",
+        end_date: "2026-12-17", end_time: "10:00",
+      },
+    });
+
+    const res = await app.inject({
+      method: "PATCH",
+      url: `/api/tasks/${created.json().id}`,
+      payload: {
+        title: "不应保存", schedule_type: "timed",
+        start_date: "2026-12-17", start_time: "11:00",
+        end_date: "2026-12-17", end_time: "10:00",
+      },
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(db.prepare("SELECT title,start_time,end_time FROM tasks WHERE id=?").get(created.json().id)).toEqual({
+      title: "原任务", start_time: "09:00", end_time: "10:00",
+    });
+  });
 });

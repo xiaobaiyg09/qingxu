@@ -127,11 +127,23 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     const body = req.body as Record<string, unknown>;
     const fields: string[] = [];
     const values: unknown[] = [];
-    const allowed = ["title", "project_id", "status", "priority", "due_date", "notes", "parent_id", "sort_order"];
+    const allowed = ["title", "project_id", "status", "priority", "notes", "parent_id", "sort_order"];
     for (const key of allowed) {
       if (key in body) {
         fields.push(`${key}=?`);
         values.push(body[key] ?? null);
+      }
+    }
+    if ("schedule_type" in body || "due_date" in body) {
+      let schedule;
+      try {
+        schedule = normalizeScheduleInput(body);
+      } catch (error) {
+        return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+      }
+      for (const key of ["due_date", "schedule_type", "start_date", "end_date", "start_time", "end_time"] as const) {
+        fields.push(`${key}=?`);
+        values.push(schedule[key]);
       }
     }
     // 状态流转联动 completed_at（PRD R2）：done 写入时间，撤销清空
