@@ -7,7 +7,7 @@ import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { api } from "../api";
 import { buildCalendarRangeUrl, loadCalendarPreferences, saveCalendarPreferences } from "../calendar/preferences";
 import type { CalendarViewName } from "../calendar/calendarConfig";
-import type { Project, Task } from "../types";
+import type { Project, Tag, Task } from "../types";
 
 const today = () => {
   const date = new Date();
@@ -26,9 +26,11 @@ function visibleProjects(projects: Project[], ids: Array<number | "inbox"> | nul
 }
 
 export function GlobalCalendarView({
-  projects, onChanged,
+  projects, tags, onTagsChanged, onChanged,
 }: {
   projects: Project[];
+  tags: Tag[];
+  onTagsChanged: () => void | Promise<void>;
   onChanged: () => void;
 }) {
   const [preferences, setPreferences] = useState(() => loadCalendarPreferences(getStorage()));
@@ -39,6 +41,7 @@ export function GlobalCalendarView({
   const [message, setMessage] = useState("");
   const [messageTone, setMessageTone] = useState<"success" | "error">("success");
   const [range, setRange] = useState<{ start: string; end: string } | null>(null);
+  const [activeDate, setActiveDate] = useState<string | null>(null);
   const requestId = useRef(0);
   const { sidebarCollapsed, toggleSidebar } = useLayout();
 
@@ -69,10 +72,10 @@ export function GlobalCalendarView({
   useEffect(() => { saveCalendarPreferences(getStorage(), preferences); }, [preferences]);
 
   const updatePreferences = (next: typeof preferences) => setPreferences(next);
-  const selectedTask = tasks.find((task) => task.id === selectedTaskId) ?? null;
   const visible = tasks.filter((task) => task.project_id == null
     ? preferences.projectIds == null || preferences.projectIds.includes("inbox")
     : visibleProjects(projects, preferences.projectIds).some((project) => project.id === task.project_id));
+  const selectedTask = visible.find((task) => task.id === selectedTaskId) ?? null;
 
   return (
     <div className="global-calendar-page">
@@ -94,11 +97,14 @@ export function GlobalCalendarView({
             <>
               <CalendarShell
                 tasks={visible} projects={visibleProjects(projects, preferences.projectIds)}
-                view={preferences.view} expandedTimeRange={preferences.expandedTimeRange}
+                view={preferences.view} expandedTimeRange={preferences.expandedTimeRange} activeDate={activeDate ?? undefined}
                 onViewChange={(view: CalendarViewName) => updatePreferences({ ...preferences, view })}
                 onToggleTimeRange={() => updatePreferences({ ...preferences, expandedTimeRange: !preferences.expandedTimeRange })}
                 onOpen={setSelectedTaskId}
-                onRangeChange={(start, end) => setRange((current) => current?.start === start && current?.end === end ? current : { start, end })}
+                onRangeChange={(start, end) => {
+                  setRange((current) => current?.start === start && current?.end === end ? current : { start, end });
+                  setActiveDate(start);
+                }}
               />
               {!loading && !error && visible.length === 0 && range && (
                 <div className="calendar-empty">此时间范围暂无排期</div>
@@ -109,7 +115,7 @@ export function GlobalCalendarView({
         </div>
         {selectedTask && (
           <TaskDetailPanel
-            key={selectedTask.id} task={selectedTask} projects={projects}
+            key={selectedTask.id} task={selectedTask} projects={projects} tags={tags} onTagsChanged={onTagsChanged}
             onChanged={() => { void load({ afterSave: true }); onChanged(); }}
             onClose={() => setSelectedTaskId(null)} docked
           />

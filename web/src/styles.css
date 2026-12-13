@@ -2153,7 +2153,7 @@ a {
 .calendar-filter-actions button { padding: 4px 6px; border-radius: 5px; color: var(--dida-grey-40); }
 .calendar-filter-actions button:hover { background: var(--dida-grey-8); color: var(--dida-grey); }
 .calendar-project-swatch { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.calendar-hide-completed { margin-left: 8px; padding: 5px 8px; }
+.calendar-hide-completed { margin-top: 2px; padding-top: 8px; border-top: 1px solid var(--dida-grey-8); }
 .calendar-status-announcer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* 标题区 */

@@ -33,11 +33,11 @@ export function CalendarFilters({
             {project.name}
           </label>
         ))}
+        <label className="calendar-hide-completed">
+          <input type="checkbox" checked={hideCompleted} onChange={(event) => onHideCompletedChange(event.target.checked)} />
+          隐藏已完成
+        </label>
       </div>
-      <label className="calendar-hide-completed">
-        <input type="checkbox" checked={hideCompleted} onChange={(event) => onHideCompletedChange(event.target.checked)} />
-        隐藏已完成
-      </label>
     </details>
   );
 }

@@ -14,12 +14,13 @@ import { CalendarEventContent } from "./CalendarEventContent";
 import { CalendarToolbar } from "./CalendarToolbar";
 
 export function CalendarShell({
-  tasks, projects, view, expandedTimeRange, onViewChange, onToggleTimeRange, onOpen, onRangeChange,
+  tasks, projects, view, expandedTimeRange, activeDate, onViewChange, onToggleTimeRange, onOpen, onRangeChange,
 }: {
   tasks: Task[];
   projects: Project[];
   view: CalendarViewName;
   expandedTimeRange: boolean;
+  activeDate?: string;
   onViewChange: (view: CalendarViewName) => void;
   onToggleTimeRange: () => void;
   onOpen: (taskId: number) => void;
@@ -30,6 +31,15 @@ export function CalendarShell({
   const events = useMemo(() => buildCalendarEvents(tasks, projects), [tasks, projects]);
   const expanded = expandedTimeRange || needsExpandedTimeRange(tasks);
   const options = calendarViewOptions(view, expanded);
+  const initialDate = activeDate ?? new Date();
+
+  useEffect(() => {
+    const api = calendarRef.current?.getApi();
+    if (!api || !activeDate) return;
+    const current = api.getDate();
+    const currentKey = [current.getFullYear(), String(current.getMonth() + 1).padStart(2, "0"), String(current.getDate()).padStart(2, "0")].join("-");
+    if (currentKey !== activeDate) api.gotoDate(activeDate);
+  }, [activeDate]);
 
   useEffect(() => {
     const api = calendarRef.current?.getApi();
@@ -88,6 +98,7 @@ export function CalendarShell({
           locale={zhCnLocale}
           headerToolbar={false}
           height="100%"
+          initialDate={initialDate}
           events={events}
           eventContent={CalendarEventContent}
           eventClick={openEvent}
