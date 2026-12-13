@@ -7,10 +7,10 @@ export function allDayDropToTimed(task: Task, range: { start: string; end: strin
   const startDate = range.start.slice(0, 10);
   const startTime = range.start.slice(11, 16);
   if (!startTime) return null;
-  const endTime = addOneHour(startTime);
+  const end = addOneHour(startDate, startTime);
   return {
     schedule_type: "timed", start_date: startDate, start_time: startTime,
-    end_date: startDate, end_time: endTime, due_date: startDate,
+    end_date: end.endDate, end_time: end.endTime, due_date: startDate,
   };
 }
 
@@ -25,11 +25,17 @@ export function timedDropToAllDay(task: Task, dropDate: string): ScheduleDraft |
   };
 }
 
-function addOneHour(time: string): string {
+// 落点加一小时；跨过午夜时结束日期顺延次日，保持时长仍为一小时。
+function addOneHour(date: string, time: string): { endDate: string; endTime: string } {
   const [hour, minute] = time.split(":").map(Number);
   const total = hour * 60 + minute + 60;
-  if (total >= 24 * 60) return "23:59";
-  return [String(Math.floor(total / 60)).padStart(2, "0"), String(total % 60).padStart(2, "0")].join(":");
+  if (total >= 24 * 60) {
+    return {
+      endDate: addDays(date, 1),
+      endTime: [String(Math.floor((total - 24 * 60) / 60)).padStart(2, "0"), String(total % 60).padStart(2, "0")].join(":"),
+    };
+  }
+  return { endDate: date, endTime: [String(Math.floor(total / 60)).padStart(2, "0"), String(total % 60).padStart(2, "0")].join(":") };
 }
 
 function daysBetween(start: string, end: string): number {

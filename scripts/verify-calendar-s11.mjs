@@ -130,6 +130,7 @@ try {
   const toTimed = await a.evaluate("window.__s11.patches[0]");
   check("AC-1 全天转为一小时时间段", toTimed.schedule_type === "timed" && toTimed.start_time && toTimed.end_time
     && toTimed.start_date === toTimed.end_date, JSON.stringify(toTimed));
+  check("AC-1 转换后恰好一小时", await a.evaluate("(() => { const p = window.__s11.patches[0]; const m = (d, t) => Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)) / 60000 + (+t.slice(0,2) * 60 + +t.slice(3,5)); return m(p.end_date, p.end_time) - m(p.start_date, p.start_time) === 60; })()"), JSON.stringify(toTimed));
   await send("Target.disposeBrowserContext", { browserContextId: a.context });
 
   // AC-2：跨日时间段拖到全天区

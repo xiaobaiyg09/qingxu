@@ -57,4 +57,21 @@ describe("feat-002 S-11 全天与时间段双向转换", () => {
     expect(allDayDropToTimed(timed, { start: "2026-12-20T14:30", end: "2026-12-20T15:30" })).toBeNull();
     expect(timedDropToAllDay(allDay, "2026-12-20")).toBeNull();
   });
+
+  it("AC-1：任意落点都恰好一小时，跨午夜顺延次日", () => {
+    const allDay = task({ schedule_type: "all_day", due_date: "2026-12-17", start_date: "2026-12-17", end_date: "2026-12-17" });
+    const duration = (draft: { start_date: string | null; start_time: string | null; end_date: string | null; end_time: string | null }) => {
+      if (!draft.start_date || !draft.start_time || !draft.end_date || !draft.end_time) throw new Error("缺少时间字段");
+      const minutes = (date: string, time: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 60000 + (+time.slice(0, 2) * 60 + +time.slice(3, 5));
+      return minutes(draft.end_date, draft.end_time) - minutes(draft.start_date, draft.start_time);
+    };
+    for (const start of ["00:00", "08:00", "14:30", "22:30", "23:00", "23:30"]) {
+      const draft = allDayDropToTimed(allDay, { start: `2026-12-20T${start}`, end: `2026-12-20T${start}` });
+      expect(draft).not.toBeNull();
+      expect(duration(draft!)).toBe(60);
+      expect(draft!.due_date).toBe("2026-12-20");
+    }
+    expect(allDayDropToTimed(allDay, { start: "2026-12-20T23:00", end: "" })).toMatchObject({ end_date: "2026-12-21", end_time: "00:00" });
+    expect(allDayDropToTimed(allDay, { start: "2026-12-20T23:30", end: "" })).toMatchObject({ end_date: "2026-12-21", end_time: "00:30" });
+  });
 });
