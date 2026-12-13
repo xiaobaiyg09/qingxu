@@ -15,6 +15,7 @@ import {
 import { CalendarEventContent } from "./CalendarEventContent";
 import { CalendarToolbar } from "./CalendarToolbar";
 import { dropToSchedulePatch, resizeToSchedulePatch, shouldAllowDrag } from "../../calendar/dragSchedule";
+import { allDayDropToTimed, timedDropToAllDay } from "../../calendar/allDayConversion";
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 
 function toLocalDateTime(value: Date): string {
@@ -121,9 +122,18 @@ export function CalendarShell({
   const eventDrop = (arg: EventDropArg) => {
     draggingRef.current = true;
     const task = tasks.find((item) => item.id === Number(arg.event.id));
-    const patch = task ? dropToSchedulePatch(task, {
-      start: toLocalDateTime(arg.event.start!), end: toLocalDateTime(arg.event.end ?? arg.event.start!), allDay: arg.event.allDay,
-    }) : null;
+    const start = toLocalDateTime(arg.event.start!);
+    const end = toLocalDateTime(arg.event.end ?? arg.event.start!);
+    let patch: ScheduleDraft | null = null;
+    if (task) {
+      if (task.schedule_type === "all_day" && !arg.event.allDay) {
+        patch = allDayDropToTimed(task, { start, end });
+      } else if (task.schedule_type === "timed" && arg.event.allDay) {
+        patch = timedDropToAllDay(task, start.slice(0, 10));
+      } else {
+        patch = dropToSchedulePatch(task, { start, end, allDay: arg.event.allDay });
+      }
+    }
     void commit(Number(arg.event.id), patch, () => arg.revert());
   };
 
