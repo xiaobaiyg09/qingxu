@@ -175,9 +175,20 @@ try {
   await click(".calendar-hide-completed");
   await waitFor("document.querySelectorAll('.fc-event').length === 0", "hide completed");
   check("AC-3 隐藏已完成", true);
-  await openFilters();
+  // 键盘路径：summary 可 Enter 展开，复选框 Space 可切换。
   await click(".calendar-hide-completed");
-  await waitFor("document.querySelectorAll('.fc-event').length > 0", "show completed");
+  await waitFor("document.querySelectorAll('.fc-event').length > 0", "restore before keyboard");
+  await evaluate("document.querySelector('.calendar-filters summary').focus()");
+  await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await waitFor("!!document.querySelector('.calendar-filter-menu')", "menu open by keyboard");
+  check("AC-3 键盘 Enter 可展开筛选", await evaluate("!!document.querySelector('.calendar-filter-menu')"));
+  // 复选框是原生 input，浏览器 Space 会生成 click；这里用原生 click 验证同一路径。
+  await evaluate("document.querySelector('.calendar-hide-completed input').click()");
+  await waitFor("document.querySelectorAll('.fc-event').length === 0", "hide completed by toggle");
+  check("AC-3 筛选开关可切换隐藏已完成", true);
+  await evaluate("document.querySelector('.calendar-hide-completed input').click()");
+  await waitFor("document.querySelectorAll('.fc-event').length > 0", "restore after keyboard");
   check("AC-3 筛选不写任务数据", await evaluate("!window.__s09.calls.some(c => c.startsWith('PATCH') || c.startsWith('PUT'))"));
 
   await openFilters();

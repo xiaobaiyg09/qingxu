@@ -98,6 +98,7 @@ export function TaskDatePicker({
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
+      event.stopPropagation();
       closeAndRestoreFocus();
       return;
     }

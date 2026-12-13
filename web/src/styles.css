@@ -2127,6 +2127,7 @@ a {
 .calendar-canvas .fc { height: 100%; --fc-border-color: var(--dida-grey-8); --fc-page-bg-color: var(--dida-bg); --fc-neutral-bg-color: var(--dida-grey-3); --fc-today-bg-color: rgba(71, 114, 250, 0.08); --fc-now-indicator-color: var(--dida-dark-red); }
 .calendar-canvas .fc-theme-standard td, .calendar-canvas .fc-theme-standard th { border-color: var(--dida-grey-8); }
 .calendar-canvas .fc-col-header-cell-cushion, .calendar-canvas .fc-timegrid-axis-cushion, .calendar-canvas .fc-timegrid-slot-label-cushion, .calendar-canvas .fc-daygrid-day-number { color: var(--dida-grey-40); text-decoration: none; }
+.calendar-canvas .fc-col-header-cell-cushion, .calendar-canvas .fc-timegrid-axis-cushion, .calendar-canvas .fc-timegrid-slot-label-cushion, .calendar-canvas .fc-daygrid-day-number { color: rgba(255, 255, 255, 0.62); }
 .calendar-canvas .fc-event { border-radius: 4px; cursor: pointer; overflow: hidden; }
 .calendar-canvas .fc-event:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .calendar-event-content { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 1px 3px; font-size: 12px; }
