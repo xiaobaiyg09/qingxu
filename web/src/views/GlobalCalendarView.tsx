@@ -7,7 +7,7 @@ import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { api } from "../api";
 import { buildCalendarRangeUrl, loadCalendarPreferences, saveCalendarPreferences } from "../calendar/preferences";
 import type { CalendarViewName } from "../calendar/calendarConfig";
-import type { Project, Tag, Task } from "../types";
+import type { Project, Task } from "../types";
 
 const today = () => {
   const date = new Date();
@@ -26,11 +26,9 @@ function visibleProjects(projects: Project[], ids: Array<number | "inbox"> | nul
 }
 
 export function GlobalCalendarView({
-  projects, tags, onTagsChanged, onChanged,
+  projects, onChanged,
 }: {
   projects: Project[];
-  tags: Tag[];
-  onTagsChanged: () => void | Promise<void>;
   onChanged: () => void;
 }) {
   const [preferences, setPreferences] = useState(() => loadCalendarPreferences(getStorage()));
@@ -111,8 +109,8 @@ export function GlobalCalendarView({
         </div>
         {selectedTask && (
           <TaskDetailPanel
-            key={selectedTask.id} task={selectedTask} projects={projects} tags={tags}
-            onTagsChanged={onTagsChanged} onChanged={() => { void load({ afterSave: true }); onChanged(); }}
+            key={selectedTask.id} task={selectedTask} projects={projects}
+            onChanged={() => { void load({ afterSave: true }); onChanged(); }}
             onClose={() => setSelectedTaskId(null)} docked
           />
         )}
