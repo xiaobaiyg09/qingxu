@@ -2164,6 +2164,8 @@ a {
 .calendar-quick-actions button { height: 30px; padding: 0 12px; border-radius: 6px; color: var(--dida-grey-40); }
 .calendar-quick-actions button:last-child { background: var(--dida-blue); color: #fff; }
 .calendar-quick-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.project-calendar { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.project-calendar > .calendar-shell { flex: 1; min-height: 0; }
 
 /* 标题区 */
 .td-caption {

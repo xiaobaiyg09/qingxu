@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api";
-import type { Project, Task, ProgressLog, Stakeholder, CommunicationLog } from "../types";
+import type { Project, Task, Tag, ProgressLog, Stakeholder, CommunicationLog } from "../types";
 import { Icon } from "../icons/Icon";
 import { TaskRow } from "../components/TaskRow";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { KanbanBoard } from "../components/KanbanBoard";
-import { CalendarView } from "../components/CalendarView";
+import { ProjectCalendarView } from "../components/calendar/ProjectCalendarView";
 import { useLayout } from "../components/LayoutContext";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -22,7 +22,15 @@ const INFO_TABS: { key: InfoTab; label: string; icon: string }[] = [
   { key: "notes", label: "备注", icon: "item-note" },
 ];
 
-export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
+export function ProjectDetailView({
+  tags,
+  onTagsChanged,
+  onChanged,
+}: {
+  tags: Tag[];
+  onTagsChanged: () => void | Promise<void>;
+  onChanged?: () => void;
+}) {
   const { id } = useParams();
   const [project, setProject] = useState<Project | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -30,6 +38,7 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
   const [progress, setProgress] = useState(0);
   const [stuck, setStuck] = useState(false);
   const [view, setView] = useState<"list" | "kanban" | "calendar">("list");
+  const [calendarRefresh, setCalendarRefresh] = useState(0);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [quickAdd, setQuickAdd] = useState("");
   const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
@@ -67,6 +76,7 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
   useEffect(() => { load(); }, [id]);
 
   const notify = () => onChanged?.();
+  const selectedTask = tasks.find((task) => task.id === expandedId) ?? null;
 
   const toggleTask = async (task: Task) => {
     const newStatus = task.status === "done" ? "todo" : "done";
@@ -261,9 +271,10 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
         ))}
       </div>
 
-      <div className={view === "calendar" ? "view-body calendar-body" : "view-body"}>
-        {view === "list" && (
-          <div className="task-scroll">
+      <div className="project-task-workspace">
+        <div className={view === "calendar" ? "view-body calendar-body" : "view-body"}>
+          {view === "list" && (
+            <div className="task-scroll">
             <div className="quick-add-bar">
               <span className="add-icon"><Icon name="add-kanban-task" /></span>
               <input
@@ -278,28 +289,50 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
                 <div className="empty-state"><p>暂无任务，添加一个开始</p></div>
               ) : (
                 tasks.map((t) => (
-                  <div key={t.id}>
+                  <div key={t.id} className={expandedId === t.id ? "task-row-selected" : ""}>
                     <TaskRow
                       task={t}
                       subtaskInfo={subtaskMap[t.id]}
                       onToggle={() => toggleTask(t)}
-                      onOpen={() => setExpandedId(expandedId === t.id ? null : t.id)}
+                      onOpen={() => setExpandedId(t.id)}
                     />
-                    {expandedId === t.id && (
-                      <TaskDetailPanel
-                        task={t}
-                        projects={projects}
-                        onChanged={() => { load(); loadSubtaskProgress(t.id); notify(); }}
-                      />
-                    )}
                   </div>
                 ))
               )}
             </div>
           </div>
+          )}
+          {view === "kanban" && (
+            <div className="task-scroll">
+              <KanbanBoard
+                tasks={tasks}
+                onOpen={setExpandedId}
+                onMove={(taskId, status) => api.patch(`/api/tasks/${taskId}`, { status }).then(() => { load(); notify(); })}
+              />
+            </div>
+          )}
+          {view === "calendar" && id && (
+            <ProjectCalendarView
+              projectId={Number(id)}
+              projects={projects}
+              onOpenTask={setExpandedId}
+              onChanged={() => { load(); notify(); }}
+              refreshToken={calendarRefresh}
+            />
+          )}
+        </div>
+        {selectedTask && (
+          <TaskDetailPanel
+            key={selectedTask.id}
+            task={selectedTask}
+            projects={projects}
+            tags={tags}
+            onTagsChanged={onTagsChanged}
+            onChanged={() => { load(); loadSubtaskProgress(selectedTask.id); setCalendarRefresh((v) => v + 1); notify(); }}
+            onClose={() => setExpandedId(null)}
+            docked
+          />
         )}
-        {view === "kanban" && <div className="task-scroll"><KanbanBoard tasks={tasks} onMove={(taskId, status) => api.patch(`/api/tasks/${taskId}`, { status }).then(() => { load(); notify(); })} /></div>}
-        {view === "calendar" && <CalendarView tasks={tasks} />}
       </div>
     </>
   );
