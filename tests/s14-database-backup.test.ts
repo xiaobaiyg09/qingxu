@@ -89,6 +89,22 @@ describe("feat-002 S-01 迁移前一致性备份硬门", () => {
     db.close();
   });
 
+  it("AC-3：备份成功且可读后才执行迁移回调", async () => {
+    const { dbPath, db } = await createSourceDb();
+    let observedTitle: string | undefined;
+
+    const result = await runMigrationWithBackup(db, dbPath, (backupPath) => {
+      const backup = new Database(backupPath, { readonly: true });
+      observedTitle = backup.prepare("SELECT title FROM tasks").pluck().get() as string;
+      backup.close();
+      return "migrated";
+    });
+    db.close();
+
+    expect(result).toBe("migrated");
+    expect(observedTitle).toBe("迁移前任务");
+  });
+
   it("AC-3：完整性校验失败会拒绝并清理伪备份", async () => {
     const { dir } = await createSourceDb();
     const invalidBackup = join(dir, "invalid.bak");
