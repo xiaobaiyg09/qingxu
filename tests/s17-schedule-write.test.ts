@@ -257,4 +257,18 @@ describe("feat-002 S-03 排期写入校验与旧调用兼容", () => {
     expect(nonLeap.statusCode).toBe(400);
     expect(nonLeap.json()).toMatchObject({ field: "start_date" });
   });
+
+  it("AC-3：四位低年份使用公历闰年规则", async () => {
+    const leap = await app.inject({
+      method: "POST", url: "/api/tasks",
+      payload: { title: "低年份闰年", schedule_type: "all_day", start_date: "0004-02-29", end_date: "0004-02-29" },
+    });
+    const nonLeap = await app.inject({
+      method: "POST", url: "/api/tasks",
+      payload: { title: "低年份非闰年", schedule_type: "all_day", start_date: "0001-02-29", end_date: "0001-02-29" },
+    });
+    expect(leap.statusCode).toBe(201);
+    expect(nonLeap.statusCode).toBe(400);
+    expect(nonLeap.json()).toMatchObject({ field: "start_date" });
+  });
 });

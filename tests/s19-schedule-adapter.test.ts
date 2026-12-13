@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Task } from "../web/src/types";
 import {
+  addDays,
   allDayToTimed,
   changeStartKeepingDuration,
   setEndClock,
@@ -51,6 +52,21 @@ describe("feat-002 S-05 前端排期转换与日历适配器", () => {
     });
   });
 
+  it.each([
+    ["零时长", "10:00", "10:00"],
+    ["负时长", "11:00", "10:00"],
+  ])("AC-3：%s 的原范围会被拒绝", (_name, startTime, endTime) => {
+    expect(() => changeStartKeepingDuration({
+      start_date: "2026-12-17", start_time: startTime, end_date: "2026-12-17", end_time: endTime,
+    }, "2026-12-18", "09:00")).toThrow(/时长/);
+  });
+
+  it("AC-2：结束钟点等于开始钟点时拒绝零时长", () => {
+    expect(() => setEndClock({
+      start_date: "2026-12-17", start_time: "20:00", end_date: "2026-12-17",
+    }, "20:00")).toThrow(/结束时间/);
+  });
+
   it("AC-4：全天包含式结束日期与事件排他 end 可逆，含闰日", () => {
     const source = task({
       schedule_type: "all_day", due_date: "2024-02-28", start_date: "2024-02-28", end_date: "2024-02-29",
@@ -73,6 +89,11 @@ describe("feat-002 S-05 前端排期转换与日历适配器", () => {
     expect(event).toMatchObject({ start: "2026-12-31", end: "2027-01-01", allDay: true });
     expect(calendarEventToSchedule(event)).toMatchObject({ start_date: "2026-12-31", end_date: "2026-12-31" });
     expect(taskToCalendarEvent(task({ schedule_type: "none" }))).toBeNull();
+  });
+
+  it("AC-4：四位低年份日期算术不发生 1900 偏移", () => {
+    expect(addDays("0001-12-31", 1)).toBe("0002-01-01");
+    expect(addDays("0004-02-28", 1)).toBe("0004-02-29");
   });
 
   it("AC-5：具体时间字符串不随进程时区换算且保留精确分钟", () => {
