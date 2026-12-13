@@ -2128,7 +2128,6 @@ a {
 .calendar-canvas .fc-theme-standard td, .calendar-canvas .fc-theme-standard th { border-color: var(--dida-grey-8); }
 .calendar-canvas .fc-col-header-cell-cushion, .calendar-canvas .fc-timegrid-axis-cushion, .calendar-canvas .fc-timegrid-slot-label-cushion, .calendar-canvas .fc-daygrid-day-number { color: var(--dida-grey-40); text-decoration: none; }
 .calendar-canvas .fc-event { border-radius: 4px; cursor: pointer; overflow: hidden; }
-.calendar-canvas .fc-timegrid-event.fc-event-resizable::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; cursor: ns-resize; }
 .calendar-canvas .fc-event:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .calendar-event-content { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 1px 3px; font-size: 12px; }
 .calendar-event-content.done { opacity: 0.55; }
