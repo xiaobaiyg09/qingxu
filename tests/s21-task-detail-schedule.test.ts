@@ -19,6 +19,14 @@ function task(overrides: Partial<Task>): Task {
 }
 
 describe("feat-002 S-07 任务详情排期接入", () => {
+  it("S-14：详情面板声明了 Esc 关闭入口", () => {
+    const html = renderToStaticMarkup(React.createElement(TaskDetailPanel as React.ComponentType<Record<string, unknown>>, {
+      task: task({}), projects: [], onChanged: () => {}, onClose: () => {},
+      ...({ tags: [], onTagsChanged: () => {} } as Record<string, unknown>),
+    }));
+    expect(html).toContain('aria-label="关闭任务详情"');
+  });
+
   it("AC-1：摘要覆盖无排期、全天与跨日时间段", () => {
     expect(formatScheduleSummary(task({}), "2026-12-13")).toBe("设置日期");
     expect(formatScheduleSummary(task({ schedule_type: "all_day", start_date: "2026-12-13", end_date: "2026-12-13" }), "2026-12-13")).toBe("今天");

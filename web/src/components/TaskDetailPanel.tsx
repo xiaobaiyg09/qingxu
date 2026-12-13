@@ -84,6 +84,16 @@ export function TaskDetailPanel({
     api.get<Tag[]>(`/api/tasks/${task.id}/tags`).then((t) => setSelectedTags(t.map((x) => x.id))).catch(() => {});
   }, [task.id, tags]);
 
+  // Esc 关闭详情：日期选择器打开时先由选择器处理，避免一次关闭两层。
+  useEffect(() => {
+    if (!onClose) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !showDatePicker) onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose, showDatePicker]);
+
   useEffect(() => {
     if (tags) return;
     api.get<Tag[]>("/api/tags").then(setLoadedTags).catch(() => {});
