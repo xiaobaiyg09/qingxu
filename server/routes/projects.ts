@@ -5,8 +5,21 @@ import type Database from "better-sqlite3";
 export function registerProjectRoutes(app: FastifyInstance, db: Database.Database): void {
   const now = () => new Date().toISOString();
 
+  // 项目列表：附带 stuck 标记（活跃且无下一步行动，PRD R7），供侧栏「需要关注」筛选使用
   app.get("/api/projects", async () => {
-    return db.prepare("SELECT * FROM projects ORDER BY created_at DESC").all();
+    const rows = db.prepare("SELECT * FROM projects ORDER BY created_at DESC").all() as {
+      id: number;
+      status: string;
+      next_action_task_id: number | null;
+      next_action_text: string | null;
+    }[];
+    return rows.map((row) => ({
+      ...row,
+      stuck:
+        row.status === "active" &&
+        row.next_action_task_id == null &&
+        (row.next_action_text == null || row.next_action_text === ""),
+    }));
   });
 
   app.get("/api/projects/:id", async (req, reply) => {
@@ -67,7 +80,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     const body = req.body as Record<string, unknown>;
     const fields: string[] = [];
     const values: unknown[] = [];
-    const allowed = ["name", "color", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text"];
+    const allowed = ["name", "color", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned"];
     for (const key of allowed) {
       if (key in body) {
         fields.push(`${key}=?`);

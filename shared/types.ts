@@ -24,6 +24,7 @@ export interface Project {
   due_date: string | null;
   next_action_task_id: number | null;
   next_action_text: string | null;
+  pinned: number;
   created_at: string;
   updated_at: string;
 }

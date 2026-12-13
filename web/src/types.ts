@@ -15,6 +15,9 @@ export interface Project {
   due_date: string | null;
   next_action_task_id: number | null;
   next_action_text: string | null;
+  pinned: number;
+  /** 后端在项目列表接口附带：活跃且无下一步行动 → true（PRD R7） */
+  stuck?: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS projects (
   due_date TEXT,
   next_action_task_id INTEGER,
   next_action_text TEXT,
+  pinned INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -73,4 +74,13 @@ CREATE TABLE IF NOT EXISTS progress_logs (
 
 export function initDb(db: Database.Database): void {
   db.exec(SCHEMA);
+  migrateDb(db);
+}
+
+// 轻量迁移：给已存在的表补齐后加的字段（CREATE TABLE IF NOT EXISTS 不会改老库）。
+function migrateDb(db: Database.Database): void {
+  const columns = db.prepare("PRAGMA table_info(projects)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "pinned")) {
+    db.exec("ALTER TABLE projects ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
+  }
 }

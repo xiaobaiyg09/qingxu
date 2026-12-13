@@ -7,6 +7,7 @@ import { TaskRow } from "../components/TaskRow";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { KanbanBoard } from "../components/KanbanBoard";
 import { CalendarView } from "../components/CalendarView";
+import { useLayout } from "../components/LayoutContext";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "活跃", paused: "暂停", someday: "Someday", completed: "已完成", archived: "归档",
@@ -26,6 +27,7 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
   const [editingNextAction, setEditingNextAction] = useState(false);
   const [nextActionText, setNextActionText] = useState("");
   const [showStatusMenu, setShowStatusMenu] = useState(false);
+  const { sidebarCollapsed, toggleSidebar } = useLayout();
 
   const load = () => {
     if (!id) return;
@@ -98,14 +100,28 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
     <>
       {/* 顶部工具栏（滴答 tl-bar） */}
       <div className="topbar">
-        <button className="collapse-btn" title="收起侧栏">
-          <Icon name="sidebar-collapse" />
+        <button
+          className="collapse-btn"
+          title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
+          onClick={toggleSidebar}
+        >
+          <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
         <div className="page-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span className="project-color-dot" style={{ background: project.color || "var(--dida-primary)" }} />
           {project.name}
         </div>
         <div className="topbar-actions">
+          <button
+            className={`action-icon${project.pinned === 1 ? " on" : ""}`}
+            title={project.pinned === 1 ? "取消关注标记" : "标记关注（显示在侧栏）"}
+            onClick={() => {
+              api.patch(`/api/projects/${project.id}`, { pinned: project.pinned === 1 ? 0 : 1 })
+                .then(() => { load(); notify(); });
+            }}
+          >
+            <Icon name="think-star" />
+          </button>
           <button className="action-icon" title="排序"><Icon name="sort" /></button>
           <button className="action-icon" title="更多"><Icon name="more-titlebar" /></button>
         </div>

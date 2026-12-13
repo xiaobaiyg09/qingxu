@@ -4,6 +4,7 @@ import { api } from "../api";
 import type { Project } from "../types";
 import { Icon } from "../icons/Icon";
 import { EmptyState } from "../components/EmptyState";
+import { useLayout } from "../components/LayoutContext";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "活跃",
@@ -13,15 +14,22 @@ const STATUS_LABEL: Record<string, string> = {
   archived: "归档",
 };
 
+const COLOR_CHOICES = ["#4772fa", "#e13e39", "#faa80c", "#0cce9c", "#9b59b6", "#3498db"];
+
 export function ProjectsView({ projects, reload }: { projects: Project[]; reload: () => void }) {
   const navigate = useNavigate();
+  const { sidebarCollapsed, toggleSidebar } = useLayout();
   const [filter, setFilter] = useState("active");
   const [progressMap, setProgressMap] = useState<Record<number, number>>({});
   const [stuckMap, setStuckMap] = useState<Record<number, boolean>>({});
-  const [showModal, setShowModal] = useState(false);
+  // 行内快速新建（不用模态框）
+  const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#3b82f6");
-  const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [color, setColor] = useState(COLOR_CHOICES[0]);
+  // 行内编辑的项目 id
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editColor, setEditColor] = useState(COLOR_CHOICES[0]);
 
   useEffect(() => {
     projects.forEach((p) => {
@@ -40,15 +48,20 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
     if (!name.trim()) return;
     await api.post("/api/projects", { name: name.trim(), color });
     setName("");
-    setShowModal(false);
+    setColor(COLOR_CHOICES[0]);
+    setAdding(false);
     reload();
   };
 
-  const saveEdit = async () => {
-    if (!editingProject || !name.trim()) return;
-    await api.patch(`/api/projects/${editingProject.id}`, { name: name.trim(), color });
-    setName("");
-    setEditingProject(null);
+  const saveEdit = async (p: Project) => {
+    if (!editName.trim()) return;
+    await api.patch(`/api/projects/${p.id}`, { name: editName.trim(), color: editColor });
+    setEditingId(null);
+    reload();
+  };
+
+  const togglePin = async (p: Project) => {
+    await api.patch(`/api/projects/${p.id}`, { pinned: p.pinned === 1 ? 0 : 1 });
     reload();
   };
 
@@ -62,8 +75,12 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
     <div className="projects-view">
       {/* 顶部工具栏（滴答 tl-bar） */}
       <div className="topbar">
-        <button className="collapse-btn" title="收起侧栏">
-          <Icon name="sidebar-collapse" />
+        <button
+          className="collapse-btn"
+          title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
+          onClick={toggleSidebar}
+        >
+          <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
         <div className="page-title">项目</div>
         <div className="topbar-actions">
@@ -81,80 +98,130 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
               </button>
             ))}
           </div>
-          <button className="btn btn-primary" onClick={() => setShowModal(true)}>新建项目</button>
+          <button className="btn btn-primary" onClick={() => setAdding(true)}>
+            <Icon name="add" /> 新建项目
+          </button>
         </div>
 
+        {/* 行内快速新建 */}
+        {adding && (
+          <div className="quick-add-bar" style={{ marginBottom: 12 }}>
+            <span className="add-icon"><Icon name="add-kanban-task" /></span>
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") createProject();
+                if (e.key === "Escape") setAdding(false);
+              }}
+              placeholder="项目名称"
+            />
+            <div className="quick-color-row">
+              {COLOR_CHOICES.map((c) => (
+                <button
+                  key={c}
+                  className={`color-chip${color === c ? " on" : ""}`}
+                  style={{ background: c }}
+                  onClick={() => setColor(c)}
+                  aria-label={`颜色 ${c}`}
+                />
+              ))}
+            </div>
+            <button className="btn btn-primary" onClick={createProject}>创建</button>
+          </div>
+        )}
+
         {visible.length === 0 ? (
-          <EmptyState title="还没有项目" actionLabel="新建项目" onAction={() => setShowModal(true)} />
+          <EmptyState
+            title="还没有项目"
+            actionLabel="新建项目"
+            onAction={() => setAdding(true)}
+          />
         ) : (
           <div className="project-grid">
             {visible.map((p) => (
               <div
                 key={p.id}
                 className={`project-card${stuckMap[p.id] ? " stuck" : ""}`}
-                onClick={() => navigate(`/project/${p.id}`)}
+                onClick={() => (editingId === p.id ? undefined : navigate(`/project/${p.id}`))}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "space-between" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span className="dot" style={{ width: 12, height: 12, borderRadius: "50%", background: p.color || "#94a3b8" }} />
-                    <strong>{p.name}</strong>
+                {editingId === p.id ? (
+                  <div className="project-edit-row" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      className="detail-input"
+                      autoFocus
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") saveEdit(p);
+                        if (e.key === "Escape") setEditingId(null);
+                      }}
+                    />
+                    <div className="quick-color-row">
+                      {COLOR_CHOICES.map((c) => (
+                        <button
+                          key={c}
+                          className={`color-chip${editColor === c ? " on" : ""}`}
+                          style={{ background: c }}
+                          onClick={() => setEditColor(c)}
+                          aria-label={`颜色 ${c}`}
+                        />
+                      ))}
+                    </div>
+                    <button className="btn btn-primary" onClick={() => saveEdit(p)}>保存</button>
+                    <button className="btn" onClick={() => setEditingId(null)}>取消</button>
                   </div>
-                  <div style={{ display: "flex", gap: 4 }} onClick={(e) => e.stopPropagation()}>
-                    <button className="btn" style={{ padding: "2px 8px", fontSize: 12 }} onClick={() => { setEditingProject(p); setName(p.name); setColor(p.color || "#3b82f6"); }}>编辑</button>
-                    <button className="btn" style={{ padding: "2px 8px", fontSize: 12, color: "var(--dida-dark-red)" }} onClick={() => deleteProject(p)}>删除</button>
-                  </div>
-                </div>
-                {p.group_name && <div style={{ fontSize: 12, color: "var(--dida-grey-40)" }}>{p.group_name}</div>}
-                <div className="progress-bar">
-                  <div className="progress-fill" style={{ width: `${progressMap[p.id] ?? 0}%` }} />
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: "var(--dida-grey-40)" }}>
-                  <span>进度 {progressMap[p.id] ?? 0}%</span>
-                  {stuckMap[p.id] && <span className="stuck-badge">⚠ 卡住</span>}
-                </div>
+                ) : (
+                  <>
+                    <div className="project-card-head">
+                      <div className="project-card-title">
+                        <span className="dot" style={{ background: p.color || "#94a3b8" }} />
+                        <strong>{p.name}</strong>
+                      </div>
+                      <div className="project-card-actions" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          className={`icon-action${p.pinned === 1 ? " on" : ""}`}
+                          title={p.pinned === 1 ? "取消关注标记" : "标记关注（显示在侧栏）"}
+                          onClick={() => togglePin(p)}
+                        >
+                          <Icon name="think-star" />
+                        </button>
+                        <button
+                          className="icon-action"
+                          title="编辑"
+                          onClick={() => { setEditingId(p.id); setEditName(p.name); setEditColor(p.color || COLOR_CHOICES[0]); }}
+                        >
+                          <Icon name="edit" />
+                        </button>
+                        <button
+                          className="icon-action danger"
+                          title="删除"
+                          onClick={() => deleteProject(p)}
+                        >
+                          <Icon name="delete" />
+                        </button>
+                      </div>
+                    </div>
+                    {p.group_name && <div className="project-sub">{p.group_name}</div>}
+                    <div className="progress-bar">
+                      <div className="progress-fill" style={{ width: `${progressMap[p.id] ?? 0}%` }} />
+                    </div>
+                    <div className="project-card-foot">
+                      <span>进度 {progressMap[p.id] ?? 0}%</span>
+                      {stuckMap[p.id] && (
+                        <span className="stuck-badge">
+                          <Icon name="warning" /> 卡住
+                        </span>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             ))}
           </div>
         )}
       </div>
-      {showModal && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h2>新建项目</h2>
-            <div className="form-field">
-              <label>名称</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-            </div>
-            <div className="form-field">
-              <label>颜色</label>
-              <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
-            </div>
-            <div className="modal-actions">
-              <button className="btn" onClick={() => setShowModal(false)}>取消</button>
-              <button className="btn btn-primary" onClick={createProject}>保存</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {editingProject && (
-        <div className="modal-overlay" onClick={() => setEditingProject(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h2>编辑项目</h2>
-            <div className="form-field">
-              <label>名称</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-            </div>
-            <div className="form-field">
-              <label>颜色</label>
-              <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
-            </div>
-            <div className="modal-actions">
-              <button className="btn" onClick={() => setEditingProject(null)}>取消</button>
-              <button className="btn btn-primary" onClick={saveEdit}>保存</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

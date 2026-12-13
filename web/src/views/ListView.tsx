@@ -5,6 +5,7 @@ import { Icon } from "../icons/Icon";
 import { TaskRow } from "../components/TaskRow";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { EmptyState } from "../components/EmptyState";
+import { useLayout } from "../components/LayoutContext";
 
 const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
@@ -25,6 +26,7 @@ export function ListView({
   const [quickAdd, setQuickAdd] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
+  const { sidebarCollapsed, toggleSidebar } = useLayout();
 
   const projectNameMap = new Map(projects.map((p) => [p.id, p.name]));
 
@@ -85,8 +87,12 @@ export function ListView({
     <>
       {/* 顶部工具栏（滴答结构） */}
       <div className="topbar">
-        <button className="collapse-btn" title="收起侧栏">
-          <Icon name="sidebar-collapse" />
+        <button
+          className="collapse-btn"
+          title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
+          onClick={toggleSidebar}
+        >
+          <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
         <div className="page-title">{title}</div>
         <div className="topbar-actions">

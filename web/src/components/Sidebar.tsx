@@ -1,12 +1,10 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import type { Project, Task } from "../types";
 import { Icon } from "../icons/Icon";
 
 // 左侧主侧栏（滴答结构）：
-// 置顶宫格 → 智能清单（所有/收集箱/今天/明天）→ 分隔线 → 清单 → 标签 → 底部迷你月历
+// 智能清单（所有/收集箱/今天/明天）→ 分隔线 → 项目（需关注）→ 标签 → 底部迷你月历
 export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[] }) {
-  const location = useLocation();
-
   // 迷你月历：本月，标记有任务的日子（含今天高亮）
   const now = new Date();
   const year = now.getFullYear();
@@ -41,24 +39,13 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
     { to: "/week", label: "本周", icon: "tomorrow-list", count: weekCount },
   ];
 
-  const activeProjects = projects.filter((p) => p.status === "active");
+  // 侧栏只展示「需要关注」的项目：手动星标 + 卡住（活跃但无下一步行动）
+  const focusedProjects = projects.filter(
+    (p) => p.status === "active" && (p.pinned === 1 || p.stuck === true)
+  );
 
   return (
     <aside className="sidebar">
-      {/* 置顶清单宫格 */}
-      <div className="pin-area">
-        <div className="pinned-grid">
-          {activeProjects.slice(0, 8).map((p) => (
-            <NavLink key={p.id} to={`/project/${p.id}`} className="pinned-item" title={p.name}>
-              <span className="pinned-icon">
-                <Icon name="custom-smart-list" />
-              </span>
-              <span className="pinned-label">{p.name}</span>
-            </NavLink>
-          ))}
-        </div>
-      </div>
-
       <div className="sidebar-scroll">
         {/* 智能清单 */}
         <div className="sidebar-section">
@@ -79,16 +66,16 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
 
         <div className="sidebar-divider" />
 
-        {/* 清单（项目） */}
+        {/* 项目：只列出需要关注的（星标 / 卡住） */}
         <div className="sidebar-section">
-          <div className="sidebar-section-title">清单</div>
+          <div className="sidebar-section-title">项目</div>
           <NavLink to="/projects" className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}>
             <span className="item-icon">
               <Icon name="folder" />
             </span>
             <span className="item-label">全部项目</span>
           </NavLink>
-          {activeProjects.map((p) => (
+          {focusedProjects.map((p) => (
             <NavLink
               key={p.id}
               to={`/project/${p.id}`}
@@ -98,13 +85,19 @@ export function Sidebar({ projects, tasks }: { projects: Project[]; tasks: Task[
                 <Icon name="normal-list" />
               </span>
               <span className="item-label">{p.name}</span>
+              {p.stuck === true && (
+                <span className="item-warn" title="卡住：活跃项目缺少下一步行动">
+                  <Icon name="warning" />
+                </span>
+              )}
+              {p.pinned === 1 && (
+                <span className="item-star" title="已标记关注">
+                  <Icon name="think-star" />
+                </span>
+              )}
               <span className="item-color-dot" style={{ background: p.color || "#4772fa" }} />
             </NavLink>
           ))}
-          <NavLink to="/projects" className="sidebar-add">
-            <Icon name="add" />
-            添加清单
-          </NavLink>
         </div>
 
         {/* 标签 */}

@@ -170,6 +170,15 @@ svg {
   flex-direction: column;
   flex-shrink: 0;
   overflow: hidden;
+  transition: width 180ms ease, opacity 180ms ease;
+}
+
+/* 收起清单侧栏（保留 50px 图标窄栏作为导航入口） */
+.app.sidebar-collapsed .sidebar {
+  width: 0;
+  border-right: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .sidebar-scroll {
@@ -188,69 +197,6 @@ svg {
 .main-content::-webkit-scrollbar-thumb {
   background: var(--dida-grey-10);
   border-radius: 3px;
-}
-
-/* 置顶清单宫格（滴答 pin-area：46px 宽单元格 + 28px 图标块 + 缩放后的名称） */
-.pin-area {
-  padding: 16px 14px 0;
-  flex-shrink: 0;
-}
-
-.pinned-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 46px);
-  justify-content: space-between;
-  padding-bottom: 19px;
-  border-bottom: 1px solid var(--dida-grey-5);
-}
-
-.pinned-item {
-  width: 46px;
-  height: 56px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4px 0;
-  border-radius: 8px;
-  cursor: pointer;
-  overflow: hidden;
-  text-decoration: none;
-  transition: background 150ms;
-}
-
-.pinned-item:hover {
-  background: var(--dida-grey-3);
-}
-
-.pinned-item .pinned-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: var(--dida-grey-8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--dida-primary);
-  margin-bottom: 4px;
-  flex-shrink: 0;
-}
-
-.pinned-item .pinned-icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-.pinned-item .pinned-label {
-  font-size: 12px;
-  line-height: 14px;
-  height: 14px;
-  width: 100%;
-  overflow: hidden;
-  text-align: center;
-  color: var(--dida-grey-80);
-  transform: scale(0.84);
-  transform-box: border-box;
-  word-break: break-all;
 }
 
 /* 侧栏区块标题（滴答 section：12px 加粗 grey-30） */
@@ -338,37 +284,38 @@ svg {
   text-align: right;
 }
 
+/* 侧栏项目行：卡住警示标 + 星标关注标 */
+.sidebar-item .item-warn,
+.sidebar-item .item-star {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+.sidebar-item .item-warn {
+  color: var(--dida-priority-medium);
+}
+
+.sidebar-item .item-star {
+  color: var(--dida-priority-medium);
+}
+
+.sidebar-item .item-warn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sidebar-item .item-star svg {
+  width: 14px;
+  height: 14px;
+}
+
 /* 侧栏分隔线 */
 .sidebar-divider {
   height: 1px;
   background: var(--dida-grey-5);
   margin: 16px 10px;
-}
-
-/* 新建按钮 */
-.sidebar-add {
-  display: flex;
-  align-items: center;
-  height: 32px;
-  padding: 0 12px;
-  margin: 2px 10px;
-  border-radius: 10px;
-  cursor: pointer;
-  color: var(--dida-grey-40);
-  font-size: 13px;
-  transition: background 150ms, color 150ms;
-  text-decoration: none;
-}
-
-.sidebar-add:hover {
-  background: var(--dida-grey-3);
-  color: var(--dida-grey);
-}
-
-.sidebar-add svg {
-  width: 16px;
-  height: 16px;
-  margin-right: 8px;
 }
 
 /* ===== 底部迷你月历 ===== */
@@ -1410,9 +1357,135 @@ svg {
   outline: 1px solid var(--dida-priority-medium);
 }
 
+.project-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.project-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.project-card-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-card-title .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.project-card-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+  transition: opacity 150ms;
+}
+
+.project-card-actions .icon-action {
+  opacity: 0.55;
+}
+
+.project-card:hover .project-card-actions .icon-action,
+.project-card-actions:focus-within .icon-action {
+  opacity: 1;
+}
+
+.project-sub {
+  font-size: 12px;
+  color: var(--dida-grey-40);
+  margin-top: 4px;
+}
+
+.project-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--dida-grey-40);
+}
+
+.project-edit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 图标操作按钮（星标 / 编辑 / 删除） */
+.icon-action {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dida-grey-40);
+  transition: background 150ms, color 150ms;
+}
+
+.icon-action:hover {
+  background: var(--dida-grey-10);
+  color: var(--dida-grey);
+}
+
+.icon-action.on {
+  color: var(--dida-priority-medium);
+}
+
+.icon-action.danger:hover {
+  color: var(--dida-dark-red);
+}
+
+.icon-action svg {
+  width: 16px;
+  height: 16px;
+}
+
+.topbar .action-icon.on {
+  color: var(--dida-priority-medium);
+}
+
+/* 颜色选择小圆点 */
+.quick-color-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.color-chip {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: transform 120ms;
+}
+
+.color-chip.on {
+  border-color: var(--dida-grey);
+  transform: scale(1.15);
+}
+
 .stuck-badge {
   font-size: 12px;
   color: var(--dida-priority-medium);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.stuck-badge svg {
+  width: 13px;
+  height: 13px;
 }
 
 .filter-bar {
@@ -1519,6 +1592,14 @@ svg {
   background: var(--dida-grey-8);
   font-size: 13px;
   color: var(--dida-grey);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn svg {
+  width: 14px;
+  height: 14px;
 }
 
 .btn:hover {
