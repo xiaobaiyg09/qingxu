@@ -87,6 +87,33 @@ describe("feat-002 S-04 日历范围查询", () => {
     expect(JSON.stringify(res.json())).toContain(expected);
   });
 
+  it.each([
+    ["空选择", "project_ids="],
+    ["尾部非法 token", "project_ids=1,abc"],
+    ["头部非法 token", "project_ids=abc,1"],
+    ["零 ID", "project_ids=0"],
+    ["负数 ID", "project_ids=-1"],
+    ["none 混用", "project_ids=none,inbox"],
+  ])("AC-3：project_ids %s 返回字段错误", async (_name, query) => {
+    const res = await app.inject({
+      method: "GET", url: `/api/tasks?range_start=2026-12-17&range_end=2026-12-17&${query}`,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ field: "project_ids" });
+  });
+
+  it.each(["banana", "1", "TRUE", ""])(
+    "AC-3：hide_completed 非 true/false 值 %j 返回字段错误",
+    async (value) => {
+      const res = await app.inject({
+        method: "GET",
+        url: `/api/tasks?range_start=2026-12-17&range_end=2026-12-17&hide_completed=${encodeURIComponent(value)}`,
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toMatchObject({ field: "hide_completed" });
+    }
+  );
+
   it("AC-6：没有范围参数时保留旧查询", async () => {
     const today = new Date();
     const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
