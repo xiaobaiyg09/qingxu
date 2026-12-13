@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import Database from "better-sqlite3";
 import { buildApp } from "../server/app";
 import { initDb } from "../server/db";
+import { isScheduleOverdue } from "../server/schedule";
 
 describe("feat-002 S-04 日历范围查询", () => {
   let db: Database.Database;
@@ -93,5 +94,45 @@ describe("feat-002 S-04 日历范围查询", () => {
     const res = await app.inject({ method: "GET", url: "/api/tasks?filter=today" });
     expect(res.statusCode).toBe(200);
     expect(res.json().map((t: { title: string }) => t.title)).toContain("旧今天查询");
+  });
+
+  it("AC-1/7：今天按时间相交且午夜结束不占今天", async () => {
+    const today = new Date();
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    const date = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    await task("跨到今天一点", {
+      schedule_type: "timed", start_date: date(yesterday), start_time: "20:00", end_date: date(today), end_time: "01:00",
+    });
+    await task("今天午夜结束", {
+      schedule_type: "timed", start_date: date(yesterday), start_time: "20:00", end_date: date(today), end_time: "00:00",
+    });
+
+    const res = await app.inject({ method: "GET", url: "/api/tasks?filter=today" });
+    const result = res.json().map((t: { title: string }) => t.title);
+    expect(result).toContain("跨到今天一点");
+    expect(result).not.toContain("今天午夜结束");
+  });
+
+  it("AC-2：本周按排期范围相交", async () => {
+    const now = new Date();
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    const previousSunday = new Date(monday);
+    previousSunday.setDate(monday.getDate() - 1);
+    const date = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    await task("跨周全天", { schedule_type: "all_day", start_date: date(previousSunday), end_date: date(monday) });
+
+    const res = await app.inject({ method: "GET", url: "/api/tasks?filter=week" });
+    expect(res.json().map((t: { title: string }) => t.title)).toContain("跨周全天");
+  });
+
+  it("AC-4/5：逾期以排期结束时刻和全天末日判断", () => {
+    const timed = { schedule_type: "timed", end_date: "2026-12-17", end_time: "10:00", status: "todo" };
+    expect(isScheduleOverdue(timed, new Date(2026, 11, 17, 9, 30))).toBe(false);
+    expect(isScheduleOverdue(timed, new Date(2026, 11, 17, 10, 1))).toBe(true);
+    const allDay = { schedule_type: "all_day", end_date: "2026-12-18", end_time: null, status: "todo" };
+    expect(isScheduleOverdue(allDay, new Date(2026, 11, 18, 23, 59))).toBe(false);
+    expect(isScheduleOverdue(allDay, new Date(2026, 11, 19, 0, 0))).toBe(true);
+    expect(isScheduleOverdue({ ...timed, status: "done" }, new Date(2026, 11, 18, 0, 0))).toBe(false);
   });
 });
