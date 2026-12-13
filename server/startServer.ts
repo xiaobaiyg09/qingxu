@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import Database from "better-sqlite3";
+import type { FastifyInstance } from "fastify";
 import { buildApp } from "./app";
 import { initializeDatabase } from "./db";
 
@@ -14,15 +15,17 @@ export async function startServer({
 }) {
   const existedBeforeOpen = existsSync(dbPath);
   const db = new Database(dbPath);
+  let app: FastifyInstance | undefined;
 
   try {
     await initializeDatabase(db, dbPath, existedBeforeOpen);
-    const app = buildApp(db);
-    await app.listen({ port, host });
+    app = buildApp(db);
     app.addHook("onClose", async () => db.close());
+    await app.listen({ port, host });
     return app;
   } catch (error) {
-    db.close();
+    if (app) await app.close();
+    else db.close();
     throw error;
   }
 }

@@ -14,11 +14,6 @@ export interface Project {
   goal: string | null;
   notes: string | null;
   due_date: string | null;
-  schedule_type: ScheduleType;
-  start_date: string | null;
-  end_date: string | null;
-  start_time: string | null;
-  end_time: string | null;
   next_action_task_id: number | null;
   next_action_text: string | null;
   pinned: number;
@@ -35,6 +30,11 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   due_date: string | null;
+  schedule_type: ScheduleType;
+  start_date: string | null;
+  end_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
   notes: string | null;
   parent_id: number | null;
   sort_order: number | null;
