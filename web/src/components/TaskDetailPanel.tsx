@@ -32,12 +32,16 @@ const PRIORITY_LABEL: Record<string, string> = {
 export function TaskDetailPanel({
   task,
   projects,
+  tags,
+  onTagsChanged,
   onChanged,
   onClose,
   docked,
 }: {
   task: Task;
   projects: Project[];
+  tags?: Tag[];
+  onTagsChanged?: () => void | Promise<void>;
   onChanged: () => void;
   onClose?: () => void;
   docked?: boolean;
@@ -48,7 +52,7 @@ export function TaskDetailPanel({
   const [savedSchedule, setSavedSchedule] = useState(task);
   const scheduleSyncRef = useRef(createScheduleSync(task));
   const [notes, setNotes] = useState(task.notes ?? "");
-  const [allTags, setAllTags] = useState<Tag[]>([]);
+  const [loadedTags, setLoadedTags] = useState<Tag[]>([]);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
   const [newTag, setNewTag] = useState("");
   const [subtasks, setSubtasks] = useState<Task[]>([]);
@@ -64,12 +68,10 @@ export function TaskDetailPanel({
     setTitle(state.title);
     setProjectId(state.projectId);
     setPriority(state.priority);
-    setNotes(state.notes);
     setSavedSchedule(state.savedSchedule);
     scheduleSyncRef.current = createScheduleSync(task);
+    setNotes(state.notes);
     setShowDatePicker(false);
-    api.get<Tag[]>("/api/tags").then(setAllTags).catch(() => {});
-    api.get<Tag[]>(`/api/tasks/${task.id}/tags`).then((t) => setSelectedTags(t.map((x) => x.id))).catch(() => {});
     api.get<Task[]>(`/api/tasks?parent_id=${task.id}`).then(setSubtasks).catch(() => {});
   }, [task.id]);
 
@@ -77,6 +79,17 @@ export function TaskDetailPanel({
     scheduleSyncRef.current = observeScheduleProps(scheduleSyncRef.current, task, showDatePicker);
     setSavedSchedule(scheduleSyncRef.current.displayed);
   }, [scheduleFingerprint(task), showDatePicker]);
+
+  useEffect(() => {
+    api.get<Tag[]>(`/api/tasks/${task.id}/tags`).then((t) => setSelectedTags(t.map((x) => x.id))).catch(() => {});
+  }, [task.id, tags]);
+
+  useEffect(() => {
+    if (tags) return;
+    api.get<Tag[]>("/api/tags").then(setLoadedTags).catch(() => {});
+  }, [tags]);
+
+  const availableTags = tags ?? loadedTags;
 
   const saveField = async (payload: Record<string, unknown>) => {
     await api.patch(`/api/tasks/${task.id}`, payload);
@@ -110,11 +123,11 @@ export function TaskDetailPanel({
   const addTag = async () => {
     if (!newTag.trim()) return;
     const t = await api.post<Tag>("/api/tags", { name: newTag.trim() });
-    const next = [...selectedTags, t.id];
+    const next = selectedTags.includes(t.id) ? selectedTags : [...selectedTags, t.id];
     setSelectedTags(next);
-    setAllTags((prev) => (prev.some((x) => x.id === t.id) ? prev : [...prev, t]));
     await api.put(`/api/tasks/${task.id}/tags`, { tag_ids: next });
     setNewTag("");
+    await onTagsChanged?.();
     onChanged();
   };
 
@@ -150,15 +163,13 @@ export function TaskDetailPanel({
 
   return (
     <div className={`inline-detail${docked ? " docked" : ""}`} onClick={(e) => e.stopPropagation()}>
-      {/* 关闭按钮（滴答 right-menu：面板左上角绝对定位） */}
-      {onClose && (
-        <button className="detail-close-btn" title="关闭" onClick={onClose}>
-          <Icon name="close" />
-        </button>
-      )}
-
       {/* header 工具栏：完成态 + 日期 + 优先级（滴答 td-bar） */}
       <div className="td-bar">
+        {onClose && (
+          <button className="detail-close-btn" title="关闭" aria-label="关闭任务详情" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        )}
         <button className="td-bar-btn td-check" title={done ? "标记未完成" : "标记完成"} onClick={toggleDone}>
           <Icon name={done ? "completed" : "checkbox"} className={`priority-${priority === "none" ? 0 : ["low", "medium", "high"].indexOf(priority) + 1}`} />
         </button>
@@ -231,25 +242,22 @@ export function TaskDetailPanel({
             </select>
           </label>
 
-          {allTags.map((t) => {
-            const on = selectedTags.includes(t.id);
-            return (
-              <span key={t.id} className={`td-chip-group${on ? " on" : ""}`}>
-                <button
-                  className={`td-chip${on ? " on" : ""}`}
-                  onClick={() => toggleTag(t.id)}
-                >
+          {availableTags.filter((t) => selectedTags.includes(t.id)).map((t) => (
+              <span key={t.id} className="td-chip-group on">
+                <span className="td-chip on">
                   <Icon name="tag" />
                   {t.name}
-                </button>
-                {on && (
-                  <button className="td-chip-x" onClick={() => toggleTag(t.id)} title="移除标签">
+                </span>
+                  <button
+                    className="td-chip-x"
+                    onClick={() => toggleTag(t.id)}
+                    title={`从当前任务移除“${t.name}”`}
+                    aria-label={`从当前任务移除标签“${t.name}”`}
+                  >
                     <Icon name="close" />
                   </button>
-                )}
               </span>
-            );
-          })}
+          ))}
 
           <input
             className="td-chip-input"
@@ -257,7 +265,11 @@ export function TaskDetailPanel({
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") addTag(); }}
+            list={`task-${task.id}-tag-options`}
           />
+          <datalist id={`task-${task.id}-tag-options`}>
+            {availableTags.filter((t) => !selectedTags.includes(t.id)).map((t) => <option key={t.id} value={t.name} />)}
+          </datalist>
         </div>
       </div>
 

@@ -7,7 +7,7 @@ import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { api } from "../api";
 import { buildCalendarRangeUrl, loadCalendarPreferences, saveCalendarPreferences } from "../calendar/preferences";
 import type { CalendarViewName } from "../calendar/calendarConfig";
-import type { Project, Task } from "../types";
+import type { Project, Tag, Task } from "../types";
 
 const today = () => {
   const date = new Date();
@@ -26,9 +26,11 @@ function visibleProjects(projects: Project[], ids: Array<number | "inbox"> | nul
 }
 
 export function GlobalCalendarView({
-  projects, onChanged,
+  projects, tags, onTagsChanged, onChanged,
 }: {
   projects: Project[];
+  tags: Tag[];
+  onTagsChanged: () => void | Promise<void>;
   onChanged: () => void;
 }) {
   const [preferences, setPreferences] = useState(() => loadCalendarPreferences(getStorage()));
@@ -75,6 +77,10 @@ export function GlobalCalendarView({
     : visibleProjects(projects, preferences.projectIds).some((project) => project.id === task.project_id));
   const selectedTask = visible.find((task) => task.id === selectedTaskId) ?? null;
 
+  useEffect(() => {
+    if (selectedTaskId != null && !selectedTask) setSelectedTaskId(null);
+  }, [selectedTaskId, selectedTask]);
+
   return (
     <div className="global-calendar-page">
       <div className="topbar">
@@ -113,7 +119,7 @@ export function GlobalCalendarView({
         </div>
         {selectedTask && (
           <TaskDetailPanel
-            key={selectedTask.id} task={selectedTask} projects={projects}
+            key={selectedTask.id} task={selectedTask} projects={projects} tags={tags} onTagsChanged={onTagsChanged}
             onChanged={() => { void load({ afterSave: true }); onChanged(); }}
             onClose={() => setSelectedTaskId(null)} docked
           />

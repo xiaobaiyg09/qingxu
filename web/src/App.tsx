@@ -67,7 +67,7 @@ export function App() {
             <Route path="/today" element={<ListView title="今天" filter="today" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/week" element={<ListView title="本周" filter="week" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/all" element={<ListView title="所有" filter="all" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
-            <Route path="/calendar" element={<GlobalCalendarView projects={projects} onChanged={loadAllTasks} />} />
+            <Route path="/calendar" element={<GlobalCalendarView projects={projects} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/tag/:id" element={<TagListRoute tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/projects" element={<ProjectsView projects={projects} reload={loadProjects} />} />
             <Route path="/project/:id" element={<ProjectDetailView tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />

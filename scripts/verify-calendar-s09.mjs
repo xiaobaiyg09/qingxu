@@ -183,6 +183,8 @@ try {
   await openFilters();
   await click(".fc-event");
   await waitFor("!!document.querySelector('.inline-detail')", "detail open");
+  await waitFor("document.querySelector('.td-chip-row').textContent.includes('回归标签')", "detail tag visible");
+  check("AC-5 日历详情显示任务标签", true);
   check("AC-5 详情打开后无未捕获异常", exceptions.length === 0, exceptions.join("; "));
   await click(".detail-close-btn");
   await waitFor("!document.querySelector('.inline-detail')", "detail closed");
@@ -218,6 +220,13 @@ try {
   await closeFilters();
   await waitFor("!document.querySelector('.inline-detail')", "detail closed after project hidden");
   check("AC-5 目标项目被隐藏后关闭详情", await evaluate("document.querySelectorAll('.fc-event').length === 0 && !document.querySelector('.inline-detail')"));
+  // 重新勾选被隐藏的项目，详情不应自动弹回。
+  await openFilters();
+  await evaluate("(() => { const label = Array.from(document.querySelectorAll('.calendar-filter-menu label')).find(l => l.textContent.trim() === '筛选项目B'); label.querySelector('input').click(); })()");
+  await closeFilters();
+  await waitFor("document.querySelectorAll('.fc-event').length > 0", "project restored");
+  await new Promise((r) => setTimeout(r, 400));
+  check("AC-5 重新勾选项目后详情不自动弹回", await evaluate("!document.querySelector('.inline-detail')"));
   check("无未捕获浏览器异常", exceptions.length === 0, exceptions.join("; "));
   console.log("\n" + checks + "/" + checks + " 项通过");
 } finally {
