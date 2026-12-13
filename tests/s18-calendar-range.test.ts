@@ -57,4 +57,41 @@ describe("feat-002 S-04 日历范围查询", () => {
     expect(day18).not.toContain("有排期子任务");
     expect(new Set(day18).size).toBe(day18.length);
   });
+
+  it("AC-3：范围查询支持项目、收件箱、none 与完成过滤", async () => {
+    const p1 = await app.inject({ method: "POST", url: "/api/projects", payload: { name: "项目一" } });
+    const p2 = await app.inject({ method: "POST", url: "/api/projects", payload: { name: "项目二" } });
+    const schedule = { schedule_type: "all_day", start_date: "2026-12-17", end_date: "2026-12-17" };
+    await task("项目一未完成", { ...schedule, project_id: p1.json().id });
+    await task("项目二未完成", { ...schedule, project_id: p2.json().id });
+    await task("收件箱未完成", schedule);
+    await task("项目一已完成", { ...schedule, project_id: p1.json().id, status: "done" });
+
+    const base = "/api/tasks?range_start=2026-12-17&range_end=2026-12-17";
+    expect((await app.inject({ method: "GET", url: base })).json().map((t: { title: string }) => t.title)).toHaveLength(4);
+    expect((await app.inject({ method: "GET", url: `${base}&project_ids=${p1.json().id}` })).json().map((t: { title: string }) => t.title)).toEqual(expect.arrayContaining(["项目一未完成", "项目一已完成"]));
+    expect((await app.inject({ method: "GET", url: `${base}&project_ids=inbox` })).json().map((t: { title: string }) => t.title)).toEqual(["收件箱未完成"]);
+    expect((await app.inject({ method: "GET", url: `${base}&project_ids=${p2.json().id},inbox` })).json().map((t: { title: string }) => t.title)).toEqual(expect.arrayContaining(["项目二未完成", "收件箱未完成"]));
+    expect((await app.inject({ method: "GET", url: `${base}&project_ids=none` })).json()).toEqual([]);
+    expect((await app.inject({ method: "GET", url: `${base}&hide_completed=true` })).json().map((t: { title: string }) => t.title)).not.toContain("项目一已完成");
+  });
+
+  it.each([
+    ["仅开始", "/api/tasks?range_start=2026-12-17", "range_start and range_end"],
+    ["无效日期", "/api/tasks?range_start=2026-02-30&range_end=2026-03-01", "range_start"],
+    ["反向范围", "/api/tasks?range_start=2026-12-18&range_end=2026-12-17", "range_end"],
+  ])("AC-3：%s 返回 400", async (_name, url, expected) => {
+    const res = await app.inject({ method: "GET", url });
+    expect(res.statusCode).toBe(400);
+    expect(JSON.stringify(res.json())).toContain(expected);
+  });
+
+  it("AC-6：没有范围参数时保留旧查询", async () => {
+    const today = new Date();
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    await task("旧今天查询", { schedule_type: "all_day", start_date: date, end_date: date });
+    const res = await app.inject({ method: "GET", url: "/api/tasks?filter=today" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().map((t: { title: string }) => t.title)).toContain("旧今天查询");
+  });
 });

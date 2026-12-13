@@ -1,19 +1,48 @@
 import { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
 import { localToday, weekRange, isOverdue } from "../dates";
-import { hasScheduleInput, normalizeScheduleInput, ScheduleValidationError } from "../schedule";
+import {
+  hasScheduleInput, nextLocalDate, normalizeScheduleInput, ScheduleValidationError, validateLocalDate,
+} from "../schedule";
 
 // 任务 CRUD。project_id 可空（空=收件箱）。删除父任务级联删除子任务（PRD R18）。
 export function registerTaskRoutes(app: FastifyInstance, db: Database.Database): void {
   const now = () => new Date().toISOString();
 
-  app.get("/api/tasks", async (req) => {
-    const { filter, project_id, parent_id, tag_id } = req.query as {
-      filter?: string; project_id?: string; parent_id?: string; tag_id?: string;
+  app.get("/api/tasks", async (req, reply) => {
+    const { filter, project_id, parent_id, tag_id, range_start, range_end } = req.query as {
+      filter?: string; project_id?: string; parent_id?: string; tag_id?: string; range_start?: string; range_end?: string;
     };
     let sql = "SELECT * FROM tasks";
     const conds: string[] = [];
     const params: unknown[] = [];
+    const hasRangeStart = range_start !== undefined;
+    const hasRangeEnd = range_end !== undefined;
+    if (hasRangeStart !== hasRangeEnd) {
+      return reply.code(400).send({ error: "range_start and range_end are required together" });
+    }
+    if (hasRangeStart && hasRangeEnd) {
+      let rangeStart: string;
+      let rangeEnd: string;
+      try {
+        rangeStart = validateLocalDate(range_start, "range_start");
+        rangeEnd = validateLocalDate(range_end, "range_end");
+      } catch (error) {
+        return reply.code(400).send({
+          error: error instanceof Error ? error.message : String(error),
+          ...(error instanceof ScheduleValidationError ? { field: error.field } : {}),
+        });
+      }
+      if (rangeEnd < rangeStart) return reply.code(400).send({ error: "range_end must not be before range_start", field: "range_end" });
+      const rangeEndExclusive = nextLocalDate(rangeEnd);
+      conds.push(`(
+        (schedule_type = 'all_day' AND start_date <= ? AND end_date >= ?)
+        OR
+        (schedule_type = 'timed' AND (end_date || 'T' || end_time) > (? || 'T00:00')
+          AND (start_date || 'T' || start_time) < (? || 'T00:00'))
+      )`);
+      params.push(rangeEnd, rangeStart, rangeStart, rangeEndExclusive);
+    }
 
     if (project_id) {
       conds.push("project_id=?");

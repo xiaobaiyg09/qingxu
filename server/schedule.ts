@@ -45,6 +45,17 @@ function validDate(value: string, field: string): string {
   return value;
 }
 
+export function validateLocalDate(value: unknown, field: string): string {
+  if (typeof value !== "string") fail(field, `${field} is invalid`);
+  return validDate(value, field);
+}
+
+export function nextLocalDate(value: string): string {
+  const [year, month, day] = value.split("-").map(Number);
+  const next = new Date(year, month - 1, day + 1);
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+}
+
 function validTime(value: string, field: string): string {
   if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) fail(field, `${field} is invalid`);
   return value;
