@@ -209,12 +209,12 @@ try {
   await f.evaluate("Array.from(document.querySelectorAll('.calendar-toolbar-actions button')).find(b => b.getAttribute('aria-label') === '展开完整时段')?.click()");
   await new Promise((r) => setTimeout(r, 400));
   const crossFrom = await f.slotTop("22:00:00");
-  const crossTo = await f.evaluate("(() => { const cols = Array.from(document.querySelectorAll('.fc-timegrid-col')); const today = cols.findIndex(c => c.classList.contains('fc-day-today')); const target = cols[today + 1]; const lane = Array.from(document.querySelectorAll('.fc-timegrid-slot-lane')).find(n => n.getAttribute('data-time') === '02:00:00'); if (!target || !lane) return null; const cr = target.getBoundingClientRect(); const lr = lane.getBoundingClientRect(); return { x: cr.x + cr.width / 2, y: lr.y + 3 }; })()");
+  const crossTo = await f.evaluate("(() => { const cols = Array.from(document.querySelectorAll('.fc-timegrid-col')); const today = cols.findIndex(c => c.classList.contains('fc-day-today')); const target = cols[today + 1]; const lane = Array.from(document.querySelectorAll('.fc-timegrid-slot-lane')).find(n => n.getAttribute('data-time') === '02:00:00'); if (!target || !lane) return null; const cr = target.getBoundingClientRect(); const lr = lane.getBoundingClientRect(); return { x: cr.x + cr.width / 2, y: lr.y - 4 }; })()");
   check("次日 02:00 可定位", !!crossTo, JSON.stringify(crossTo));
   await f.dragSelect(crossFrom, crossTo);
   await f.waitFor("!!document.querySelector('.calendar-quick-create')", "cross-midnight select");
   const crossSummary = await f.evaluate("document.querySelector('.calendar-quick-summary').textContent");
-  check("AC-1 跨午夜选区保留真实时长", crossSummary.includes("22:00") && crossSummary.includes("明天") && !crossSummary.includes("23:00–"), crossSummary);
+  check("AC-1 跨午夜选区保留真实时长", crossSummary.includes("22:00") && crossSummary.includes("明天 02:00"), crossSummary);
   await send("Target.disposeBrowserContext", { browserContextId: f.context });
 
   // 月视图点击日期应切到该日的日视图。
