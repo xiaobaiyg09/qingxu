@@ -1,7 +1,7 @@
 import { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
 import { localToday, weekRange, isOverdue } from "../dates";
-import { normalizeScheduleInput, ScheduleValidationError } from "../schedule";
+import { hasScheduleInput, normalizeScheduleInput, ScheduleValidationError } from "../schedule";
 
 // 任务 CRUD。project_id 可空（空=收件箱）。删除父任务级联删除子任务（PRD R18）。
 export function registerTaskRoutes(app: FastifyInstance, db: Database.Database): void {
@@ -85,6 +85,9 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     if (project_id != null && !db.prepare("SELECT id FROM projects WHERE id=?").get(project_id)) {
       return reply.code(400).send({ error: "project not found", field: "project_id" });
     }
+    if (parent_id != null && !db.prepare("SELECT id FROM tasks WHERE id=?").get(parent_id)) {
+      return reply.code(400).send({ error: "parent task not found", field: "parent_id" });
+    }
     let schedule;
     try {
       schedule = normalizeScheduleInput(req.body as Record<string, unknown>);
@@ -131,6 +134,14 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     if (body.project_id != null && !db.prepare("SELECT id FROM projects WHERE id=?").get(body.project_id)) {
       return reply.code(400).send({ error: "project not found", field: "project_id" });
     }
+    if (body.parent_id != null) {
+      if (String(body.parent_id) === id) {
+        return reply.code(400).send({ error: "task cannot be its own parent", field: "parent_id" });
+      }
+      if (!db.prepare("SELECT id FROM tasks WHERE id=?").get(body.parent_id)) {
+        return reply.code(400).send({ error: "parent task not found", field: "parent_id" });
+      }
+    }
     const fields: string[] = [];
     const values: unknown[] = [];
     const allowed = ["title", "project_id", "status", "priority", "notes", "parent_id", "sort_order"];
@@ -140,7 +151,7 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
         values.push(body[key] ?? null);
       }
     }
-    if ("schedule_type" in body || "due_date" in body) {
+    if (hasScheduleInput(body)) {
       let schedule;
       try {
         schedule = normalizeScheduleInput(body);

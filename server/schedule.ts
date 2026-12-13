@@ -16,6 +16,14 @@ export class ScheduleValidationError extends Error {
   }
 }
 
+export const SCHEDULE_FIELDS = [
+  "schedule_type", "due_date", "start_date", "end_date", "start_time", "end_time",
+] as const;
+
+export function hasScheduleInput(body: Record<string, unknown>): boolean {
+  return SCHEDULE_FIELDS.some((field) => field in body);
+}
+
 function fail(field: string, message: string): never {
   throw new ScheduleValidationError(field, message);
 }
@@ -51,7 +59,13 @@ function assertDueDateMirror(body: Record<string, unknown>, startDate: string): 
 export function normalizeScheduleInput(body: Record<string, unknown>): NormalizedSchedule {
   const scheduleType = body.schedule_type;
   if (scheduleType === undefined) {
-    const dueDate = typeof body.due_date === "string" ? validDate(body.due_date, "due_date") : null;
+    const hasPartialNewFields = ["start_date", "end_date", "start_time", "end_time"].some((field) => field in body);
+    if (hasPartialNewFields) fail("schedule_type", "schedule_type is required");
+    if (!("due_date" in body) || body.due_date === null) {
+      return { schedule_type: "none", start_date: null, end_date: null, start_time: null, end_time: null, due_date: null };
+    }
+    if (typeof body.due_date !== "string") fail("due_date", "due_date is invalid");
+    const dueDate = validDate(body.due_date, "due_date");
     return dueDate
       ? { schedule_type: "all_day", start_date: dueDate, end_date: dueDate, start_time: null, end_time: null, due_date: dueDate }
       : { schedule_type: "none", start_date: null, end_date: null, start_time: null, end_time: null, due_date: null };
