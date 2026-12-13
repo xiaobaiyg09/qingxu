@@ -10,8 +10,9 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
   const now = () => new Date().toISOString();
 
   app.get("/api/tasks", async (req, reply) => {
-    const { filter, project_id, parent_id, tag_id, range_start, range_end } = req.query as {
+    const { filter, project_id, parent_id, tag_id, range_start, range_end, project_ids, hide_completed } = req.query as {
       filter?: string; project_id?: string; parent_id?: string; tag_id?: string; range_start?: string; range_end?: string;
+      project_ids?: string; hide_completed?: string;
     };
     let sql = "SELECT * FROM tasks";
     const conds: string[] = [];
@@ -42,6 +43,24 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
           AND (start_date || 'T' || start_time) < (? || 'T00:00'))
       )`);
       params.push(rangeEnd, rangeStart, rangeStart, rangeEndExclusive);
+      if (project_ids === "none") {
+        conds.push("0 = 1");
+      } else if (project_ids) {
+        const selections = project_ids.split(",").filter(Boolean);
+        const includeInbox = selections.includes("inbox");
+        const projectIds = selections.filter((value) => /^\d+$/.test(value)).map(Number);
+        if (projectIds.length === 0 && !includeInbox) {
+          return reply.code(400).send({ error: "project_ids is invalid", field: "project_ids" });
+        }
+        const projectConditions: string[] = [];
+        if (projectIds.length > 0) {
+          projectConditions.push(`project_id IN (${projectIds.map(() => "?").join(",")})`);
+          params.push(...projectIds);
+        }
+        if (includeInbox) projectConditions.push("project_id IS NULL");
+        conds.push(`(${projectConditions.join(" OR ")})`);
+      }
+      if (hide_completed === "true") conds.push("status != 'done'");
     }
 
     if (project_id) {
