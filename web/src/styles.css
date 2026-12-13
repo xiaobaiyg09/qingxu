@@ -2155,6 +2155,15 @@ a {
 .calendar-project-swatch { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .calendar-hide-completed { margin-top: 2px; padding-top: 8px; border-top: 1px solid var(--dida-grey-8); }
 .calendar-status-announcer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.calendar-quick-create { position: absolute; right: 24px; bottom: 24px; z-index: 30; display: grid; width: 320px; gap: 8px; padding: 14px; border: 1px solid var(--dida-grey-10); border-radius: 8px; background: var(--dida-bg); box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
+.calendar-quick-create input, .calendar-quick-create select { height: 32px; padding: 0 8px; border: 1px solid var(--dida-grey-10); border-radius: 6px; background: transparent; color: var(--dida-grey); }
+.calendar-quick-summary { color: var(--dida-grey-40); font-size: 12px; }
+.calendar-quick-locked { color: var(--dida-grey-40); font-size: 13px; }
+.calendar-quick-error { color: var(--dida-dark-red); font-size: 12px; }
+.calendar-quick-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.calendar-quick-actions button { height: 30px; padding: 0 12px; border-radius: 6px; color: var(--dida-grey-40); }
+.calendar-quick-actions button:last-child { background: var(--dida-blue); color: #fff; }
+.calendar-quick-actions button:disabled { opacity: .5; cursor: not-allowed; }
 
 /* 标题区 */
 .td-caption {

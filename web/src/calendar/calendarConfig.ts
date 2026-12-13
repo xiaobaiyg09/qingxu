@@ -47,7 +47,7 @@ export function needsExpandedTimeRange(tasks: Task[]): boolean {
   ));
 }
 
-export function calendarViewOptions(view: CalendarViewName, expanded: boolean) {
+export function calendarViewOptions(view: CalendarViewName, expanded: boolean, selectable = false) {
   return {
     initialView: view,
     slotMinTime: expanded ? "00:00:00" : "08:00:00",
@@ -55,7 +55,7 @@ export function calendarViewOptions(view: CalendarViewName, expanded: boolean) {
     slotDuration: "00:30:00",
     snapDuration: "00:30:00",
     editable: false,
-    selectable: false,
+    selectable,
     slotEventOverlap: false,
   } as const;
 }

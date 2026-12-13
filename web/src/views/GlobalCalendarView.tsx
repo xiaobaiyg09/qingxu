@@ -4,11 +4,14 @@ import { CalendarShell } from "../components/calendar/CalendarShell";
 import { CalendarFilters } from "../components/calendar/CalendarFilters";
 import { CalendarStatusAnnouncer } from "../components/calendar/CalendarStatusAnnouncer";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
+import { CalendarQuickCreate } from "../components/calendar/CalendarQuickCreate";
 import { api } from "../api";
 import { buildCalendarRangeUrl, loadCalendarPreferences, saveCalendarPreferences } from "../calendar/preferences";
 import type { CalendarViewName } from "../calendar/calendarConfig";
 import type { Project, Tag, Task } from "../types";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
+import type { TimeSelection } from "../calendar/quickCreate";
+import { selectionToSchedule } from "../calendar/quickCreate";
 
 const today = () => {
   const date = new Date();
@@ -43,6 +46,7 @@ export function GlobalCalendarView({
   const [messageTone, setMessageTone] = useState<"success" | "error">("success");
   const [range, setRange] = useState<{ start: string; end: string } | null>(null);
   const [activeDate, setActiveDate] = useState<string | null>(null);
+  const [selection, setSelection] = useState<TimeSelection | null>(null);
   const requestId = useRef(0);
   const { sidebarCollapsed, toggleSidebar } = useLayout();
 
@@ -86,6 +90,20 @@ export function GlobalCalendarView({
       return false;
     }
   };
+
+  const createTask = async (input: { title: string; projectId: number | null; schedule: ReturnType<typeof selectionToSchedule> }): Promise<boolean> => {
+    try {
+      await api.post("/api/tasks", { title: input.title, project_id: input.projectId, ...input.schedule });
+      setSelection(null);
+      await load({ afterSave: true });
+      onChanged();
+      return true;
+    } catch {
+      setMessage("任务创建失败，请重试");
+      setMessageTone("error");
+      return false;
+    }
+  };
   const visible = tasks.filter((task) => task.project_id == null
     ? preferences.projectIds == null || preferences.projectIds.includes("inbox")
     : visibleProjects(projects, preferences.projectIds).some((project) => project.id === task.project_id));
@@ -124,6 +142,7 @@ export function GlobalCalendarView({
                 }}
                 onActiveDateChange={setActiveDate}
                 onScheduleChange={saveSchedule}
+                onSelectRange={setSelection}
               />
               {!loading && !error && visible.length === 0 && range && (
                 <div className="calendar-empty">此时间范围暂无排期</div>
@@ -137,6 +156,13 @@ export function GlobalCalendarView({
             key={selectedTask.id} task={selectedTask} projects={projects} tags={tags} onTagsChanged={onTagsChanged}
             onChanged={() => { void load({ afterSave: true }); onChanged(); }}
             onClose={() => setSelectedTaskId(null)} docked
+          />
+        )}
+        {selection && (
+          <CalendarQuickCreate
+            selection={selection} projects={projects}
+            onCreate={createTask}
+            onCancel={() => setSelection(null)}
           />
         )}
       </div>

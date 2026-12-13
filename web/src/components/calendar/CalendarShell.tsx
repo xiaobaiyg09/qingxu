@@ -6,7 +6,7 @@ import interactionPlugin from "@fullcalendar/interaction";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import zhCnLocale from "@fullcalendar/core/locales/zh-cn";
 import type {
-  DatesSetArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg,
+  DateSelectArg, DatesSetArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg,
 } from "@fullcalendar/core";
 import type { Project, Task } from "../../types";
 import {
@@ -27,6 +27,7 @@ function toLocalDateTime(value: Date): string {
 export function CalendarShell({
   tasks, projects, view, expandedTimeRange, activeDate, onViewChange, onToggleTimeRange, onOpen, onRangeChange, onActiveDateChange,
   onScheduleChange,
+  onSelectRange,
 }: {
   tasks: Task[];
   projects: Project[];
@@ -39,6 +40,7 @@ export function CalendarShell({
   onRangeChange?: (start: string, endInclusive: string) => void;
   onActiveDateChange?: (date: string) => void;
   onScheduleChange?: (taskId: number, patch: ScheduleDraft) => Promise<boolean>;
+  onSelectRange?: (selection: { start: string; end: string }) => void;
 }) {
   const calendarRef = useRef<FullCalendar>(null);
   const [rangeLabel, setRangeLabel] = useState("");
@@ -46,7 +48,7 @@ export function CalendarShell({
   const draggingRef = useRef(false);
   const events = useMemo(() => buildCalendarEvents(tasks, projects), [tasks, projects]);
   const expanded = expandedTimeRange || needsExpandedTimeRange(tasks);
-  const options = calendarViewOptions(view, expanded);
+  const options = calendarViewOptions(view, expanded, !!onSelectRange && view !== "dayGridMonth");
   const editable = !!onScheduleChange && shouldAllowDrag(view);
   const initialDate = activeDate ? new Date(activeDate + "T00:00:00") : new Date();
 
@@ -152,10 +154,25 @@ export function CalendarShell({
   const eventResizeStop = () => { draggingRef.current = false; };
 
   const dateClick = (arg: DateClickArg) => {
+    if (!onSelectRange) return;
     if (view === "dayGridMonth") {
       calendarRef.current?.getApi().changeView("timeGridDay", arg.date);
       onViewChange("timeGridDay");
+      return;
     }
+    // 单个时间格单击：预填该格，长度不足以一小时时由创建逻辑补足。
+    const start = toLocalDateTime(arg.date);
+    const end = toLocalDateTime(new Date(arg.date.getTime() + 30 * 60_000));
+    onSelectRange({ start, end });
+  };
+
+  const select = (arg: DateSelectArg) => {
+    if (!onSelectRange) return;
+    const start = toLocalDateTime(arg.start);
+    const end = toLocalDateTime(arg.end);
+    // FullCalendar 的 end 是区间右开边界，选区时长 = end - start。
+    onSelectRange({ start, end });
+    requestAnimationFrame(() => calendarRef.current?.getApi().unselect());
   };
 
   return (
@@ -190,6 +207,7 @@ export function CalendarShell({
           eventResize={eventResize}
           datesSet={datesSet}
           dateClick={dateClick}
+          select={select}
           moreLinkClick={moreLinkClick}
           dayMaxEvents={4}
           nowIndicator
