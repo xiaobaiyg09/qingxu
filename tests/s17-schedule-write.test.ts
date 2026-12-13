@@ -141,4 +141,48 @@ describe("feat-002 S-03 排期写入校验与旧调用兼容", () => {
       title: "原任务", start_time: "09:00", end_time: "10:00",
     });
   });
+
+  it("AC-4：timed 转 all_day 或 none 清理时间且保留其他数据", async () => {
+    const project = await app.inject({ method: "POST", url: "/api/projects", payload: { name: "保留项目" } });
+    const created = await app.inject({
+      method: "POST", url: "/api/tasks",
+      payload: {
+        title: "保留标题", project_id: project.json().id, status: "done",
+        schedule_type: "timed", start_date: "2026-12-17", start_time: "09:00",
+        end_date: "2026-12-17", end_time: "10:00",
+      },
+    });
+    const tag = await app.inject({ method: "POST", url: "/api/tags", payload: { name: "保留标签" } });
+    await app.inject({
+      method: "PUT", url: `/api/tasks/${created.json().id}/tags`, payload: { tag_ids: [tag.json().id] },
+    });
+    const completedAt = created.json().completed_at;
+
+    const allDay = await app.inject({
+      method: "PATCH", url: `/api/tasks/${created.json().id}`,
+      payload: { schedule_type: "all_day", start_date: "2026-12-20", end_date: "2026-12-21" },
+    });
+    expect(allDay.json()).toMatchObject({
+      title: "保留标题", project_id: project.json().id, status: "done", completed_at: completedAt,
+      schedule_type: "all_day", start_date: "2026-12-20", end_date: "2026-12-21",
+      start_time: null, end_time: null, due_date: "2026-12-20",
+    });
+
+    const none = await app.inject({
+      method: "PATCH", url: `/api/tasks/${created.json().id}`, payload: { schedule_type: "none" },
+    });
+    expect(none.json()).toMatchObject({
+      title: "保留标题", project_id: project.json().id, status: "done", completed_at: completedAt,
+      schedule_type: "none", start_date: null, end_date: null, start_time: null, end_time: null, due_date: null,
+    });
+    expect((await app.inject({ method: "GET", url: `/api/tasks/${created.json().id}/tags` })).json()).toHaveLength(1);
+  });
+
+  it("AC-5：不存在任务的排期更新返回 404", async () => {
+    const res = await app.inject({
+      method: "PATCH", url: "/api/tasks/999", payload: { schedule_type: "none" },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: "not found" });
+  });
 });

@@ -1,7 +1,7 @@
 import { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
 import { localToday, weekRange, isOverdue } from "../dates";
-import { normalizeScheduleInput } from "../schedule";
+import { normalizeScheduleInput, ScheduleValidationError } from "../schedule";
 
 // 任务 CRUD。project_id 可空（空=收件箱）。删除父任务级联删除子任务（PRD R18）。
 export function registerTaskRoutes(app: FastifyInstance, db: Database.Database): void {
@@ -89,7 +89,10 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     try {
       schedule = normalizeScheduleInput(req.body as Record<string, unknown>);
     } catch (error) {
-      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+      return reply.code(400).send({
+        error: error instanceof Error ? error.message : String(error),
+        ...(error instanceof ScheduleValidationError ? { field: error.field } : {}),
+      });
     }
     const ts = now();
     const info = db
@@ -125,6 +128,9 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     if (!existing) return reply.code(404).send({ error: "not found" });
 
     const body = req.body as Record<string, unknown>;
+    if (body.project_id != null && !db.prepare("SELECT id FROM projects WHERE id=?").get(body.project_id)) {
+      return reply.code(400).send({ error: "project not found", field: "project_id" });
+    }
     const fields: string[] = [];
     const values: unknown[] = [];
     const allowed = ["title", "project_id", "status", "priority", "notes", "parent_id", "sort_order"];
@@ -139,7 +145,10 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       try {
         schedule = normalizeScheduleInput(body);
       } catch (error) {
-        return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+        return reply.code(400).send({
+          error: error instanceof Error ? error.message : String(error),
+          ...(error instanceof ScheduleValidationError ? { field: error.field } : {}),
+        });
       }
       for (const key of ["due_date", "schedule_type", "start_date", "end_date", "start_time", "end_time"] as const) {
         fields.push(`${key}=?`);

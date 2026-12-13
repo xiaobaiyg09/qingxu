@@ -9,16 +9,49 @@ export interface NormalizedSchedule {
   due_date: string | null;
 }
 
+export class ScheduleValidationError extends Error {
+  constructor(public readonly field: string, message: string) {
+    super(message);
+    this.name = "ScheduleValidationError";
+  }
+}
+
+function fail(field: string, message: string): never {
+  throw new ScheduleValidationError(field, message);
+}
+
 function requiredString(body: Record<string, unknown>, key: string): string {
   const value = body[key];
-  if (typeof value !== "string" || value === "") throw new Error(`${key} is required`);
+  if (typeof value !== "string" || value === "") fail(key, `${key} is required`);
   return value;
+}
+
+function validDate(value: string, field: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) fail(field, `${field} is invalid`);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth) fail(field, `${field} is invalid`);
+  return value;
+}
+
+function validTime(value: string, field: string): string {
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) fail(field, `${field} is invalid`);
+  return value;
+}
+
+function assertDueDateMirror(body: Record<string, unknown>, startDate: string): void {
+  if ("due_date" in body && body.due_date !== startDate) {
+    fail("due_date", "due_date must equal start_date");
+  }
 }
 
 export function normalizeScheduleInput(body: Record<string, unknown>): NormalizedSchedule {
   const scheduleType = body.schedule_type;
   if (scheduleType === undefined) {
-    const dueDate = typeof body.due_date === "string" ? body.due_date : null;
+    const dueDate = typeof body.due_date === "string" ? validDate(body.due_date, "due_date") : null;
     return dueDate
       ? { schedule_type: "all_day", start_date: dueDate, end_date: dueDate, start_time: null, end_time: null, due_date: dueDate }
       : { schedule_type: "none", start_date: null, end_date: null, start_time: null, end_time: null, due_date: null };
@@ -27,21 +60,29 @@ export function normalizeScheduleInput(body: Record<string, unknown>): Normalize
     return { schedule_type: "none", start_date: null, end_date: null, start_time: null, end_time: null, due_date: null };
   }
   if (scheduleType === "all_day") {
-    const startDate = requiredString(body, "start_date");
-    const endDate = requiredString(body, "end_date");
+    const startDate = validDate(requiredString(body, "start_date"), "start_date");
+    const endDate = validDate(requiredString(body, "end_date"), "end_date");
+    if (endDate < startDate) fail("end_date", "end_date must not be before start_date");
+    assertDueDateMirror(body, startDate);
     return { schedule_type: "all_day", start_date: startDate, end_date: endDate, start_time: null, end_time: null, due_date: startDate };
   }
   if (scheduleType === "timed") {
-    const startDate = requiredString(body, "start_date");
-    const endDate = requiredString(body, "end_date");
+    const startDate = validDate(requiredString(body, "start_date"), "start_date");
+    const endDate = validDate(requiredString(body, "end_date"), "end_date");
+    const startTime = validTime(requiredString(body, "start_time"), "start_time");
+    const endTime = validTime(requiredString(body, "end_time"), "end_time");
+    if (`${endDate}T${endTime}` <= `${startDate}T${startTime}`) {
+      fail("end_time", "结束时间必须晚于开始时间");
+    }
+    assertDueDateMirror(body, startDate);
     return {
       schedule_type: "timed",
       start_date: startDate,
       end_date: endDate,
-      start_time: requiredString(body, "start_time"),
-      end_time: requiredString(body, "end_time"),
+      start_time: startTime,
+      end_time: endTime,
       due_date: startDate,
     };
   }
-  throw new Error("schedule_type is invalid");
+  fail("schedule_type", "schedule_type is invalid");
 }
