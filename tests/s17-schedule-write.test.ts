@@ -185,4 +185,76 @@ describe("feat-002 S-03 排期写入校验与旧调用兼容", () => {
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({ error: "not found" });
   });
+
+  it.each([
+    ["POST", "/api/tasks", { title: "孤儿任务", parent_id: 999, schedule_type: "none" }],
+    ["PATCH", "/api/tasks/1", { parent_id: 999 }],
+  ] as const)("AC-5：%s 不存在父任务返回 400 且不写入", async (method, url, payload) => {
+    if (method === "PATCH") {
+      await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "原任务" } });
+    }
+    const before = db.prepare("SELECT * FROM tasks ORDER BY id").all();
+
+    const res = await app.inject({ method, url, payload });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ field: "parent_id" });
+    expect(db.prepare("SELECT * FROM tasks ORDER BY id").all()).toEqual(before);
+  });
+
+  it("AC-5：任务不能把自己设为父任务", async () => {
+    const created = await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "原任务" } });
+    const res = await app.inject({
+      method: "PATCH", url: `/api/tasks/${created.json().id}`, payload: { parent_id: created.json().id },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ field: "parent_id" });
+    expect(db.prepare("SELECT parent_id FROM tasks WHERE id=?").pluck().get(created.json().id)).toBeNull();
+  });
+
+  it.each(["start_date", "end_date", "start_time", "end_time"])(
+    "AC-3：POST 只有 %s 时拒绝且不新增",
+    async (field) => {
+      const res = await app.inject({
+        method: "POST", url: "/api/tasks", payload: { title: "不完整排期", [field]: field.includes("date") ? "2026-12-17" : "09:00" },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toMatchObject({ field: "schedule_type" });
+      expect(db.prepare("SELECT COUNT(*) FROM tasks").pluck().get()).toBe(0);
+    }
+  );
+
+  it("AC-3：PATCH 只有 start_date 时拒绝且不修改", async () => {
+    const created = await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "原任务" } });
+    const before = db.prepare("SELECT * FROM tasks WHERE id=?").get(created.json().id);
+    const res = await app.inject({
+      method: "PATCH", url: `/api/tasks/${created.json().id}`, payload: { start_date: "2026-12-17" },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ field: "schedule_type" });
+    expect(db.prepare("SELECT * FROM tasks WHERE id=?").get(created.json().id)).toEqual(before);
+  });
+
+  it.each([123, {}, true])("AC-3：due_date 非字符串非 null 时拒绝：%j", async (dueDate) => {
+    const res = await app.inject({
+      method: "POST", url: "/api/tasks", payload: { title: "非法旧日期", due_date: dueDate },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ field: "due_date" });
+    expect(db.prepare("SELECT COUNT(*) FROM tasks").pluck().get()).toBe(0);
+  });
+
+  it("AC-3：闰日只在闰年有效", async () => {
+    const leap = await app.inject({
+      method: "POST", url: "/api/tasks",
+      payload: { title: "闰年", schedule_type: "all_day", start_date: "2024-02-29", end_date: "2024-02-29" },
+    });
+    const nonLeap = await app.inject({
+      method: "POST", url: "/api/tasks",
+      payload: { title: "非闰年", schedule_type: "all_day", start_date: "2025-02-29", end_date: "2025-02-29" },
+    });
+    expect(leap.statusCode).toBe(201);
+    expect(nonLeap.statusCode).toBe(400);
+    expect(nonLeap.json()).toMatchObject({ field: "start_date" });
+  });
 });
