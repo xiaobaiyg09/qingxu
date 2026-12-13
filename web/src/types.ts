@@ -3,6 +3,7 @@
 export type ProjectStatus = "active" | "paused" | "someday" | "completed" | "archived";
 export type TaskStatus = "todo" | "doing" | "done";
 export type TaskPriority = "none" | "low" | "medium" | "high";
+export type ScheduleType = "none" | "all_day" | "timed";
 
 export interface Project {
   id: number;
@@ -13,6 +14,11 @@ export interface Project {
   goal: string | null;
   notes: string | null;
   due_date: string | null;
+  schedule_type: ScheduleType;
+  start_date: string | null;
+  end_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
   next_action_task_id: number | null;
   next_action_text: string | null;
   pinned: number;

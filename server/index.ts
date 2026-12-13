@@ -1,11 +1,13 @@
 import Database from "better-sqlite3";
-import { initDb } from "./db";
+import { existsSync } from "node:fs";
+import { initializeDatabase } from "./db";
 import { buildApp } from "./app";
 
 const DB_PATH = process.env.DB_PATH || "./data/app.sqlite";
 
+const existedBeforeOpen = existsSync(DB_PATH);
 const db = new Database(DB_PATH);
-initDb(db);
+await initializeDatabase(db, DB_PATH, existedBeforeOpen);
 
 const app = buildApp(db);
 

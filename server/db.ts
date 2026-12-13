@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import { runMigrationWithBackup } from "./databaseBackup";
 
 // PRD 第五部分数据契约的 schema 定义。所有表结构在此集中定义，避免散落。
 
@@ -26,6 +27,11 @@ CREATE TABLE IF NOT EXISTS tasks (
   status TEXT NOT NULL DEFAULT 'todo',
   priority TEXT NOT NULL DEFAULT 'none',
   due_date TEXT,
+  schedule_type TEXT NOT NULL DEFAULT 'none',
+  start_date TEXT,
+  end_date TEXT,
+  start_time TEXT,
+  end_time TEXT,
   notes TEXT,
   parent_id INTEGER,
   sort_order INTEGER,
@@ -73,14 +79,84 @@ CREATE TABLE IF NOT EXISTS progress_logs (
 `;
 
 export function initDb(db: Database.Database): void {
-  db.exec(SCHEMA);
-  migrateDb(db);
+  migrateToScheduleV1(db);
 }
 
-// 轻量迁移：给已存在的表补齐后加的字段（CREATE TABLE IF NOT EXISTS 不会改老库）。
-function migrateDb(db: Database.Database): void {
+function migrateProjectPinned(db: Database.Database): void {
   const columns = db.prepare("PRAGMA table_info(projects)").all() as { name: string }[];
   if (!columns.some((c) => c.name === "pinned")) {
     db.exec("ALTER TABLE projects ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
   }
+}
+
+function migrateScheduleColumns(db: Database.Database): void {
+  const columns = db.prepare("PRAGMA table_info(tasks)").all() as { name: string }[];
+  const existing = new Set(columns.map((column) => column.name));
+  const additions = [
+    ["schedule_type", "TEXT NOT NULL DEFAULT 'none'"],
+    ["start_date", "TEXT"],
+    ["end_date", "TEXT"],
+    ["start_time", "TEXT"],
+    ["end_time", "TEXT"],
+  ] as const;
+
+  for (const [name, definition] of additions) {
+    if (!existing.has(name)) db.exec(`ALTER TABLE tasks ADD COLUMN ${name} ${definition}`);
+  }
+
+  db.exec(`
+    UPDATE tasks
+    SET schedule_type = CASE WHEN due_date IS NULL THEN 'none' ELSE 'all_day' END,
+        start_date = due_date,
+        end_date = due_date,
+        start_time = NULL,
+        end_time = NULL
+  `);
+}
+
+function assertScheduleConsistency(db: Database.Database): void {
+  const invalid = db.prepare(`
+    SELECT COUNT(*) AS count
+    FROM tasks
+    WHERE NOT (
+      (schedule_type = 'none' AND start_date IS NULL AND end_date IS NULL
+        AND start_time IS NULL AND end_time IS NULL AND due_date IS NULL)
+      OR
+      (schedule_type = 'all_day' AND start_date IS NOT NULL AND end_date IS NOT NULL
+        AND start_time IS NULL AND end_time IS NULL AND due_date = start_date
+        AND end_date >= start_date)
+      OR
+      (schedule_type = 'timed' AND start_date IS NOT NULL AND end_date IS NOT NULL
+        AND start_time IS NOT NULL AND end_time IS NOT NULL AND due_date = start_date)
+    )
+  `).pluck().get() as number;
+  if (invalid !== 0) throw new Error(`排期迁移一致性检查失败: ${invalid} 条无效任务`);
+}
+
+function migrateToScheduleV1(db: Database.Database): void {
+  const migrate = db.transaction(() => {
+    db.exec(SCHEMA);
+    migrateProjectPinned(db);
+    migrateScheduleColumns(db);
+    assertScheduleConsistency(db);
+    db.pragma("user_version = 1");
+  });
+  migrate();
+}
+
+export async function initializeDatabase(
+  db: Database.Database,
+  dbPath: string,
+  existedBeforeOpen: boolean,
+  now = new Date()
+): Promise<void> {
+  const version = db.pragma("user_version", { simple: true }) as number;
+  if (version >= 1) return;
+
+  if (!existedBeforeOpen || dbPath === ":memory:") {
+    migrateToScheduleV1(db);
+    return;
+  }
+
+  await runMigrationWithBackup(db, dbPath, () => migrateToScheduleV1(db), now);
 }
