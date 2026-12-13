@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Project, Task } from "../web/src/types";
 import { CalendarToolbar } from "../web/src/components/calendar/CalendarToolbar";
+import { CalendarShell } from "../web/src/components/calendar/CalendarShell";
+import { shouldHandleEventKey } from "../web/src/components/calendar/CalendarShell";
 import {
   buildCalendarEvents, calendarViewOptions, eventAriaLabel, needsExpandedTimeRange,
 } from "../web/src/calendar/calendarConfig";
@@ -67,5 +69,20 @@ describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
       expect(html).toContain(`aria-label="${label}"`);
     }
     expect(html).toContain("2026年12月14日–20日");
+  });
+
+  it("AC-1/5：CalendarShell 可独立渲染只读周视图合同", () => {
+    const html = renderToStaticMarkup(React.createElement(CalendarShell, {
+      tasks: [], projects: [], view: "timeGridWeek", expandedTimeRange: false,
+      onViewChange: () => {}, onToggleTimeRange: () => {}, onOpen: () => {},
+    }));
+    expect(html).toContain('class="calendar-shell"');
+    expect(html).toContain('class="calendar-canvas"');
+  });
+
+  it("AC-5：Enter 交给原生点击，Space 才由自定义键盘处理", () => {
+    expect(shouldHandleEventKey("Enter")).toBe(false);
+    expect(shouldHandleEventKey(" ")).toBe(true);
+    expect(shouldHandleEventKey("Escape")).toBe(false);
   });
 });
