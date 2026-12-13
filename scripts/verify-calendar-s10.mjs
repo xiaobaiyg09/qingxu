@@ -122,6 +122,7 @@ try {
   const a = await openCalendar("09:00", "10:30");
   const box = await a.eventBox();
   check("AC-1 初始 09:00-10:30 事件存在", !!box, JSON.stringify(box));
+  check("事件位于今天列", await a.evaluate("(() => { const el = document.querySelector('.fc-event'); const col = el.closest('.fc-timegrid-col'); const head = document.querySelector('.fc-col-header-cell.fc-day-today'); return !!col && !!head && col.getAttribute('data-date') === head.getAttribute('data-date'); })()"));
   const y09 = await a.slotY("09:00");
   const y14 = await a.slotY("14:00");
   check("时间轴刻度可定位", y09 !== null && y14 !== null, "y09=" + y09 + " y14=" + y14);
@@ -130,6 +131,17 @@ try {
   const dropPatch = await a.evaluate("window.__s10.patches[0]");
   check("AC-1 拖到 14:00 保存 14:00-15:30", dropPatch.start_time === "14:00" && dropPatch.end_time === "15:30", JSON.stringify(dropPatch));
   check("AC-4 拖拽不误触详情", await a.evaluate("!document.querySelector('.inline-detail')"));
+
+  // 取消拖拽（拖出又放回原位）后，点击仍应能打开详情。
+  const boxCancel = await a.eventBox();
+  await a.drag({ x: boxCancel.x + boxCancel.w / 2, y: boxCancel.y + boxCancel.h / 2 }, { x: boxCancel.x + boxCancel.w / 2, y: boxCancel.y + boxCancel.h / 2 + 6 });
+  await new Promise((r) => setTimeout(r, 400));
+  const clickPoint = await a.eventBox();
+  for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
+    await a.cdp("Input.dispatchMouseEvent", { type, x: clickPoint.x + clickPoint.w / 2, y: clickPoint.y + clickPoint.h / 2, button: "left", clickCount: 1 });
+  }
+  await a.waitFor("!!document.querySelector('.inline-detail')", "detail opens after cancelled drag");
+  check("AC-4 取消拖拽后仍可打开详情", true);
   await send("Target.disposeBrowserContext", { browserContextId: a.context });
 
   // 场景 2：09:00-10:00 底部拉伸到 11:30，再验证失败回退

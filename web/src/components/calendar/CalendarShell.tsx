@@ -96,9 +96,14 @@ export function CalendarShell({
   };
 
   const commit = async (taskId: number, patch: ScheduleDraft | null, revert: () => void) => {
-    if (!patch || !onScheduleChange) return;
+    if (!patch || !onScheduleChange) {
+      revert();
+      draggingRef.current = false;
+      return;
+    }
     if (savingRef.current.has(taskId)) {
       revert();
+      draggingRef.current = false;
       return;
     }
     savingRef.current.add(taskId);
@@ -132,6 +137,9 @@ export function CalendarShell({
   };
 
   const eventDragStart = () => { draggingRef.current = true; };
+  const eventDragStop = () => { draggingRef.current = false; };
+  const eventResizeStart = () => { draggingRef.current = true; };
+  const eventResizeStop = () => { draggingRef.current = false; };
 
   const dateClick = (arg: DateClickArg) => {
     if (view === "dayGridMonth") {
@@ -165,7 +173,10 @@ export function CalendarShell({
           eventStartEditable={editable}
           eventDurationEditable={editable}
           eventDragStart={eventDragStart}
+          eventDragStop={eventDragStop}
           eventDrop={eventDrop}
+          eventResizeStart={eventResizeStart}
+          eventResizeStop={eventResizeStop}
           eventResize={eventResize}
           datesSet={datesSet}
           dateClick={dateClick}
