@@ -1,0 +1,69 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import Database from "better-sqlite3";
+import { backupDatabase } from "../server/databaseBackup";
+
+describe("feat-002 S-01 迁移前一致性备份硬门", () => {
+  const tempDirs: string[] = [];
+
+  afterEach(async () => {
+    await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  });
+
+  async function createSourceDb() {
+    const dir = await mkdtemp(join(tmpdir(), "task-manager-backup-"));
+    tempDirs.push(dir);
+    const dbPath = join(dir, "app.sqlite");
+    const db = new Database(dbPath);
+    db.exec("CREATE TABLE tasks(id INTEGER PRIMARY KEY, title TEXT NOT NULL)");
+    db.prepare("INSERT INTO tasks(title) VALUES(?)").run("迁移前任务");
+    return { dir, dbPath, db };
+  }
+
+  it("AC-1：备份可重新打开并保留迁移前数据", async () => {
+    const { dbPath, db } = await createSourceDb();
+
+    const backupPath = await backupDatabase(db, dbPath, new Date(2026, 11, 13, 14, 30, 5));
+    db.close();
+
+    expect(backupPath.endsWith("backups/app.sqlite.pre-feat-002-20261213-143005.bak")).toBe(true);
+    const backup = new Database(backupPath, { readonly: true });
+    expect(backup.prepare("SELECT title FROM tasks").pluck().all()).toEqual(["迁移前任务"]);
+    backup.close();
+  });
+
+  it("AC-2：同一秒的备份不会覆盖已有文件", async () => {
+    const { dbPath, db } = await createSourceDb();
+    const now = new Date(2026, 11, 13, 14, 30, 5);
+
+    const first = await backupDatabase(db, dbPath, now);
+    const second = await backupDatabase(db, dbPath, now);
+    db.close();
+
+    expect(first).not.toBe(second);
+    expect(first.endsWith("app.sqlite.pre-feat-002-20261213-143005.bak")).toBe(true);
+    expect(second.endsWith("app.sqlite.pre-feat-002-20261213-143005-2.bak")).toBe(true);
+    for (const path of [first, second]) {
+      const backup = new Database(path, { readonly: true });
+      expect(backup.prepare("SELECT title FROM tasks").pluck().all()).toEqual(["迁移前任务"]);
+      backup.close();
+    }
+  });
+
+  it("AC-3：备份目录不可用时失败且源库保持不变", async () => {
+    const { dir, dbPath, db } = await createSourceDb();
+    await writeFile(join(dir, "backups"), "not a directory");
+
+    await expect(backupDatabase(db, dbPath)).rejects.toThrow();
+    expect(db.prepare("SELECT title FROM tasks").pluck().all()).toEqual(["迁移前任务"]);
+    db.close();
+  });
+
+  it("AC-4：Git 忽略数据库备份", async () => {
+    const gitignore = await import("node:fs/promises").then((fs) => fs.readFile(".gitignore", "utf8"));
+    expect(gitignore).toContain("backups/");
+    expect(gitignore).toContain("*.bak");
+  });
+});
