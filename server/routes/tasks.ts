@@ -1,13 +1,16 @@
 import { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
 import { localToday, weekRange, isOverdue } from "../dates";
+import { normalizeScheduleInput } from "../schedule";
 
 // 任务 CRUD。project_id 可空（空=收件箱）。删除父任务级联删除子任务（PRD R18）。
 export function registerTaskRoutes(app: FastifyInstance, db: Database.Database): void {
   const now = () => new Date().toISOString();
 
   app.get("/api/tasks", async (req) => {
-    const { filter, project_id, parent_id } = req.query as { filter?: string; project_id?: string; parent_id?: string };
+    const { filter, project_id, parent_id, tag_id } = req.query as {
+      filter?: string; project_id?: string; parent_id?: string; tag_id?: string;
+    };
     let sql = "SELECT * FROM tasks";
     const conds: string[] = [];
     const params: unknown[] = [];
@@ -15,6 +18,10 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     if (project_id) {
       conds.push("project_id=?");
       params.push(project_id);
+    }
+    if (tag_id) {
+      conds.push("EXISTS (SELECT 1 FROM task_tags tt WHERE tt.task_id=tasks.id AND tt.tag_id=?)");
+      params.push(tag_id);
     }
     if (parent_id) {
       // 显式查子任务（PRD R16）
@@ -65,29 +72,44 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
   });
 
   app.post("/api/tasks", async (req, reply) => {
-    const { title, project_id, status, priority, due_date, notes, parent_id, sort_order } = req.body as {
+    const { title, project_id, status, priority, notes, parent_id, sort_order } = req.body as {
       title?: string;
       project_id?: number | null;
       status?: string;
       priority?: string;
-      due_date?: string;
       notes?: string;
       parent_id?: number | null;
       sort_order?: number | null;
     };
     if (!title) return reply.code(400).send({ error: "title is required" });
+    if (project_id != null && !db.prepare("SELECT id FROM projects WHERE id=?").get(project_id)) {
+      return reply.code(400).send({ error: "project not found", field: "project_id" });
+    }
+    let schedule;
+    try {
+      schedule = normalizeScheduleInput(req.body as Record<string, unknown>);
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+    }
     const ts = now();
     const info = db
       .prepare(
-        `INSERT INTO tasks(title, project_id, status, priority, due_date, notes, parent_id, sort_order, created_at, updated_at)
-         VALUES(?,?,?,?,?,?,?,?,?,?)`
+        `INSERT INTO tasks(
+          title, project_id, status, priority, due_date, schedule_type, start_date, end_date, start_time, end_time,
+          notes, parent_id, sort_order, created_at, updated_at
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
       )
       .run(
         title,
         project_id ?? null,
         status ?? "todo",
         priority ?? "none",
-        due_date ?? null,
+        schedule.due_date,
+        schedule.schedule_type,
+        schedule.start_date,
+        schedule.end_date,
+        schedule.start_time,
+        schedule.end_time,
         notes ?? null,
         parent_id ?? null,
         sort_order ?? null,
