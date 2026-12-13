@@ -1,7 +1,9 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { describe } from "vitest";
 import { expect, it } from "vitest";
 import { GlobalCalendarView } from "../web/src/views/GlobalCalendarView";
+import { CalendarStatusAnnouncer } from "../web/src/components/calendar/CalendarStatusAnnouncer";
 import type { Project, Tag } from "../web/src/types";
 
 const projects: Project[] = [];
@@ -15,4 +17,22 @@ it("S-09：全局日历保留侧栏容器并提供视图和筛选区域", () => 
   expect(html).toContain("calendar-filters");
   expect(html).toContain("calendar-shell");
   expect(html).toContain("日历");
+});
+
+describe("feat-002 S-09 状态播报", () => {
+  it("AC-6/F6：成功用礼貌状态，错误用告警与重试语境", () => {
+    const success = renderToStaticMarkup(React.createElement(CalendarStatusAnnouncer, {
+      message: "日历已刷新", tone: "success",
+    }));
+    expect(success).toContain('role="status"');
+    expect(success).toContain('aria-live="polite"');
+    expect(success).toContain("日历已刷新");
+
+    const failure = renderToStaticMarkup(React.createElement(CalendarStatusAnnouncer, {
+      message: "详情已保存，日历刷新失败", tone: "error",
+    }));
+    expect(failure).toContain('role="alert"');
+    expect(failure).toContain('aria-live="assertive"');
+    expect(failure).toContain("详情已保存，日历刷新失败");
+  });
 });

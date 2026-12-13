@@ -39,20 +39,29 @@ export function GlobalCalendarView({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [messageTone, setMessageTone] = useState<"success" | "error">("success");
   const [range, setRange] = useState<{ start: string; end: string } | null>(null);
   const requestId = useRef(0);
   const { sidebarCollapsed, toggleSidebar } = useLayout();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options?: { afterSave?: boolean }) => {
     if (!range) return;
     const id = ++requestId.current;
     setLoading(true);
     setError("");
     try {
       const list = await api.get<Task[]>(buildCalendarRangeUrl(range.start, range.end, preferences.projectIds, preferences.hideCompleted));
-      if (id === requestId.current) setTasks(list);
+      if (id === requestId.current) {
+        setTasks(list);
+        setMessage(options?.afterSave ? "日历已刷新" : "");
+        setMessageTone("success");
+      }
     } catch {
-      if (id === requestId.current) setError("日历加载失败，请重试");
+      if (id === requestId.current) {
+        setError(options?.afterSave ? "详情已保存，日历刷新失败" : "日历加载失败，请重试");
+        setMessage(options?.afterSave ? "详情已保存，日历刷新失败" : "日历加载失败，请重试");
+        setMessageTone("error");
+      }
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -84,21 +93,26 @@ export function GlobalCalendarView({
           {error ? (
             <div className="calendar-error" role="alert"><span>{error}</span><button className="btn" onClick={() => void load()}>重试</button></div>
           ) : (
-            <CalendarShell
-              tasks={visible} projects={visibleProjects(projects, preferences.projectIds)}
-              view={preferences.view} expandedTimeRange={preferences.expandedTimeRange}
-              onViewChange={(view: CalendarViewName) => updatePreferences({ ...preferences, view })}
-              onToggleTimeRange={() => updatePreferences({ ...preferences, expandedTimeRange: !preferences.expandedTimeRange })}
-              onOpen={setSelectedTaskId}
-              onRangeChange={(start, end) => setRange((current) => current?.start === start && current?.end === end ? current : { start, end })}
-            />
+            <>
+              <CalendarShell
+                tasks={visible} projects={visibleProjects(projects, preferences.projectIds)}
+                view={preferences.view} expandedTimeRange={preferences.expandedTimeRange}
+                onViewChange={(view: CalendarViewName) => updatePreferences({ ...preferences, view })}
+                onToggleTimeRange={() => updatePreferences({ ...preferences, expandedTimeRange: !preferences.expandedTimeRange })}
+                onOpen={setSelectedTaskId}
+                onRangeChange={(start, end) => setRange((current) => current?.start === start && current?.end === end ? current : { start, end })}
+              />
+              {!loading && !error && visible.length === 0 && range && (
+                <div className="calendar-empty">此时间范围暂无排期</div>
+              )}
+            </>
           )}
-          <CalendarStatusAnnouncer message={message} />
+          {message && <CalendarStatusAnnouncer message={message} tone={messageTone} />}
         </div>
         {selectedTask && (
           <TaskDetailPanel
             key={selectedTask.id} task={selectedTask} projects={projects} tags={tags}
-            onTagsChanged={onTagsChanged} onChanged={() => { void load(); onChanged(); }}
+            onTagsChanged={onTagsChanged} onChanged={() => { void load({ afterSave: true }); onChanged(); }}
             onClose={() => setSelectedTaskId(null)} docked
           />
         )}
