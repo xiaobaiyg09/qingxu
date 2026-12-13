@@ -1,9 +1,25 @@
 import { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
-import { localToday, weekRange, isOverdue } from "../dates";
+import { localToday, weekRange } from "../dates";
 import {
-  hasScheduleInput, nextLocalDate, normalizeScheduleInput, ScheduleValidationError, validateLocalDate,
+  hasScheduleInput, isScheduleOverdue, nextLocalDate, normalizeScheduleInput, ScheduleValidationError, validateLocalDate,
 } from "../schedule";
+
+function addScheduleRangeCondition(
+  conds: string[],
+  params: unknown[],
+  rangeStart: string,
+  rangeEnd: string
+): void {
+  const rangeEndExclusive = nextLocalDate(rangeEnd);
+  conds.push(`(
+    (schedule_type = 'all_day' AND start_date <= ? AND end_date >= ?)
+    OR
+    (schedule_type = 'timed' AND (end_date || 'T' || end_time) > (? || 'T00:00')
+      AND (start_date || 'T' || start_time) < (? || 'T00:00'))
+  )`);
+  params.push(rangeEnd, rangeStart, rangeStart, rangeEndExclusive);
+}
 
 // 任务 CRUD。project_id 可空（空=收件箱）。删除父任务级联删除子任务（PRD R18）。
 export function registerTaskRoutes(app: FastifyInstance, db: Database.Database): void {
@@ -35,14 +51,7 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
         });
       }
       if (rangeEnd < rangeStart) return reply.code(400).send({ error: "range_end must not be before range_start", field: "range_end" });
-      const rangeEndExclusive = nextLocalDate(rangeEnd);
-      conds.push(`(
-        (schedule_type = 'all_day' AND start_date <= ? AND end_date >= ?)
-        OR
-        (schedule_type = 'timed' AND (end_date || 'T' || end_time) > (? || 'T00:00')
-          AND (start_date || 'T' || start_time) < (? || 'T00:00'))
-      )`);
-      params.push(rangeEnd, rangeStart, rangeStart, rangeEndExclusive);
+      addScheduleRangeCondition(conds, params, rangeStart, rangeEnd);
       if (project_ids === "none") {
         conds.push("0 = 1");
       } else if (project_ids) {
@@ -80,12 +89,11 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       conds.push("parent_id IS NULL");
     }
     if (filter === "today") {
-      conds.push("due_date=?");
-      params.push(localToday());
+      const today = localToday();
+      addScheduleRangeCondition(conds, params, today, today);
     } else if (filter === "week") {
       const { start, end } = weekRange();
-      conds.push("due_date>=? AND due_date<=?");
-      params.push(start, end);
+      addScheduleRangeCondition(conds, params, start, end);
     }
     if (conds.length) sql += " WHERE " + conds.join(" AND ");
     sql += " ORDER BY created_at DESC";
@@ -97,7 +105,7 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     );
     return rows.map((r) => ({
       ...r,
-      overdue: isOverdue(r.due_date as string | null, r.status as string),
+      overdue: isScheduleOverdue(r as { schedule_type: unknown; end_date: unknown; end_time: unknown; status: unknown }),
       tags: (tagStmt.all(r.id) as { name: string }[]).map((t) => t.name),
     }));
   });

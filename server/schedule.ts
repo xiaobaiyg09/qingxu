@@ -56,6 +56,20 @@ export function nextLocalDate(value: string): string {
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
 }
 
+export function isScheduleOverdue(
+  task: { schedule_type: unknown; end_date: unknown; end_time: unknown; status: unknown },
+  now = new Date()
+): boolean {
+  if (task.status === "done" || typeof task.end_date !== "string") return false;
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  if (task.schedule_type === "all_day") return today > task.end_date;
+  if (task.schedule_type === "timed" && typeof task.end_time === "string") {
+    const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    return `${today}T${currentTime}` > `${task.end_date}T${task.end_time}`;
+  }
+  return false;
+}
+
 function validTime(value: string, field: string): string {
   if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) fail(field, `${field} is invalid`);
   return value;

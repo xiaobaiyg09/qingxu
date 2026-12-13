@@ -23,7 +23,11 @@ describe("S-11 智能清单（今天/本周/全部）", () => {
 
   function insertTask(title: string, due_date: string, status = "todo") {
     const now = new Date().toISOString();
-    db.prepare("INSERT INTO tasks(title, due_date, status, created_at, updated_at) VALUES(?,?,?,?,?)").run(title, due_date, status, now, now);
+    db.prepare(`
+      INSERT INTO tasks(
+        title, due_date, schedule_type, start_date, end_date, status, created_at, updated_at
+      ) VALUES(?,?,?,?,?,?,?,?)
+    `).run(title, due_date, "all_day", due_date, due_date, status, now, now);
   }
 
   it("AC-1：今天清单只含今天任务", async () => {
