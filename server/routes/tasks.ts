@@ -52,15 +52,18 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       }
       if (rangeEnd < rangeStart) return reply.code(400).send({ error: "range_end must not be before range_start", field: "range_end" });
       addScheduleRangeCondition(conds, params, rangeStart, rangeEnd);
-      if (project_ids === "none") {
-        conds.push("0 = 1");
-      } else if (project_ids) {
-        const selections = project_ids.split(",").filter(Boolean);
-        const includeInbox = selections.includes("inbox");
-        const projectIds = selections.filter((value) => /^\d+$/.test(value)).map(Number);
-        if (projectIds.length === 0 && !includeInbox) {
+      if (project_ids !== undefined) {
+        if (project_ids === "") return reply.code(400).send({ error: "project_ids is invalid", field: "project_ids" });
+        const selections = project_ids.split(",");
+        if (selections.includes("none")) {
+          if (selections.length !== 1) return reply.code(400).send({ error: "project_ids is invalid", field: "project_ids" });
+          conds.push("0 = 1");
+        } else {
+        if (selections.some((value) => value !== "inbox" && !/^[1-9]\d*$/.test(value))) {
           return reply.code(400).send({ error: "project_ids is invalid", field: "project_ids" });
         }
+        const includeInbox = selections.includes("inbox");
+        const projectIds = selections.filter((value) => value !== "inbox").map(Number);
         const projectConditions: string[] = [];
         if (projectIds.length > 0) {
           projectConditions.push(`project_id IN (${projectIds.map(() => "?").join(",")})`);
@@ -68,6 +71,10 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
         }
         if (includeInbox) projectConditions.push("project_id IS NULL");
         conds.push(`(${projectConditions.join(" OR ")})`);
+        }
+      }
+      if (hide_completed !== undefined && hide_completed !== "true" && hide_completed !== "false") {
+        return reply.code(400).send({ error: "hide_completed is invalid", field: "hide_completed" });
       }
       if (hide_completed === "true") conds.push("status != 'done'");
     }
