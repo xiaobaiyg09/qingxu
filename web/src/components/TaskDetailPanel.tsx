@@ -212,14 +212,20 @@ export function TaskDetailPanel({
           {allTags.map((t) => {
             const on = selectedTags.includes(t.id);
             return (
-              <button
-                key={t.id}
-                className={`td-chip${on ? " on" : ""}`}
-                onClick={() => toggleTag(t.id)}
-              >
-                <Icon name="tag" />
-                {t.name}
-              </button>
+              <span key={t.id} className={`td-chip-group${on ? " on" : ""}`}>
+                <button
+                  className={`td-chip${on ? " on" : ""}`}
+                  onClick={() => toggleTag(t.id)}
+                >
+                  <Icon name="tag" />
+                  {t.name}
+                </button>
+                {on && (
+                  <button className="td-chip-x" onClick={() => toggleTag(t.id)} title="移除标签">
+                    <Icon name="close" />
+                  </button>
+                )}
+              </span>
             );
           })}
 

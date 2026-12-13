@@ -59,4 +59,24 @@ describe("S-05 标签（多对多）", () => {
     const count = (db.prepare("SELECT COUNT(*) c FROM tags WHERE name='工作'").get() as { c: number }).c;
     expect(count).toBe(1);
   });
+
+  it("AC-4：解绑标签用空集合覆盖，不删除标签本身", async () => {
+    const t = await createTask("任务");
+    const tag = await createTag("订单");
+    await app.inject({
+      method: "PUT",
+      url: `/api/tasks/${t.id}/tags`,
+      payload: { tag_ids: [tag.id] },
+    });
+    const res = await app.inject({
+      method: "PUT",
+      url: `/api/tasks/${t.id}/tags`,
+      payload: { tag_ids: [] },
+    });
+    expect(res.statusCode).toBe(200);
+    const linkCount = (db.prepare("SELECT COUNT(*) c FROM task_tags WHERE task_id=?").get(t.id) as { c: number }).c;
+    const tagExists = (db.prepare("SELECT COUNT(*) c FROM tags WHERE id=?").get(tag.id) as { c: number }).c;
+    expect(linkCount).toBe(0);
+    expect(tagExists).toBe(1);
+  });
 });

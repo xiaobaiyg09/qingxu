@@ -318,70 +318,6 @@ svg {
   margin: 16px 10px;
 }
 
-/* ===== 底部迷你月历 ===== */
-.mini-calendar {
-  margin: 8px;
-  padding: 8px;
-  border-radius: 10px;
-  flex-shrink: 0;
-}
-
-.mini-cal-header {
-  display: flex;
-}
-
-.mini-cal-header span {
-  flex: 1;
-  text-align: center;
-  font-size: 12px;
-  color: var(--dida-grey-40);
-  line-height: 28px;
-  width: 28px;
-}
-
-.mini-cal-row {
-  display: flex;
-}
-
-.mini-cal-day {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  cursor: pointer;
-}
-
-.mini-cal-day .day-num {
-  font-size: 12px;
-  line-height: 28px;
-  color: var(--dida-grey);
-}
-
-.mini-cal-day.dim .day-num {
-  color: var(--dida-grey-20);
-}
-
-.mini-cal-day.today .day-num {
-  background: var(--dida-primary);
-  color: #fff;
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
-}
-
-.mini-cal-day .task-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--dida-primary);
-  position: absolute;
-  bottom: 1px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
 /* ===== 主内容区 ===== */
 .main-content {
   flex: 1;
@@ -2106,6 +2042,43 @@ a {
 
 .td-chip-input::placeholder {
   color: var(--dida-grey-20);
+}
+
+/* 已选标签的 chip + 移除按钮组合 */
+.td-chip-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.td-chip-group .td-chip {
+  padding-right: 22px;
+}
+
+.td-chip-x {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--dida-grey-40);
+  cursor: pointer;
+  font-size: 0;
+}
+
+.td-chip-x svg {
+  width: 10px;
+  height: 10px;
+}
+
+.td-chip-x:hover {
+  background: var(--dida-grey-20);
+  color: #fff;
 }
 
 /* 子任务区 */
