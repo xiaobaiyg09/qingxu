@@ -155,6 +155,8 @@ export function CalendarShell({
 
   const dateClick = (arg: DateClickArg) => {
     if (!onSelectRange) return;
+    // 全天区属于 S-11 的转换入口，不触发快速创建。
+    if (arg.allDay) return;
     if (view === "dayGridMonth") {
       calendarRef.current?.getApi().changeView("timeGridDay", arg.date);
       onViewChange("timeGridDay");
@@ -168,6 +170,7 @@ export function CalendarShell({
 
   const select = (arg: DateSelectArg) => {
     if (!onSelectRange) return;
+    if (arg.allDay) return;
     const start = toLocalDateTime(arg.start);
     const end = toLocalDateTime(arg.end);
     // FullCalendar 的 end 是区间右开边界，选区时长 = end - start。

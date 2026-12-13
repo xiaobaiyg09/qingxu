@@ -110,7 +110,8 @@ async function openCalendar() {
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: "(" + fixture.toString() + ")()" });
   await cdp("Page.navigate", { url: origin + "/calendar" });
   await waitFor("!!document.querySelector('.fc') && !document.querySelector('.calendar-loading')", "calendar ready");
-  return { cdp, evaluate, waitFor, slotCenter, slotTop, mouse, dragSelect, context };
+  const rect = (selector) => evaluate("(() => { const el = document.querySelector(" + JSON.stringify(selector) + "); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()");
+  return { cdp, evaluate, waitFor, slotCenter, slotTop, mouse, dragSelect, rect, context };
 }
 
 try {
@@ -182,6 +183,48 @@ try {
   await d.waitFor("document.querySelectorAll('.fc-event').length === 1", "retry success");
   check("AC-4 重试成功只显示一条", await d.evaluate("document.querySelectorAll('.fc-event').length === 1 && window.__s12.tasks.length === 1"));
   await send("Target.disposeBrowserContext", { browserContextId: d.context });
+
+  // AC-2 日界：23:00 单击应创建 23:00→次日00:00，而不是非法的 24:00。
+  const e = await openCalendar();
+  await e.evaluate("Array.from(document.querySelectorAll('.calendar-toolbar-actions button')).find(b => b.getAttribute('aria-label') === '展开完整时段')?.click()");
+  await new Promise((r) => setTimeout(r, 400));
+  const lateCell = await e.slotCenter("23:00:00");
+  check("23:00 时间格可定位", !!lateCell, JSON.stringify(lateCell));
+  await e.mouse("mouseMoved", lateCell);
+  await e.mouse("mousePressed", lateCell);
+  await e.mouse("mouseReleased", lateCell);
+  await e.waitFor("!!document.querySelector('.calendar-quick-create')", "23:00 quick create");
+  const lateSummary = await e.evaluate("document.querySelector('.calendar-quick-summary').textContent");
+  check("AC-2 23:00 摘要不是 24:00", !lateSummary.includes("24:00"), lateSummary);
+  await e.evaluate("(() => { const el = document.querySelector('.calendar-quick-create input'); const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(el, 'S12 午夜任务'); el.dispatchEvent(new Event('input', { bubbles: true })); })()");
+  await new Promise((r) => setTimeout(r, 100));
+  await e.evaluate("Array.from(document.querySelectorAll('.calendar-quick-actions button')).find(b => b.textContent.trim() === '创建').click()");
+  await e.waitFor("window.__s12.posts.length > 0", "midnight create post");
+  const midnightPost = await e.evaluate("window.__s12.posts[0]");
+  check("AC-2 23:00 创建跨日一小时", midnightPost.start_time === "23:00" && midnightPost.end_time === "00:00" && midnightPost.end_date !== midnightPost.start_date, JSON.stringify(midnightPost));
+  await send("Target.disposeBrowserContext", { browserContextId: e.context });
+
+  // AC-1 跨午夜拖选：22:00 → 次日 02:00 应保留真实时长。
+  const f = await openCalendar();
+  await f.evaluate("Array.from(document.querySelectorAll('.calendar-toolbar-actions button')).find(b => b.getAttribute('aria-label') === '展开完整时段')?.click()");
+  await new Promise((r) => setTimeout(r, 400));
+  const crossFrom = await f.slotTop("22:00:00");
+  const crossTo = await f.evaluate("(() => { const col = document.querySelector('.fc-timegrid-col.fc-day-today'); const lane = Array.from(document.querySelectorAll('.fc-timegrid-slot-lane')).find(n => n.getAttribute('data-time') === '23:30:00'); const cr = col.getBoundingClientRect(); const lr = lane.getBoundingClientRect(); return { x: cr.x + cr.width / 2, y: lr.y - 6 }; })()");
+  await f.dragSelect(crossFrom, crossTo);
+  await f.waitFor("!!document.querySelector('.calendar-quick-create')", "cross-midnight select");
+  const crossSummary = await f.evaluate("document.querySelector('.calendar-quick-summary').textContent");
+  check("AC-1 跨午夜选区保留真实时长", crossSummary.includes("22:00–23:30"), crossSummary);
+  await send("Target.disposeBrowserContext", { browserContextId: f.context });
+
+  // 全天区点击不应触发快速创建。
+  const g = await openCalendar();
+  const allDayCell = await g.rect(".fc-daygrid-day-frame");
+  await g.mouse("mouseMoved", { x: allDayCell.x + allDayCell.w / 2, y: allDayCell.y + allDayCell.h / 2 });
+  await g.mouse("mousePressed", { x: allDayCell.x + allDayCell.w / 2, y: allDayCell.y + allDayCell.h / 2 });
+  await g.mouse("mouseReleased", { x: allDayCell.x + allDayCell.w / 2, y: allDayCell.y + allDayCell.h / 2 });
+  await new Promise((r) => setTimeout(r, 500));
+  check("全天区点击不触发快速创建", await g.evaluate("!document.querySelector('.calendar-quick-create')"));
+  await send("Target.disposeBrowserContext", { browserContextId: g.context });
 
   check("无未捕获浏览器异常", exceptions.length === 0, exceptions.join("; "));
   console.log("\n" + checks + "/" + checks + " 项通过");

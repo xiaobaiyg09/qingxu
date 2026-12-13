@@ -10,25 +10,37 @@ function minutes(time: string): number {
   return hour * 60 + minute;
 }
 
-// 选区长度不足一小时时补足一小时，落点仍是开始时间。
+// 选区长度不足一小时时补足一小时，落点仍是开始时间；
+// 选区跨日时按真实结束时刻保存，超出当天 24:00 的结束时间落到次日对应钟点。
 export function selectionToSchedule(selection: TimeSelection): ScheduleDraft {
   const startDate = selection.start.slice(0, 10);
   const startTime = selection.start.slice(11, 16);
+  const endDate = selection.end.slice(0, 10);
+  const endTime = selection.end.slice(11, 16);
+  const dayOffset = daysBetween(startDate, endDate);
   const startMinutes = minutes(startTime);
-  const endMinutes = selection.end.slice(0, 10) === startDate ? minutes(selection.end.slice(11, 16)) : startMinutes + 60;
+  const endMinutes = dayOffset * 24 * 60 + minutes(endTime);
   const span = Math.max(60, endMinutes - startMinutes);
-  if (startMinutes + span <= 24 * 60) {
-    const end = startMinutes + span;
-    return {
-      schedule_type: "timed", start_date: startDate, start_time: startTime,
-      end_date: startDate, end_time: [String(Math.floor(end / 60)).padStart(2, "0"), String(end % 60).padStart(2, "0")].join(":"),
-      due_date: startDate,
-    };
-  }
+  const end = startMinutes + span;
+  const endDay = Math.floor(end / (24 * 60));
   return {
-    schedule_type: "timed", start_date: startDate, start_time: startTime,
-    end_date: addDays(startDate, 1), end_time: "00:00", due_date: startDate,
+    schedule_type: "timed",
+    start_date: startDate,
+    start_time: startTime,
+    end_date: endDay === 0 ? startDate : addDays(startDate, endDay),
+    // 24:00 是合法的“次日零点”语义，但服务端只接受 00:00–23:59，
+    // 因此整点跨日写成次日 00:00，其余写成当天钟点。
+    end_time: end % (24 * 60) === 0 && endDay > 0 ? "00:00" : formatTime(end % (24 * 60)),
+    due_date: startDate,
   };
+}
+
+function daysBetween(start: string, end: string): number {
+  return Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(start + "T00:00:00Z")) / 86_400_000);
+}
+
+function formatTime(value: number): string {
+  return [String(Math.floor(value / 60)).padStart(2, "0"), String(value % 60).padStart(2, "0")].join(":");
 }
 
 function addDays(date: string, days: number): string {

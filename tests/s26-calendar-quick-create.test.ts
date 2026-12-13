@@ -50,4 +50,38 @@ describe("feat-002 S-12 空白时间轴快速创建", () => {
     }));
     expect(html).toContain("2026年12月20日 14:00–15:30");
   });
+
+  it("AC-2：23:30 起始单击也补足一小时并跨到次日", () => {
+    expect(selectionToSchedule({ start: "2026-12-20T23:30", end: "2026-12-20T23:30" })).toEqual({
+      schedule_type: "timed", start_date: "2026-12-20", start_time: "23:30",
+      end_date: "2026-12-21", end_time: "00:30", due_date: "2026-12-20",
+    });
+  });
+
+  it("AC-1：跨午夜选区保留真实时长", () => {
+    expect(selectionToSchedule({ start: "2026-12-20T23:00", end: "2026-12-21T01:00" })).toEqual({
+      schedule_type: "timed", start_date: "2026-12-20", start_time: "23:00",
+      end_date: "2026-12-21", end_time: "01:00", due_date: "2026-12-20",
+    });
+    expect(selectionToSchedule({ start: "2026-12-20T22:00", end: "2026-12-21T02:00" })).toEqual({
+      schedule_type: "timed", start_date: "2026-12-20", start_time: "22:00",
+      end_date: "2026-12-21", end_time: "02:00", due_date: "2026-12-20",
+    });
+  });
+
+  it("AC-2：23:00 单击补足一小时且不产生非法的 24:00", () => {
+    const draft = selectionToSchedule({ start: "2026-12-20T23:00", end: "2026-12-20T23:00" });
+    expect(draft).toEqual({
+      schedule_type: "timed", start_date: "2026-12-20", start_time: "23:00",
+      end_date: "2026-12-21", end_time: "00:00", due_date: "2026-12-20",
+    });
+    expect(draft.end_time).not.toBe("24:00");
+  });
+
+  it("AC-1：超过 24 小时的选区不被压成一小时", () => {
+    expect(selectionToSchedule({ start: "2026-12-20T14:00", end: "2026-12-22T16:00" })).toEqual({
+      schedule_type: "timed", start_date: "2026-12-20", start_time: "14:00",
+      end_date: "2026-12-22", end_time: "16:00", due_date: "2026-12-20",
+    });
+  });
 });
