@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TaskDetailPanel } from "../web/src/components/TaskDetailPanel";
 import { formatScheduleSummary } from "../web/src/calendar/formatSchedule";
-import { detailStateFromTask, scheduleFingerprint } from "../web/src/components/taskDetailState";
+import {
+  closeSchedulePicker, createScheduleSync, detailStateFromTask, observeScheduleProps,
+  saveScheduleLocally, scheduleFingerprint,
+} from "../web/src/components/taskDetailState";
 import type { Task } from "../web/src/types";
 
 function task(overrides: Partial<Task>): Task {
@@ -28,7 +31,7 @@ describe("feat-002 S-07 任务详情排期接入", () => {
   it("AC-1：详情使用排期按钮且不再渲染原生临时日期输入", () => {
     const html = renderToStaticMarkup(React.createElement(TaskDetailPanel, {
       task: task({ schedule_type: "all_day", due_date: "2026-12-17", start_date: "2026-12-17", end_date: "2026-12-17" }),
-      projects: [], tags: [], onTagsChanged: () => {}, onChanged: () => {},
+      projects: [], onChanged: () => {},
     }));
     expect(html).toContain('aria-label="编辑任务日期和时间"');
     expect(html).not.toContain('type="date"');
@@ -54,5 +57,34 @@ describe("feat-002 S-07 任务详情排期接入", () => {
     });
     expect(scheduleFingerprint(before)).not.toBe(scheduleFingerprint(after));
     expect(scheduleFingerprint(after)).toBe(scheduleFingerprint({ ...after }));
+  });
+
+  it("AC-1/2：本地保存成功后关闭，不被延迟的旧 props 回滚", () => {
+    const oldTask = task({ schedule_type: "all_day", start_date: "2026-12-17", end_date: "2026-12-17" });
+    const saved = task({
+      schedule_type: "timed", start_date: "2026-12-20", start_time: "09:00",
+      end_date: "2026-12-20", end_time: "10:00",
+    });
+    let sync = createScheduleSync(oldTask);
+    sync = observeScheduleProps(sync, oldTask, true);
+    sync = saveScheduleLocally(sync, saved);
+    sync = closeSchedulePicker(sync);
+    expect(sync.displayed).toBe(saved);
+    expect(sync.pending).toBeNull();
+  });
+
+  it("AC-2：选择器打开期间的新 props 在取消关闭后应用", () => {
+    const before = task({ schedule_type: "all_day", start_date: "2026-12-17", end_date: "2026-12-17" });
+    const incoming = task({
+      schedule_type: "timed", start_date: "2026-12-21", start_time: "11:00",
+      end_date: "2026-12-21", end_time: "12:00",
+    });
+    let sync = createScheduleSync(before);
+    sync = observeScheduleProps(sync, incoming, true);
+    expect(sync.displayed).toBe(before);
+    expect(sync.pending).toBe(incoming);
+    sync = closeSchedulePicker(sync);
+    expect(sync.displayed).toBe(incoming);
+    expect(sync.pending).toBeNull();
   });
 });
