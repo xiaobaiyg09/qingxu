@@ -6,3 +6,5 @@ dist/
 *.sqlite
 *.sqlite-journal
 *.db
+backups/
+*.bak
