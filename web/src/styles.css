@@ -219,6 +219,110 @@ svg {
   background: var(--dida-grey-3);
 }
 
+.sidebar-tag-title {
+  gap: 6px;
+}
+
+.sidebar-section-label {
+  flex: 1;
+  padding: 0;
+  text-align: left;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.sidebar-title-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--dida-grey-40);
+}
+
+.sidebar-title-add:hover {
+  color: var(--dida-grey);
+  background: var(--dida-grey-8);
+}
+
+.sidebar-title-add svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar-tag-add {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  margin: 0 10px 2px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--dida-grey-8);
+  box-sizing: border-box;
+}
+
+.sidebar-tag-add svg {
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.sidebar-tag-add input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+}
+
+.sidebar-tag-delete {
+  display: none;
+  position: absolute;
+  right: 22px;
+  top: 6px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  border-radius: 6px;
+  color: var(--dida-grey-40);
+}
+
+.sidebar-tag-row {
+  position: relative;
+}
+
+.sidebar-tag-row:hover .sidebar-tag-delete,
+.sidebar-tag-delete:focus-visible {
+  display: flex;
+}
+
+.sidebar-tag-row:hover .sidebar-tag-item .item-label {
+  padding-right: 28px;
+}
+
+.sidebar-tag-delete:hover {
+  color: var(--dida-dark-red);
+  background: var(--dida-grey-8);
+}
+
+.sidebar-tag-delete svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar-tag-empty {
+  height: 36px;
+  padding: 0 22px;
+  line-height: 36px;
+  color: var(--dida-grey-30);
+}
+
 /* 侧栏清单项（滴答 project-list-view-item：36px 行高，rounded-10） */
 .sidebar-item {
   display: flex;
@@ -1704,6 +1808,18 @@ svg {
   overflow: hidden;
 }
 
+.project-task-workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.project-task-workspace > .view-body {
+  flex: 1;
+  min-width: 0;
+}
+
 .filter-tab {
   padding: 5px 14px;
   border-radius: 16px;
@@ -1807,22 +1923,25 @@ a {
   font-size: 14px;
 }
 
-/* 关闭按钮（滴答 right-menu：面板左上角，18px 图标） */
+/* 关闭按钮与其他工具栏控件共用 30px 槽位 */
 .detail-close-btn {
-  position: absolute;
-  top: 23px;
-  left: 16px;
-  z-index: 3;
-  color: var(--dida-grey-40);
   display: flex;
   align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--dida-grey-40);
 }
 
 .detail-close-btn:hover {
   color: var(--dida-grey);
+  background: var(--dida-grey-5);
 }
 
 .detail-close-btn svg {
+  display: block;
   width: 18px;
   height: 18px;
 }
@@ -1832,15 +1951,17 @@ a {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 20px 9px 44px;
+  padding: 9px 20px;
   border-bottom: 1px solid var(--dida-grey-5);
 }
 
 .td-bar-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   height: 30px;
+  box-sizing: border-box;
   cursor: pointer;
   color: var(--dida-grey);
   padding: 0 4px;
@@ -1853,8 +1974,16 @@ a {
 }
 
 .td-bar-btn svg {
+  display: block;
   width: 17px;
   height: 17px;
+  flex-shrink: 0;
+}
+
+.td-bar-btn.td-check,
+.td-bar-btn.td-priority {
+  width: 30px;
+  padding: 0;
 }
 
 .td-bar-btn.td-priority svg {
@@ -1888,8 +2017,9 @@ a {
 .td-date-trigger {
   display: flex;
   align-items: center;
-  gap: 4px;
   height: 30px;
+  box-sizing: border-box;
+  gap: 4px;
   padding: 0 4px;
   border-radius: 6px;
   cursor: pointer;
@@ -1903,6 +2033,7 @@ a {
 }
 
 .td-date-trigger svg {
+  display: block;
   width: 20px;
   height: 20px;
   flex-shrink: 0;
@@ -1915,6 +2046,8 @@ a {
 }
 
 .td-date-trigger span {
+  display: block;
+  line-height: 20px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1951,6 +2084,13 @@ a {
   outline: none;
 }
 
+.td-date-picker-popover {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  z-index: 20;
+}
+
 .date-picker-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 10px; }
 .date-picker-tabs button { height: 30px; border-radius: 6px; color: var(--dida-grey-40); }
 .date-picker-tabs button[aria-selected="true"] { background: var(--dida-grey-8); color: var(--dida-grey); }
@@ -1975,13 +2115,6 @@ a {
 .date-picker-actions button:hover { background: var(--dida-grey-5); }
 .date-picker-actions button.primary { margin-left: auto; background: var(--dida-primary); color: #fff; }
 .date-picker-actions button:disabled { opacity: 0.5; cursor: default; }
-
-.td-date-picker-popover {
-  position: absolute;
-  top: 34px;
-  left: 0;
-  z-index: 20;
-}
 
 /* FullCalendar 只读画布（feat-002） */
 .calendar-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--dida-grey); }
@@ -2116,32 +2249,37 @@ a {
 }
 
 .td-chip-group .td-chip {
-  padding-right: 22px;
+  padding-right: 30px;
 }
 
 .td-chip-x {
   position: absolute;
-  right: 4px;
+  right: 3px;
   top: 50%;
   transform: translateY(-50%);
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  color: var(--dida-grey-40);
+  color: rgba(255, 255, 255, 0.88);
   cursor: pointer;
   font-size: 0;
 }
 
+.td-chip-group:hover .td-chip-x,
+.td-chip-x:focus-visible {
+  display: flex;
+}
+
 .td-chip-x svg {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 
 .td-chip-x:hover {
-  background: var(--dida-grey-20);
+  background: rgba(0, 0, 0, 0.2);
   color: #fff;
 }
 
