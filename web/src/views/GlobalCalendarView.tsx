@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLayout } from "../components/LayoutContext";
+import { CalendarShell } from "../components/calendar/CalendarShell";
+import { CalendarFilters } from "../components/calendar/CalendarFilters";
+import { CalendarStatusAnnouncer } from "../components/calendar/CalendarStatusAnnouncer";
+import { TaskDetailPanel } from "../components/TaskDetailPanel";
+import { api } from "../api";
+import { buildCalendarRangeUrl, loadCalendarPreferences, saveCalendarPreferences } from "../calendar/preferences";
+import type { CalendarViewName } from "../calendar/calendarConfig";
+import type { Project, Tag, Task } from "../types";
+
+const today = () => {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+
+function visibleProjects(projects: Project[], ids: Array<number | "inbox"> | null): Project[] {
+  return ids == null ? projects : projects.filter((project) => ids.includes(project.id));
+}
+
+export function GlobalCalendarView({
+  projects, tags, onTagsChanged, onChanged,
+}: {
+  projects: Project[];
+  tags: Tag[];
+  onTagsChanged: () => void | Promise<void>;
+  onChanged: () => void;
+}) {
+  const [preferences, setPreferences] = useState(() => loadCalendarPreferences(localStorage));
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [range, setRange] = useState<{ start: string; end: string } | null>(null);
+  const requestId = useRef(0);
+  const { sidebarCollapsed, toggleSidebar } = useLayout();
+
+  const load = useCallback(async () => {
+    if (!range) return;
+    const id = ++requestId.current;
+    setLoading(true);
+    setError("");
+    try {
+      const list = await api.get<Task[]>(buildCalendarRangeUrl(range.start, range.end, preferences.projectIds, preferences.hideCompleted));
+      if (id === requestId.current) setTasks(list);
+    } catch {
+      if (id === requestId.current) setError("日历加载失败，请重试");
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  }, [range, preferences.projectIds, preferences.hideCompleted]);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { saveCalendarPreferences(localStorage, preferences); }, [preferences]);
+
+  const updatePreferences = (next: typeof preferences) => setPreferences(next);
+  const selectedTask = tasks.find((task) => task.id === selectedTaskId) ?? null;
+  const visible = tasks.filter((task) => task.project_id == null
+    ? preferences.projectIds == null || preferences.projectIds.includes("inbox")
+    : visibleProjects(projects, preferences.projectIds).some((project) => project.id === task.project_id));
+
+  return (
+    <div className="global-calendar-page">
+      <div className="topbar">
+        <button className="collapse-btn" title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} onClick={toggleSidebar}>☰</button>
+        <div className="page-title">日历</div>
+        <div className="topbar-actions"><CalendarFilters
+          projects={projects} projectIds={preferences.projectIds} hideCompleted={preferences.hideCompleted}
+          onProjectIdsChange={(projectIds) => updatePreferences({ ...preferences, projectIds })}
+          onHideCompletedChange={(hideCompleted) => updatePreferences({ ...preferences, hideCompleted })}
+        /></div>
+      </div>
+      <div className="calendar-detail-workspace">
+        <div className="calendar-main">
+          {loading && <div className="calendar-loading">加载中…</div>}
+          {error ? (
+            <div className="calendar-error" role="alert"><span>{error}</span><button className="btn" onClick={() => void load()}>重试</button></div>
+          ) : (
+            <CalendarShell
+              tasks={visible} projects={visibleProjects(projects, preferences.projectIds)}
+              view={preferences.view} expandedTimeRange={preferences.expandedTimeRange}
+              onViewChange={(view: CalendarViewName) => updatePreferences({ ...preferences, view })}
+              onToggleTimeRange={() => updatePreferences({ ...preferences, expandedTimeRange: !preferences.expandedTimeRange })}
+              onOpen={setSelectedTaskId}
+              onRangeChange={(start, end) => setRange((current) => current?.start === start && current?.end === end ? current : { start, end })}
+            />
+          )}
+          <CalendarStatusAnnouncer message={message} />
+        </div>
+        {selectedTask && (
+          <TaskDetailPanel
+            key={selectedTask.id} task={selectedTask} projects={projects} tags={tags}
+            onTagsChanged={onTagsChanged} onChanged={() => { void load(); onChanged(); }}
+            onClose={() => setSelectedTaskId(null)} docked
+          />
+        )}
+      </div>
+    </div>
+  );
+}
