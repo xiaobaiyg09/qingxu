@@ -2136,6 +2136,25 @@ a {
 .calendar-event-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .calendar-event-project { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.78; }
 
+.global-calendar-page { display: flex; flex: 1; min-width: 0; flex-direction: column; overflow: hidden; }
+.calendar-detail-workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+.calendar-main { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; position: relative; }
+.calendar-main > .calendar-shell { flex: 1; min-height: 0; }
+.calendar-loading { position: absolute; right: 20px; top: 8px; z-index: 5; padding: 4px 8px; color: var(--dida-grey-40); font-size: 12px; pointer-events: none; }
+.calendar-error { display: flex; align-items: center; justify-content: center; gap: 10px; flex: 1; flex-direction: column; color: var(--dida-grey-40); }
+.calendar-filters { position: relative; color: var(--dida-grey-40); font-size: 13px; }
+.calendar-filters summary { padding: 5px 8px; border-radius: 6px; cursor: pointer; list-style: none; }
+.calendar-filters summary::-webkit-details-marker { display: none; }
+.calendar-filters summary:hover, .calendar-filters[open] summary { background: var(--dida-grey-8); color: var(--dida-grey); }
+.calendar-filter-menu { position: absolute; top: 34px; right: 0; z-index: 20; display: grid; min-width: 220px; gap: 8px; padding: 10px; border: 1px solid var(--dida-grey-10); border-radius: 8px; background: var(--dida-bg); box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
+.calendar-filter-menu label, .calendar-hide-completed { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.calendar-filter-actions { display: flex; gap: 6px; border-bottom: 1px solid var(--dida-grey-8); padding-bottom: 8px; }
+.calendar-filter-actions button { padding: 4px 6px; border-radius: 5px; color: var(--dida-grey-40); }
+.calendar-filter-actions button:hover { background: var(--dida-grey-8); color: var(--dida-grey); }
+.calendar-project-swatch { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.calendar-hide-completed { margin-left: 8px; padding: 5px 8px; }
+.calendar-status-announcer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 /* 标题区 */
 .td-caption {
   padding: 16px 20px 4px;

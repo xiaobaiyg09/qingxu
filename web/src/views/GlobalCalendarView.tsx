@@ -14,6 +14,13 @@ const today = () => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
 
+const getStorage = (): Storage => {
+  if (typeof localStorage !== "undefined") return localStorage;
+  return {
+    getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {}, key: () => null, length: 0,
+  };
+};
+
 function visibleProjects(projects: Project[], ids: Array<number | "inbox"> | null): Project[] {
   return ids == null ? projects : projects.filter((project) => ids.includes(project.id));
 }
@@ -26,7 +33,7 @@ export function GlobalCalendarView({
   onTagsChanged: () => void | Promise<void>;
   onChanged: () => void;
 }) {
-  const [preferences, setPreferences] = useState(() => loadCalendarPreferences(localStorage));
+  const [preferences, setPreferences] = useState(() => loadCalendarPreferences(getStorage()));
   const [tasks, setTasks] = useState<Task[]>([]);
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -52,7 +59,7 @@ export function GlobalCalendarView({
   }, [range, preferences.projectIds, preferences.hideCompleted]);
 
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { saveCalendarPreferences(localStorage, preferences); }, [preferences]);
+  useEffect(() => { saveCalendarPreferences(getStorage(), preferences); }, [preferences]);
 
   const updatePreferences = (next: typeof preferences) => setPreferences(next);
   const selectedTask = tasks.find((task) => task.id === selectedTaskId) ?? null;

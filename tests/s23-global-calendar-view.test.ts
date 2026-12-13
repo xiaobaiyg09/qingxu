@@ -14,4 +14,5 @@ it("S-09：全局日历保留侧栏容器并提供视图和筛选区域", () => 
   expect(html).toContain("日历");
   expect(html).toContain("calendar-filters");
   expect(html).toContain("calendar-shell");
+  expect(html).toContain("日历");
 });
