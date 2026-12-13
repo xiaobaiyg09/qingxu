@@ -19,12 +19,15 @@ function parseDate(value: string): [number, number, number] {
 
 function dateDayNumber(value: string): number {
   const [year, month, day] = parseDate(value);
-  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+  return Math.floor(date.getTime() / 86_400_000);
 }
 
 function formatDateFromDayNumber(dayNumber: number): string {
   const value = new Date(dayNumber * 86_400_000);
-  return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, "0")}-${String(value.getUTCDate()).padStart(2, "0")}`;
+  return `${String(value.getUTCFullYear()).padStart(4, "0")}-${String(value.getUTCMonth() + 1).padStart(2, "0")}-${String(value.getUTCDate()).padStart(2, "0")}`;
 }
 
 export function addDays(value: string, days: number): string {
@@ -68,12 +71,16 @@ export function setEndClock(
   endTime: string
 ): Pick<ScheduleDraft, "end_date" | "end_time"> {
   let endDate = range.end_date;
+  if (endDate === range.start_date && endTime === range.start_time) {
+    throw new Error("结束时间必须晚于开始时间");
+  }
   if (endDate === range.start_date && endTime < range.start_time) endDate = addDays(endDate, 1);
   return { end_date: endDate, end_time: endTime };
 }
 
 export function changeStartKeepingDuration(range: TimeRange, startDate: string, startTime: string): ScheduleDraft {
   const duration = dateTimeMinutes(range.end_date, range.end_time) - dateTimeMinutes(range.start_date, range.start_time);
+  if (duration <= 0) throw new Error("原排期时长必须大于零");
   const newEnd = fromDateTimeMinutes(dateTimeMinutes(startDate, startTime) + duration);
   return {
     schedule_type: "timed", start_date: startDate, start_time: startTime,
