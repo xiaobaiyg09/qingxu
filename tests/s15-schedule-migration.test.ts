@@ -122,4 +122,32 @@ describe("feat-002 S-02 排期字段迁移与版本化启动", () => {
     expect(scheduleColumns(db)).toContain("schedule_type");
     db.close();
   });
+
+  it("AC-4：同步 initDb 重复调用不会覆盖版本1的时间段", () => {
+    const db = new Database(":memory:");
+    initDb(db);
+    const now = "2026-12-13T08:00:00.000Z";
+    db.prepare(`
+      INSERT INTO tasks(
+        title, status, priority, due_date, schedule_type, start_date, end_date,
+        start_time, end_time, created_at, updated_at
+      ) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+    `).run(
+      "保留时间段", "todo", "none", "2026-12-17", "timed",
+      "2026-12-17", "2026-12-17", "09:00", "10:00", now, now
+    );
+
+    initDb(db);
+
+    expect(db.prepare(
+      "SELECT schedule_type,start_date,end_date,start_time,end_time FROM tasks WHERE title=?"
+    ).get("保留时间段")).toEqual({
+      schedule_type: "timed",
+      start_date: "2026-12-17",
+      end_date: "2026-12-17",
+      start_time: "09:00",
+      end_time: "10:00",
+    });
+    db.close();
+  });
 });
