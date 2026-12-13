@@ -1976,6 +1976,13 @@ a {
 .date-picker-actions button.primary { margin-left: auto; background: var(--dida-primary); color: #fff; }
 .date-picker-actions button:disabled { opacity: 0.5; cursor: default; }
 
+.td-date-picker-popover {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  z-index: 20;
+}
+
 /* 标题区 */
 .td-caption {
   padding: 16px 20px 4px;

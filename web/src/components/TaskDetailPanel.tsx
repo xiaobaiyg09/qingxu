@@ -1,7 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { Task, Project, Tag } from "../types";
 import { Icon } from "../icons/Icon";
+import { TaskDatePicker } from "./calendar/TaskDatePicker";
+import { formatScheduleSummary } from "../calendar/formatSchedule";
+import type { ScheduleDraft } from "../calendar/scheduleRules";
+import { toLocalDateString } from "../localDate";
 
 const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
@@ -20,20 +24,6 @@ const PRIORITY_LABEL: Record<string, string> = {
   high: "高",
 };
 
-function formatDate(dueDate: string): string {
-  const today = new Date();
-  const [y, m, d] = dueDate.split("-").map(Number);
-  const due = new Date(y, m - 1, d);
-  const same = (a: Date, b: Date) =>
-    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  if (same(due, today)) return "今天";
-  if (same(due, tomorrow)) return "明天";
-  if (y === today.getFullYear()) return `${m}月${d}日`;
-  return `${y}年${m}月${d}日`;
-}
-
 // 任务详情面板（滴答结构：header 工具栏 → 标题 → 正文 → 清单/标签 → 子任务）
 export function TaskDetailPanel({
   task,
@@ -51,19 +41,22 @@ export function TaskDetailPanel({
   const [title, setTitle] = useState(task.title);
   const [projectId, setProjectId] = useState(task.project_id);
   const [priority, setPriority] = useState(task.priority);
-  const [dueDate, setDueDate] = useState(task.due_date ?? "");
+  const [savedSchedule, setSavedSchedule] = useState(task);
   const [notes, setNotes] = useState(task.notes ?? "");
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
   const [newTag, setNewTag] = useState("");
   const [subtasks, setSubtasks] = useState<Task[]>([]);
   const [newSubtask, setNewSubtask] = useState("");
-  const [showDateInput, setShowDateInput] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const dateButtonRef = useRef<HTMLButtonElement>(null);
 
   const done = task.status === "done";
   const overdue = !!task.overdue && !done;
 
   useEffect(() => {
+    setSavedSchedule(task);
+    setShowDatePicker(false);
     api.get<Tag[]>("/api/tags").then(setAllTags).catch(() => {});
     api.get<Tag[]>(`/api/tasks/${task.id}/tags`).then((t) => setSelectedTags(t.map((x) => x.id))).catch(() => {});
     api.get<Task[]>(`/api/tasks?parent_id=${task.id}`).then(setSubtasks).catch(() => {});
@@ -71,6 +64,12 @@ export function TaskDetailPanel({
 
   const saveField = async (payload: Record<string, unknown>) => {
     await api.patch(`/api/tasks/${task.id}`, payload);
+    onChanged();
+  };
+
+  const saveSchedule = async (schedule: ScheduleDraft) => {
+    const updated = await api.patch<Task>(`/api/tasks/${task.id}`, schedule);
+    setSavedSchedule(updated);
     onChanged();
   };
 
@@ -142,22 +141,22 @@ export function TaskDetailPanel({
         </button>
 
         <div className="td-bar-btn td-date">
-          <button className="td-date-trigger" onClick={() => setShowDateInput((v) => !v)}>
+          <button ref={dateButtonRef} className="td-date-trigger" aria-label="编辑任务日期和时间" onClick={() => setShowDatePicker((v) => !v)}>
             <Icon name="date-unselected" className={overdue ? "overdue" : ""} />
             <span className={overdue ? "overdue" : ""}>
-              {dueDate ? formatDate(dueDate) : "设置日期"}
+              {formatScheduleSummary(savedSchedule, toLocalDateString(new Date()))}
             </span>
           </button>
-          {showDateInput && (
-            <span className="td-date-input">
-              <input
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                onBlur={() => { saveField({ due_date: dueDate || null }); setShowDateInput(false); }}
-                autoFocus
+          {showDatePicker && (
+            <div className="td-date-picker-popover">
+              <TaskDatePicker
+                task={savedSchedule}
+                today={toLocalDateString(new Date())}
+                anchorRef={dateButtonRef}
+                onSave={saveSchedule}
+                onClose={() => setShowDatePicker(false)}
               />
-            </span>
+            </div>
           )}
         </div>
 
