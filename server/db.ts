@@ -79,6 +79,8 @@ CREATE TABLE IF NOT EXISTS progress_logs (
 `;
 
 export function initDb(db: Database.Database): void {
+  const version = db.pragma("user_version", { simple: true }) as number;
+  if (version >= 1) return;
   migrateToScheduleV1(db);
 }
 
