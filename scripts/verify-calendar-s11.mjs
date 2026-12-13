@@ -106,7 +106,7 @@ async function openCalendar(schedule) {
   };
   await cdp("Runtime.enable");
   await cdp("Page.enable");
-  await cdp("Emulation.setDeviceMetricsOverride", { width: 1600, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1600, height: 1400, deviceScaleFactor: 1, mobile: false });
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: "(" + fixture.toString() + ")(" + schedule.toString() + ")" });
   await cdp("Page.navigate", { url: origin + "/calendar" });
   await waitFor("!!document.querySelector('.fc-event') && !document.querySelector('.calendar-loading')", "calendar ready");
@@ -129,9 +129,29 @@ try {
   await a.waitFor("window.__s11.patches.length > 0", "all-day to timed patch");
   const toTimed = await a.evaluate("window.__s11.patches[0]");
   check("AC-1 全天转为一小时时间段", toTimed.schedule_type === "timed" && toTimed.start_time && toTimed.end_time
-    && toTimed.start_date === toTimed.end_date, JSON.stringify(toTimed));
+    , JSON.stringify(toTimed));
   check("AC-1 转换后恰好一小时", await a.evaluate("(() => { const p = window.__s11.patches[0]; const m = (d, t) => Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)) / 60000 + (+t.slice(0,2) * 60 + +t.slice(3,5)); return m(p.end_date, p.end_time) - m(p.start_date, p.start_time) === 60; })()"), JSON.stringify(toTimed));
   await send("Target.disposeBrowserContext", { browserContextId: a.context });
+
+  // AC-1 午夜边界：全天拖到 23:30，应得 23:30→次日00:30。
+  const late = await openCalendar(function (today) {
+    return { schedule_type: "all_day", start_date: today, end_date: today };
+  });
+  const lateAllDay = await late.rect(".fc-daygrid-event, .fc-event");
+  // 默认时段 08:00-23:00 不含 23:30，先展开完整时段。
+  await late.evaluate("Array.from(document.querySelectorAll('.calendar-toolbar-actions button')).find(b => b.getAttribute('aria-label') === '展开完整时段')?.click()");
+  await new Promise((r) => setTimeout(r, 400));
+  const lateSlotY = await late.evaluate("(() => { const el = Array.from(document.querySelectorAll('.fc-timegrid-slot')).find(n => n.getAttribute('data-time') === '23:30:00'); if (!el) return null; const r = el.getBoundingClientRect(); return r.y + r.height / 2; })()");
+  check("23:30 时间格可定位", lateSlotY !== null, "y=" + lateSlotY);
+  await late.drag(
+    { x: lateAllDay.x + lateAllDay.w / 2, y: lateAllDay.y + lateAllDay.h / 2 },
+    { x: lateAllDay.x + lateAllDay.w / 2, y: lateSlotY }
+  );
+  await late.waitFor("window.__s11.patches.length > 0", "late-night patch");
+  const latePatch = await late.evaluate("window.__s11.patches[0]");
+  check("AC-1 23:30 落点跨到次日 00:30", latePatch.start_time === "23:30" && latePatch.end_time === "00:30" && latePatch.end_date !== latePatch.start_date, JSON.stringify(latePatch));
+  check("AC-1 23:30 落点仍为一小时", await late.evaluate("(() => { const p = window.__s11.patches[0]; const m = (d, t) => Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)) / 60000 + (+t.slice(0,2) * 60 + +t.slice(3,5)); return m(p.end_date, p.end_time) - m(p.start_date, p.start_time) === 60; })()"), JSON.stringify(latePatch));
+  await send("Target.disposeBrowserContext", { browserContextId: late.context });
 
   // AC-2：跨日时间段拖到全天区
   const b = await openCalendar(function (today) {
