@@ -31,4 +31,5 @@ it("S-06：日期选择器提供完整可访问结构", () => {
   expect(html).toContain('>清除<');
   expect(html).toContain('>确定<');
   expect(html).toContain('role="alert"');
+  expect(html).toContain('class="task-date-picker"');
 });

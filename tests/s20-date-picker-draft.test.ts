@@ -60,4 +60,21 @@ describe("feat-002 S-06 日期选择器草稿状态", () => {
       mode: "date", schedule_type: "none", start_date: null, end_date: null, start_time: null, end_time: null, due_date: null, dirty: true,
     });
   });
+
+  it("AC-2：清除后切时间段从当前日期重新初始化", () => {
+    expect(setDraftMode(clearDraft(), "range", "2026-12-13")).toMatchObject({
+      mode: "range", schedule_type: "timed", start_date: "2026-12-13", start_time: "09:00",
+      end_date: "2026-12-13", end_time: "10:00", dirty: true,
+    });
+  });
+
+  it("AC-2：修改时间段开始日期也保持原时长", () => {
+    const draft = createDatePickerDraft(task({
+      schedule_type: "timed", due_date: "2026-12-17", start_date: "2026-12-17", start_time: "09:00",
+      end_date: "2026-12-17", end_time: "10:30",
+    }), "2026-12-13");
+    expect(changeDraftStart(draft, "2026-12-20", "09:00")).toMatchObject({
+      start_date: "2026-12-20", start_time: "09:00", end_date: "2026-12-20", end_time: "10:30",
+    });
+  });
 });

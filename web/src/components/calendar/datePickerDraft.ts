@@ -18,10 +18,13 @@ export function createDatePickerDraft(task: Task, today: string): DatePickerDraf
   };
 }
 
-export function setDraftMode(draft: DatePickerDraft, mode: DatePickerMode): DatePickerDraft {
+export function setDraftMode(draft: DatePickerDraft, mode: DatePickerMode, today?: string): DatePickerDraft {
+  const startDate = draft.start_date ?? today;
+  const endDate = draft.end_date ?? today;
+  if (!startDate || !endDate) throw new Error("请选择日期");
   const schedule = mode === "range"
-    ? allDayToTimed({ start_date: draft.start_date!, end_date: draft.end_date! })
-    : timedToAllDay({ start_date: draft.start_date!, end_date: draft.end_date! });
+    ? allDayToTimed({ start_date: startDate, end_date: endDate })
+    : timedToAllDay({ start_date: startDate, end_date: endDate });
   return { ...schedule, mode, dirty: true };
 }
 
@@ -56,4 +59,16 @@ export function clearDraft(): DatePickerDraft {
     mode: "date", schedule_type: "none", start_date: null, end_date: null,
     start_time: null, end_time: null, due_date: null, dirty: true,
   };
+}
+
+export function validateDraft(draft: DatePickerDraft): void {
+  if (draft.schedule_type === "none") return;
+  if (!draft.start_date || !draft.end_date) throw new Error("请选择开始和结束日期");
+  if (draft.end_date < draft.start_date) throw new Error("结束日期不能早于开始日期");
+  if (draft.schedule_type === "timed") {
+    if (!draft.start_time || !draft.end_time) throw new Error("请选择开始和结束时间");
+    if (`${draft.end_date}T${draft.end_time}` <= `${draft.start_date}T${draft.start_time}`) {
+      throw new Error("结束时间必须晚于开始时间");
+    }
+  }
 }
