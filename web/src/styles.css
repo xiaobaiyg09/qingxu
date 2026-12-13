@@ -1983,6 +1983,26 @@ a {
   z-index: 20;
 }
 
+/* FullCalendar 只读画布（feat-002） */
+.calendar-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--dida-grey); }
+.calendar-toolbar { display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-bottom: 1px solid var(--dida-grey-5); gap: 12px; }
+.calendar-toolbar strong { font-size: 16px; font-weight: 600; }
+.calendar-toolbar-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.calendar-toolbar-actions button { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 6px; color: var(--dida-grey-40); }
+.calendar-toolbar-actions button:hover, .calendar-toolbar-actions button[aria-pressed="true"] { background: var(--dida-grey-8); color: var(--dida-grey); }
+.calendar-canvas { flex: 1; min-height: 0; padding: 0 12px 12px; }
+.calendar-canvas .fc { height: 100%; --fc-border-color: var(--dida-grey-8); --fc-page-bg-color: var(--dida-bg); --fc-neutral-bg-color: var(--dida-grey-3); --fc-today-bg-color: rgba(71, 114, 250, 0.08); --fc-now-indicator-color: var(--dida-dark-red); }
+.calendar-canvas .fc-theme-standard td, .calendar-canvas .fc-theme-standard th { border-color: var(--dida-grey-8); }
+.calendar-canvas .fc-col-header-cell-cushion, .calendar-canvas .fc-timegrid-axis-cushion, .calendar-canvas .fc-timegrid-slot-label-cushion, .calendar-canvas .fc-daygrid-day-number { color: var(--dida-grey-40); text-decoration: none; }
+.calendar-canvas .fc-event { border-radius: 4px; cursor: pointer; overflow: hidden; }
+.calendar-canvas .fc-event:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.calendar-event-content { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 1px 3px; font-size: 12px; }
+.calendar-event-content.done { opacity: 0.55; }
+.calendar-event-content.done .calendar-event-title { text-decoration: line-through; }
+.calendar-event-time { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.calendar-event-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.calendar-event-project { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.78; }
+
 /* 标题区 */
 .td-caption {
   padding: 16px 20px 4px;

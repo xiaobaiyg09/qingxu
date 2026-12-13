@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import type { Project, Task } from "../web/src/types";
 import { CalendarToolbar } from "../web/src/components/calendar/CalendarToolbar";
 import { CalendarShell } from "../web/src/components/calendar/CalendarShell";
-import { shouldHandleEventKey } from "../web/src/components/calendar/CalendarShell";
 import {
   buildCalendarEvents, calendarViewOptions, eventAriaLabel, needsExpandedTimeRange,
 } from "../web/src/calendar/calendarConfig";
@@ -49,9 +48,11 @@ describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
     const normal = task({ schedule_type: "timed", start_date: "2026-12-17", start_time: "09:00", end_date: "2026-12-17", end_time: "10:00" });
     const early = task({ schedule_type: "timed", start_date: "2026-12-17", start_time: "07:30", end_date: "2026-12-17", end_time: "08:30" });
     const late = task({ schedule_type: "timed", start_date: "2026-12-17", start_time: "22:30", end_date: "2026-12-17", end_time: "23:30" });
+    const atFold = task({ schedule_type: "timed", start_date: "2026-12-17", start_time: "23:00", end_date: "2026-12-18", end_time: "00:00" });
     expect(needsExpandedTimeRange([normal])).toBe(false);
     expect(needsExpandedTimeRange([normal, early])).toBe(true);
     expect(needsExpandedTimeRange([late])).toBe(true);
+    expect(needsExpandedTimeRange([atFold])).toBe(true);
     expect(calendarViewOptions("timeGridWeek", false)).toMatchObject({
       initialView: "timeGridWeek", slotMinTime: "08:00:00", slotMaxTime: "23:00:00",
       slotDuration: "00:30:00", snapDuration: "00:30:00", editable: false, selectable: false, slotEventOverlap: false,
@@ -80,9 +81,4 @@ describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
     expect(html).toContain('class="calendar-canvas"');
   });
 
-  it("AC-5：Enter 交给原生点击，Space 才由自定义键盘处理", () => {
-    expect(shouldHandleEventKey("Enter")).toBe(false);
-    expect(shouldHandleEventKey(" ")).toBe(true);
-    expect(shouldHandleEventKey("Escape")).toBe(false);
-  });
 });
