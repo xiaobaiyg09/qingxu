@@ -13,6 +13,15 @@ const STATUS_LABEL: Record<string, string> = {
   active: "活跃", paused: "暂停", someday: "Someday", completed: "已完成", archived: "归档",
 };
 
+// 项目信息区的三个标签：干系人 / 进展记录 / 备注
+type InfoTab = "stakeholders" | "progress" | "notes";
+
+const INFO_TABS: { key: InfoTab; label: string; icon: string }[] = [
+  { key: "stakeholders", label: "干系人", icon: "people-body" },
+  { key: "progress", label: "进展记录", icon: "timeline" },
+  { key: "notes", label: "备注", icon: "item-note" },
+];
+
 export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
   const { id } = useParams();
   const [project, setProject] = useState<Project | null>(null);
@@ -27,6 +36,12 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
   const [editingNextAction, setEditingNextAction] = useState(false);
   const [nextActionText, setNextActionText] = useState("");
   const [showStatusMenu, setShowStatusMenu] = useState(false);
+  // 项目信息区：标签页 + 折叠
+  const [infoTab, setInfoTab] = useState<InfoTab>("stakeholders");
+  const [infoCollapsed, setInfoCollapsed] = useState(false);
+  // 项目管理数据提到父级，便于在标签上显示计数
+  const [stakeholders, setStakeholders] = useState<Stakeholder[]>([]);
+  const [progressLogs, setProgressLogs] = useState<ProgressLog[]>([]);
   const { sidebarCollapsed, toggleSidebar } = useLayout();
 
   const load = () => {
@@ -39,6 +54,8 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
     api.get<{ percent: number }>(`/api/projects/${id}/progress`).then((r) => setProgress(r.percent)).catch(() => {});
     api.get<{ stuck: boolean }>(`/api/projects/${id}/stuck`).then((r) => setStuck(r.stuck)).catch(() => {});
     api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
+    api.get<Stakeholder[]>(`/api/projects/${id}/stakeholders`).then(setStakeholders).catch(() => {});
+    api.get<ProgressLog[]>(`/api/projects/${id}/progress-logs`).then(setProgressLogs).catch(() => {});
   };
 
   const loadSubtaskProgress = (taskId: number) => {
@@ -132,7 +149,11 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
         <button className="project-status" onClick={() => setShowStatusMenu(!showStatusMenu)}>
           {STATUS_LABEL[project.status]} <span className="meta-arrow">▾</span>
         </button>
-        {stuck && <span className="stuck-badge">⚠ 卡住</span>}
+        {stuck && (
+          <span className="stuck-badge">
+            <Icon name="warning" /> 卡住
+          </span>
+        )}
         <span className="meta-text">进度 {progress}%</span>
         {!editingNextAction && (
           <span className="meta-text">
@@ -171,6 +192,65 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
           </div>
         </div>
       )}
+
+      {/* 项目信息区：干系人 / 进展记录 / 备注 —— 标签页切换，一次只展开一个 */}
+      <div className={`project-info${infoCollapsed ? " collapsed" : ""}`}>
+        <div className="project-info-head">
+          <div className="project-info-tabs" role="tablist">
+            {INFO_TABS.map((t) => {
+              const count =
+                t.key === "stakeholders" ? stakeholders.length
+                : t.key === "progress" ? progressLogs.length
+                : project.notes ? 1 : 0;
+              return (
+                <button
+                  key={t.key}
+                  role="tab"
+                  aria-selected={infoTab === t.key}
+                  className={`info-tab${infoTab === t.key && !infoCollapsed ? " active" : ""}`}
+                  onClick={() => {
+                    if (infoTab === t.key) setInfoCollapsed((v) => !v);
+                    else { setInfoTab(t.key); setInfoCollapsed(false); }
+                  }}
+                >
+                  <Icon name={t.icon} />
+                  <span>{t.label}</span>
+                  {count > 0 && <span className="info-tab-count">{count}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            className="info-collapse-btn"
+            title={infoCollapsed ? "展开项目信息" : "收起项目信息"}
+            onClick={() => setInfoCollapsed((v) => !v)}
+          >
+            <Icon name="thin-triangle-down" />
+          </button>
+        </div>
+
+        {!infoCollapsed && (
+          <div className="project-info-body">
+            {infoTab === "stakeholders" && (
+              <StakeholderPanel
+                projectId={Number(id)}
+                stakeholders={stakeholders}
+                onChanged={() => { load(); notify(); }}
+              />
+            )}
+            {infoTab === "progress" && (
+              <ProgressPanel
+                projectId={Number(id)}
+                logs={progressLogs}
+                onChanged={() => { load(); notify(); }}
+              />
+            )}
+            {infoTab === "notes" && (
+              <NotesPanel project={project} onSaved={() => { load(); notify(); }} />
+            )}
+          </div>
+        )}
+      </div>
 
       {/* 视图切换 */}
       <div className="view-tabs">
@@ -220,27 +300,20 @@ export function ProjectDetailView({ onChanged }: { onChanged?: () => void }) {
         )}
         {view === "kanban" && <div className="task-scroll"><KanbanBoard tasks={tasks} onMove={(taskId, status) => api.patch(`/api/tasks/${taskId}`, { status }).then(() => { load(); notify(); })} /></div>}
         {view === "calendar" && <CalendarView tasks={tasks} />}
-
-        {view !== "calendar" && (
-          <ProjectPanels projectId={Number(id)} project={project} onProjectChange={() => { load(); notify(); }} />
-        )}
       </div>
     </>
   );
 }
 
-function ProjectPanels({ projectId, project, onProjectChange }: { projectId: number; project: Project; onProjectChange: () => void }) {
-  return (
-    <div className="project-panels">
-      <StakeholderPanel projectId={projectId} />
-      <ProgressPanel projectId={projectId} />
-      <NotesPanel project={project} onSaved={onProjectChange} />
-    </div>
-  );
-}
-
-function StakeholderPanel({ projectId }: { projectId: number }) {
-  const [stakeholders, setStakeholders] = useState<Stakeholder[]>([]);
+function StakeholderPanel({
+  projectId,
+  stakeholders,
+  onChanged,
+}: {
+  projectId: number;
+  stakeholders: Stakeholder[];
+  onChanged: () => void;
+}) {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [logs, setLogs] = useState<Record<number, CommunicationLog[]>>({});
   const [showAdd, setShowAdd] = useState(false);
@@ -249,11 +322,6 @@ function StakeholderPanel({ projectId }: { projectId: number }) {
   const [influence, setInfluence] = useState("medium");
   const [expectation, setExpectation] = useState("");
   const [logContent, setLogContent] = useState("");
-
-  const load = () => {
-    api.get<Stakeholder[]>(`/api/projects/${projectId}/stakeholders`).then(setStakeholders).catch(() => {});
-  };
-  useEffect(() => { load(); }, [projectId]);
 
   const loadLogs = (sid: number) => {
     api.get<CommunicationLog[]>(`/api/stakeholders/${sid}/communications`).then((r) =>
@@ -272,7 +340,7 @@ function StakeholderPanel({ projectId }: { projectId: number }) {
     });
     setName(""); setRole(""); setInfluence("medium"); setExpectation("");
     setShowAdd(false);
-    load();
+    onChanged();
   };
 
   const addLog = async (sid: number) => {
@@ -284,18 +352,22 @@ function StakeholderPanel({ projectId }: { projectId: number }) {
 
   const removeStakeholder = async (sid: number) => {
     await api.delete(`/api/stakeholders/${sid}`);
-    load();
+    onChanged();
   };
 
   return (
-    <section className="panel">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-        <h3>干系人</h3>
-        <button className="btn" onClick={() => setShowAdd(!showAdd)}>＋ 新增</button>
+    <div className="info-panel">
+      <div className="info-panel-head">
+        <span className="info-panel-hint">
+          {stakeholders.length} 位干系人
+        </span>
+        <button className="btn btn-sm" onClick={() => setShowAdd(!showAdd)}>
+          <Icon name="add" /> 新增
+        </button>
       </div>
 
       {showAdd && (
-        <div style={{ background: "var(--dida-grey-8)", borderRadius: 8, padding: 12, marginBottom: 12 }}>
+        <div className="info-form">
           <div className="detail-label">姓名</div>
           <input className="detail-input" value={name} onChange={(e) => setName(e.target.value)} />
           <div className="detail-label" style={{ marginTop: 8 }}>角色/关系</div>
@@ -320,47 +392,49 @@ function StakeholderPanel({ projectId }: { projectId: number }) {
       ) : (
         stakeholders.map((s) => (
           <div key={s.id} className="timeline-item">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div className="timeline-item-head">
               <div>
                 <strong>{s.name}</strong>
-                {s.role && <span style={{ fontSize: 12, color: "var(--dida-grey-40)" }}> · {s.role}</span>}
+                {s.role && <span className="meta-sub"> · {s.role}</span>}
                 {s.influence !== "medium" && (
-                  <span style={{ fontSize: 12, color: s.influence === "high" ? "var(--dida-priority-high)" : "var(--dida-grey-40)", marginLeft: 8 }}>
+                  <span className={`influence-tag ${s.influence}`}>
                     影响力{s.influence === "high" ? "高" : "低"}
                   </span>
                 )}
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn" style={{ padding: "2px 8px", fontSize: 12 }}
+              <div className="timeline-item-actions">
+                <button
+                  className="btn btn-sm"
                   onClick={() => {
                     if (expanded === s.id) setExpanded(null);
                     else { setExpanded(s.id); loadLogs(s.id); }
-                  }}>
+                  }}
+                >
                   {expanded === s.id ? "收起" : "沟通记录"}
                 </button>
-                <button className="btn" style={{ padding: "2px 8px", fontSize: 12, color: "var(--dida-dark-red)" }} onClick={() => removeStakeholder(s.id)}>删除</button>
+                <button className="btn btn-sm danger" onClick={() => removeStakeholder(s.id)}>删除</button>
               </div>
             </div>
-            {s.expectation && <p style={{ fontSize: 13, marginTop: 4 }}>{s.expectation}</p>}
+            {s.expectation && <p className="meta-sub block">{s.expectation}</p>}
 
             {expanded === s.id && (
-              <div style={{ marginTop: 8 }}>
+              <div className="comm-log">
                 {(logs[s.id] ?? []).length === 0 && (
                   <p className="muted">暂无沟通记录</p>
                 )}
                 {(logs[s.id] ?? []).map((l) => (
-                  <div key={l.id} style={{ fontSize: 13, padding: "4px 0", borderTop: "1px solid var(--dida-grey-10)" }}>
-                    <span style={{ color: "var(--dida-grey-40)" }}>{l.date} </span>
+                  <div key={l.id} className="comm-log-item">
+                    <span className="meta-sub">{l.date} </span>
                     {l.content}
                   </div>
                 ))}
-                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                <div className="comm-log-add">
                   <input
                     className="detail-input"
-                    style={{ flex: 1 }}
                     placeholder="记录一次沟通…"
                     value={logContent}
                     onChange={(e) => setLogContent(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") addLog(s.id); }}
                   />
                   <button className="btn btn-primary" onClick={() => addLog(s.id)}>记录</button>
                 </div>
@@ -369,37 +443,40 @@ function StakeholderPanel({ projectId }: { projectId: number }) {
           </div>
         ))
       )}
-    </section>
+    </div>
   );
 }
 
-function ProgressPanel({ projectId }: { projectId: number }) {
-  const [logs, setLogs] = useState<ProgressLog[]>([]);
+function ProgressPanel({
+  projectId,
+  logs,
+  onChanged,
+}: {
+  projectId: number;
+  logs: ProgressLog[];
+  onChanged: () => void;
+}) {
   const [content, setContent] = useState("");
-
-  const load = () => {
-    api.get<ProgressLog[]>(`/api/projects/${projectId}/progress-logs`).then(setLogs).catch(() => {});
-  };
-
-  useEffect(() => { load(); }, [projectId]);
 
   const addLog = async () => {
     if (!content.trim()) return;
     await api.post(`/api/projects/${projectId}/progress-logs`, { content: content.trim() });
     setContent("");
-    load();
+    onChanged();
   };
 
   return (
-    <section className="panel">
-      <h3>进展记录</h3>
-      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+    <div className="info-panel">
+      <div className="info-panel-head">
+        <span className="info-panel-hint">按时间倒序</span>
+      </div>
+      <div className="progress-add">
         <input
           className="detail-input"
-          style={{ flex: 1 }}
           placeholder="这个项目最近做了什么…"
           value={content}
           onChange={(e) => setContent(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") addLog(); }}
         />
         <button className="btn btn-primary" onClick={addLog}>录入</button>
       </div>
@@ -413,7 +490,7 @@ function ProgressPanel({ projectId }: { projectId: number }) {
           </div>
         ))
       )}
-    </section>
+    </div>
   );
 }
 
@@ -431,10 +508,14 @@ function NotesPanel({ project, onSaved }: { project: Project; onSaved: () => voi
   };
 
   return (
-    <section className="panel">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-        <h3>项目备注</h3>
-        {!editing && <button className="btn" style={{ padding: "2px 8px", fontSize: 12 }} onClick={() => setEditing(true)}>编辑</button>}
+    <div className="info-panel">
+      <div className="info-panel-head">
+        <span className="info-panel-hint">项目背景与目标</span>
+        {!editing && (
+          <button className="btn btn-sm" onClick={() => setEditing(true)}>
+            <Icon name="edit" /> 编辑
+          </button>
+        )}
       </div>
       {editing ? (
         <div>
@@ -451,10 +532,10 @@ function NotesPanel({ project, onSaved }: { project: Project; onSaved: () => voi
           </div>
         </div>
       ) : notes ? (
-        <p style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{notes}</p>
+        <p className="notes-body">{notes}</p>
       ) : (
         <p className="muted">暂无备注，记录项目背景与目标</p>
       )}
-    </section>
+    </div>
   );
 }

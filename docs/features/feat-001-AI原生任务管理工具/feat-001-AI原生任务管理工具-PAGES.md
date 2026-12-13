@@ -114,14 +114,14 @@ flowchart LR
 
 | 区块名称 | 用途 | 数据来源 | 组件类型 | 交互行为 |
 |---------|------|---------|---------|---------|
-| 项目头部 | 显示项目名、颜色、状态、进度、下一步行动、干系人数、进展记录数 | Project.name/color/status + 进度聚合 + next_action_text + Stakeholder 计数 + ProgressLog 计数 | 头部信息条 | 状态下拉切换；「下一步行动」点击可编辑；卡住时显示提示 |
+| 项目头部 | 显示项目名、颜色、状态、进度、下一步行动、关注星标 | Project.name/color/status + 进度聚合 + next_action_text + Project.pinned | 头部信息条 | 状态下拉切换；「下一步行动」点击可编辑；卡住时显示提示；星标切换关注 |
+| 项目信息区 | 干系人 / 进展记录 / 备注三个标签页，一次只展开一个；整体可折叠 | Stakeholder / ProgressLog / Project.notes | 标签页 + 折叠面板 | 标签页切换（带计数徽标）；点当前标签或右侧三角折叠/展开 |
 | 视图切换 Tab | 在列表/看板/日历三视图间切换 | — | Tabs | 切换视图，保持项目上下文 |
 | 列表视图 | 项目任务列表（同清单视图模板，限定该项目） | Task（project_id = 当前项目） | 列表（TaskRow） | 同清单视图 |
 | 看板视图 | 三列（待办/进行中/已完成）展示任务卡片，拖拽切换状态 | Task.status | 看板（KanbanBoard） | 拖拽卡片跨列 = 切换状态（规则 R2） |
 | 日历视图 | 月/周视图排布有日期的任务 | Task.due_date | 日历（Calendar） | 月/周切换；点击任务查看/编辑 |
-| 干系人面板 | 项目干系人列表 + 新增 + 沟通记录时间线 | Stakeholder.* + CommunicationLog.* | 列表 + 时间线 | 新增干系人弹模态框；点击干系人展开沟通记录；追加沟通记录 |
-| 进展记录面板 | 项目进展记录时间线（倒序）+ 录入框 | ProgressLog.* | 时间线 + 录入框 | 录入「做了什么」；可改日期 |
-| 项目备注 | 静态 Markdown 备注 | Project.notes | 富文本/编辑区 | 编辑保存 |
+
+> **维护变更 `20261213-003`**：项目管理维度（干系人 / 进展记录 / 备注）从任务列表下方的平铺网格上移到项目头部下方，改用标签页一次只展开一个，整体可折叠。[查看记录](changes/chg-20261213-003-项目详情页信息架构重排.md)
 
 **页面状态**：
 
@@ -145,8 +145,10 @@ flowchart LR
 | **ProjectCard** | 项目卡片（名称/颜色/进度/下一步/卡住标记/关注星标） | project: Project；progress: number；stuck: boolean | 点击跳转详情；星标切换关注；编辑在卡片内展开行内表单 |
 | **KanbanBoard** | 三列看板 + 拖拽 | tasks: Task[]；onMoveTask | 拖拽结束触发 onMoveTask(taskId, newStatus) |
 | **CalendarView** | 月/周日历，任务按日期排布 | tasks: Task[]；mode: 'month'\|'week' | 内部维护当前日期/模式；点击任务触发查看 |
-| **StakeholderPanel** | 干系人列表 + 沟通记录时间线 | stakeholders: Stakeholder[]；logs: CommunicationLog[] | 展开/收起干系人；新增/追加 |
-| **ProgressTimeline** | 进展记录时间线 + 录入框 | logs: ProgressLog[]；onAdd | 录入触发 onAdd |
+| **StakeholderPanel** | 干系人列表 + 沟通记录时间线（项目信息区「干系人」标签内容） | projectId: number；stakeholders: Stakeholder[]；onChanged | 展开/收起干系人；新增/追加；数据由父级传入 |
+| **ProgressTimeline** | 进展记录时间线 + 录入框（项目信息区「进展记录」标签内容） | projectId: number；logs: ProgressLog[]；onChanged | 录入触发 onChanged；数据由父级传入 |
+| **NotesPanel** | 项目备注编辑区（项目信息区「备注」标签内容） | project: Project；onSaved | 编辑保存 |
+| **ProjectInfoZone** | 项目信息区容器：标签页切换 + 整体折叠 | 项目数据与三个面板 | 维护当前标签与折叠态；标签带计数徽标 |
 | **PriorityBadge** | 优先级徽标（高/中/低/无） | priority: 'none'\|'low'\|'medium'\|'high' | 仅展示 |
 | **StatusBadge** | 任务/项目状态徽标 | status: string | 仅展示，映射中文 |
 | **EmptyState** | 空状态提示 + 引导 | title: string；actionLabel?: string；onAction? | 展示提示，可选按钮 |

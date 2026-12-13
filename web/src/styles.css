@@ -1242,51 +1242,246 @@ svg {
   padding-left: 3px;
 }
 
-/* ===== 项目管理面板 ===== */
-.project-panels {
-  margin-top: 24px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  padding: 0 4px;
-}
-
-.panel {
-  background: var(--dida-grey-5);
+/* ===== 项目信息区（标签页 + 可折叠）=====
+   项目管理维度（干系人 / 进展记录 / 备注）上移到项目头部下方，
+   以标签页一次只展开一个，避免三个面板同时铺开稀释重点。 */
+.project-info {
+  margin: 0 22px 12px;
+  border: 1px solid var(--dida-grey-8);
   border-radius: 10px;
-  padding: 16px;
+  background: var(--dida-grey-3);
+  flex-shrink: 0;
+  overflow: hidden;
 }
 
-.panel h3 {
-  font-size: 14px;
-  margin-bottom: 10px;
+.project-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 0 6px;
+  min-height: 38px;
+}
+
+.project-info-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.info-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--dida-grey-40);
+  transition: background 150ms, color 150ms;
+}
+
+.info-tab:hover {
+  background: var(--dida-grey-8);
+  color: var(--dida-grey-80);
+}
+
+.info-tab.active {
+  background: var(--dida-grey-10);
   color: var(--dida-grey);
 }
 
-.panel .timeline-item {
+.info-tab svg {
+  width: 15px;
+  height: 15px;
+  opacity: 0.9;
+}
+
+.info-tab-count {
+  font-size: 11px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--dida-grey-10);
+  color: var(--dida-grey-60);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info-tab.active .info-tab-count {
+  background: var(--dida-primary);
+  color: #fff;
+}
+
+.info-collapse-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dida-grey-40);
+  transition: background 150ms, color 150ms;
+}
+
+.info-collapse-btn:hover {
+  background: var(--dida-grey-8);
+  color: var(--dida-grey);
+}
+
+.info-collapse-btn svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 180ms;
+}
+
+/* 折叠时三角朝右（与任务分组标题同款变换） */
+.project-info.collapsed .info-collapse-btn svg {
+  transform: rotate(-90deg);
+}
+
+.project-info-body {
+  border-top: 1px solid var(--dida-grey-8);
+  padding: 12px 14px 14px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.project-info-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.project-info-body::-webkit-scrollbar-thumb {
+  background: var(--dida-grey-10);
+  border-radius: 3px;
+}
+
+/* 单个信息面板内容 */
+.info-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.info-panel-head h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dida-grey);
+}
+
+.info-panel-hint {
+  font-size: 12px;
+  color: var(--dida-grey-40);
+}
+
+.info-form {
+  background: var(--dida-grey-8);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.info-panel .timeline-item {
   padding: 8px 0 8px 12px;
   border-left: 2px solid var(--dida-primary);
   margin-bottom: 8px;
 }
 
-.panel .timeline-item .date {
+.info-panel .timeline-item .date {
   font-size: 12px;
   color: var(--dida-grey-40);
 }
 
-.panel .muted {
+.info-panel .muted {
   font-size: 13px;
   color: var(--dida-grey-40);
 }
 
-.panel input, .panel textarea, .panel select {
-  background: var(--dida-grey-8);
-  border: none;
-  border-radius: 8px;
-  padding: 6px 10px;
+.timeline-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.timeline-item-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.meta-sub {
+  font-size: 12px;
+  color: var(--dida-grey-40);
+}
+
+.meta-sub.block {
+  display: block;
+  margin-top: 4px;
   font-size: 13px;
-  outline: none;
-  color: var(--dida-grey);
+}
+
+.influence-tag {
+  font-size: 12px;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.influence-tag.high {
+  color: var(--dida-priority-high);
+  background: rgba(225, 62, 57, 0.12);
+}
+
+.influence-tag.low {
+  color: var(--dida-grey-40);
+  background: var(--dida-grey-8);
+}
+
+.comm-log {
+  margin-top: 8px;
+}
+
+.comm-log-item {
+  font-size: 13px;
+  padding: 4px 0;
+  border-top: 1px solid var(--dida-grey-10);
+}
+
+.comm-log-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.comm-log-add .detail-input {
+  flex: 1;
+}
+
+.progress-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.progress-add .detail-input {
+  flex: 1;
+}
+
+.notes-body {
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* 两类选择器以压过 .btn 的默认 padding（.btn 在本文件更靠后定义） */
+.btn.btn-sm.danger:hover {
+  color: var(--dida-dark-red);
 }
 
 /* ===== 空态 ===== */
@@ -1613,6 +1808,17 @@ svg {
 
 .btn-primary:hover {
   background: #3a63e0;
+}
+
+/* 小号按钮：放在 .btn 之后以覆盖其 padding */
+.btn.btn-sm {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.btn.btn-sm svg {
+  width: 13px;
+  height: 13px;
 }
 
 /* ===== 视觉修正（滴答对齐）===== */
