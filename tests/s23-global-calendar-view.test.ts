@@ -5,14 +5,13 @@ import { expect, it } from "vitest";
 import { GlobalCalendarView } from "../web/src/views/GlobalCalendarView";
 import { CalendarStatusAnnouncer } from "../web/src/components/calendar/CalendarStatusAnnouncer";
 import { CalendarShell } from "../web/src/components/calendar/CalendarShell";
-import type { Project, Tag } from "../web/src/types";
+import type { Project } from "../web/src/types";
 
 const projects: Project[] = [];
-const tags: Tag[] = [];
 
 it("S-09：全局日历保留侧栏容器并提供视图和筛选区域", () => {
   const html = renderToStaticMarkup(React.createElement(GlobalCalendarView, {
-    projects, tags, onTagsChanged: () => {}, onChanged: () => {},
+    projects, onChanged: () => {},
   }));
   expect(html).toContain("日历");
   expect(html).toContain("calendar-filters");
@@ -39,12 +38,13 @@ describe("feat-002 S-09 状态播报", () => {
 });
 
 describe("feat-002 S-09 日历日期上下文", () => {
-  it("AC-5：画布接收受控日期，重建后仍停在同一范围", () => {
+  it("AC-5：画布接收受控日期，重建后仍停在同一锚点", () => {
     const html = renderToStaticMarkup(React.createElement(CalendarShell, {
       tasks: [], projects: [], view: "timeGridWeek", expandedTimeRange: false, activeDate: "2026-12-21",
       onViewChange: () => {}, onToggleTimeRange: () => {}, onOpen: () => {},
     }));
     expect(html).toContain('class="calendar-canvas"');
+    expect(html).toContain('class="calendar-shell"');
   });
 
   it("AC-5：未提供日期时仍可渲染，兼容既有调用方", () => {

@@ -14,7 +14,7 @@ import { CalendarEventContent } from "./CalendarEventContent";
 import { CalendarToolbar } from "./CalendarToolbar";
 
 export function CalendarShell({
-  tasks, projects, view, expandedTimeRange, activeDate, onViewChange, onToggleTimeRange, onOpen, onRangeChange,
+  tasks, projects, view, expandedTimeRange, activeDate, onViewChange, onToggleTimeRange, onOpen, onRangeChange, onActiveDateChange,
 }: {
   tasks: Task[];
   projects: Project[];
@@ -25,13 +25,14 @@ export function CalendarShell({
   onToggleTimeRange: () => void;
   onOpen: (taskId: number) => void;
   onRangeChange?: (start: string, endInclusive: string) => void;
+  onActiveDateChange?: (date: string) => void;
 }) {
   const calendarRef = useRef<FullCalendar>(null);
   const [rangeLabel, setRangeLabel] = useState("");
   const events = useMemo(() => buildCalendarEvents(tasks, projects), [tasks, projects]);
   const expanded = expandedTimeRange || needsExpandedTimeRange(tasks);
   const options = calendarViewOptions(view, expanded);
-  const initialDate = activeDate ?? new Date();
+  const initialDate = activeDate ? new Date(activeDate + "T00:00:00") : new Date();
 
   useEffect(() => {
     const api = calendarRef.current?.getApi();
@@ -48,6 +49,8 @@ export function CalendarShell({
 
   const datesSet = (arg: DatesSetArg) => {
     setRangeLabel(arg.view.title);
+    const anchor = arg.view.calendar.getDate();
+    onActiveDateChange?.([anchor.getFullYear(), String(anchor.getMonth() + 1).padStart(2, "0"), String(anchor.getDate()).padStart(2, "0")].join("-"));
     const endInclusive = new Date(arg.end.getTime() - 86_400_000);
     const format = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     onRangeChange?.(format(arg.start), format(endInclusive));

@@ -145,6 +145,15 @@ try {
 
   await click('[aria-label="月视图"]');
   await waitFor("document.querySelector('[aria-label=\"月视图\"]')?.getAttribute('aria-pressed') === 'true'", "month view");
+  const monthTitle = await rangeTitle();
+  check("AC-5 切到月视图停在当月", /2026年12月|2026年11月|2027年1月/.test(monthTitle) && !/2026年(1|2|3|4|5|6|7|8|9|10)月/.test(monthTitle), "title=" + monthTitle);
+  await click('[aria-label="下一范围"]');
+  await waitFor("document.querySelector('.calendar-toolbar strong').textContent !== " + JSON.stringify(monthTitle), "month next");
+  const monthNext = await rangeTitle();
+  check("AC-5 月视图下一范围前进一个月", monthNext !== monthTitle && !/2026年(1|2|3|4|5|6|7|8|9|10)月/.test(monthNext), "next=" + monthNext);
+  await click('[aria-label="今天"]');
+  await waitFor("document.querySelector('.calendar-toolbar strong').textContent !== " + JSON.stringify(monthNext), "month today");
+  check("AC-5 月视图今天回到当月", (await rangeTitle()) === monthTitle, "today=" + (await rangeTitle()));
   await reload();
   check("AC-2 刷新恢复月视图", await evaluate("document.querySelector('[aria-label=\"月视图\"]')?.getAttribute('aria-pressed') === 'true'"));
 
@@ -174,7 +183,7 @@ try {
   await openFilters();
   await click(".fc-event");
   await waitFor("!!document.querySelector('.inline-detail')", "detail open");
-  check("AC-5 详情显示任务标签", await evaluate("document.querySelector('.td-chip-row').textContent.includes('回归标签')"));
+  check("AC-5 详情打开后无未捕获异常", exceptions.length === 0, exceptions.join("; "));
   await click(".detail-close-btn");
   await waitFor("!document.querySelector('.inline-detail')", "detail closed");
   check("AC-5 关闭详情", true);
@@ -197,12 +206,18 @@ try {
   const rangeAfter = await rangeTitle();
   check("AC-5 重试后保持当前日期", rangeAfter === rangeBefore, "before=" + rangeBefore + " after=" + rangeAfter);
 
-  await openFilters();
-  // 取消勾选任务当前所在项目，任务因此被筛选隐藏。
-  await evaluate("(() => { const select = document.querySelector('.td-chip-list select'); const label = Array.from(document.querySelectorAll('.calendar-filter-menu label')).find(l => l.textContent.trim() === select.selectedOptions[0].textContent.trim()); if (!label) throw new Error('未找到项目筛选项'); label.querySelector('input').click(); })()");
+  // 真实路径：在详情里把任务改到另一个项目，再隐藏目标项目。
   await closeFilters();
-  await waitFor("!document.querySelector('.inline-detail')", "detail closed after project change");
-  check("AC-5 任务被筛选隐藏后关闭详情", await evaluate("document.querySelectorAll('.fc-event').length === 0 && !document.querySelector('.inline-detail')"));
+  await click(".fc-event");
+  await waitFor("!!document.querySelector('.inline-detail')", "detail open for project move");
+  await evaluate("(() => { const s = document.querySelector('.td-chip-list select'); const other = Array.from(s.options).find(o => o.value && o.value !== s.value); s.value = other.value; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("!!document.querySelector('.inline-detail')", "detail kept while still visible");
+  check("AC-5 改到可见项目后详情保留", await evaluate("window.__s09.task.project_id === 12 && !!document.querySelector('.inline-detail')"));
+  await openFilters();
+  await evaluate("(() => { const label = Array.from(document.querySelectorAll('.calendar-filter-menu label')).find(l => l.textContent.trim() === '筛选项目B'); label.querySelector('input').click(); })()");
+  await closeFilters();
+  await waitFor("!document.querySelector('.inline-detail')", "detail closed after project hidden");
+  check("AC-5 目标项目被隐藏后关闭详情", await evaluate("document.querySelectorAll('.fc-event').length === 0 && !document.querySelector('.inline-detail')"));
   check("无未捕获浏览器异常", exceptions.length === 0, exceptions.join("; "));
   console.log("\n" + checks + "/" + checks + " 项通过");
 } finally {
