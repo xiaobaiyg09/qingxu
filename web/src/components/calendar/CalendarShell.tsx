@@ -155,13 +155,13 @@ export function CalendarShell({
 
   const dateClick = (arg: DateClickArg) => {
     if (!onSelectRange) return;
-    // 全天区属于 S-11 的转换入口，不触发快速创建。
-    if (arg.allDay) return;
     if (view === "dayGridMonth") {
       calendarRef.current?.getApi().changeView("timeGridDay", arg.date);
       onViewChange("timeGridDay");
       return;
     }
+    // 日/周的全天区属于 S-11 的转换入口，不触发快速创建。
+    if (arg.allDay) return;
     // 单个时间格单击：预填该格，长度不足以一小时时由创建逻辑补足。
     const start = toLocalDateTime(arg.date);
     const end = toLocalDateTime(new Date(arg.date.getTime() + 30 * 60_000));

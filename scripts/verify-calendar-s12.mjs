@@ -204,17 +204,30 @@ try {
   check("AC-2 23:00 创建跨日一小时", midnightPost.start_time === "23:00" && midnightPost.end_time === "00:00" && midnightPost.end_date !== midnightPost.start_date, JSON.stringify(midnightPost));
   await send("Target.disposeBrowserContext", { browserContextId: e.context });
 
-  // AC-1 跨午夜拖选：22:00 → 次日 02:00 应保留真实时长。
+  // AC-1 跨午夜拖选：今天 22:00 → 次日 02:00，应保留 4 小时。
   const f = await openCalendar();
   await f.evaluate("Array.from(document.querySelectorAll('.calendar-toolbar-actions button')).find(b => b.getAttribute('aria-label') === '展开完整时段')?.click()");
   await new Promise((r) => setTimeout(r, 400));
   const crossFrom = await f.slotTop("22:00:00");
-  const crossTo = await f.evaluate("(() => { const col = document.querySelector('.fc-timegrid-col.fc-day-today'); const lane = Array.from(document.querySelectorAll('.fc-timegrid-slot-lane')).find(n => n.getAttribute('data-time') === '23:30:00'); const cr = col.getBoundingClientRect(); const lr = lane.getBoundingClientRect(); return { x: cr.x + cr.width / 2, y: lr.y - 6 }; })()");
+  const crossTo = await f.evaluate("(() => { const cols = Array.from(document.querySelectorAll('.fc-timegrid-col')); const today = cols.findIndex(c => c.classList.contains('fc-day-today')); const target = cols[today + 1]; const lane = Array.from(document.querySelectorAll('.fc-timegrid-slot-lane')).find(n => n.getAttribute('data-time') === '02:00:00'); if (!target || !lane) return null; const cr = target.getBoundingClientRect(); const lr = lane.getBoundingClientRect(); return { x: cr.x + cr.width / 2, y: lr.y + 3 }; })()");
+  check("次日 02:00 可定位", !!crossTo, JSON.stringify(crossTo));
   await f.dragSelect(crossFrom, crossTo);
   await f.waitFor("!!document.querySelector('.calendar-quick-create')", "cross-midnight select");
   const crossSummary = await f.evaluate("document.querySelector('.calendar-quick-summary').textContent");
-  check("AC-1 跨午夜选区保留真实时长", crossSummary.includes("22:00–23:30"), crossSummary);
+  check("AC-1 跨午夜选区保留真实时长", crossSummary.includes("22:00") && crossSummary.includes("明天") && !crossSummary.includes("23:00–"), crossSummary);
   await send("Target.disposeBrowserContext", { browserContextId: f.context });
+
+  // 月视图点击日期应切到该日的日视图。
+  const h = await openCalendar();
+  await h.evaluate("document.querySelector('[aria-label=\"月视图\"]').click()");
+  await new Promise((r) => setTimeout(r, 600));
+  const dayCell = await h.rect(".fc-daygrid-day-frame");
+  await h.mouse("mouseMoved", { x: dayCell.x + dayCell.w / 2, y: dayCell.y + dayCell.h / 2 });
+  await h.mouse("mousePressed", { x: dayCell.x + dayCell.w / 2, y: dayCell.y + dayCell.h / 2 });
+  await h.mouse("mouseReleased", { x: dayCell.x + dayCell.w / 2, y: dayCell.y + dayCell.h / 2 });
+  await h.waitFor("!!document.querySelector('.fc-timegrid')", "month click switches to day view");
+  check("月视图点击日期切到日视图", await h.evaluate("document.querySelector('[aria-label=\"日视图\"]').getAttribute('aria-pressed') === 'true'"));
+  await send("Target.disposeBrowserContext", { browserContextId: h.context });
 
   // 全天区点击不应触发快速创建。
   const g = await openCalendar();
