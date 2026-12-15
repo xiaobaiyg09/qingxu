@@ -47,6 +47,16 @@ describe("feat-002 S-07 任务详情排期接入", () => {
     expect(html).not.toContain('class="td-date-input"');
   });
 
+  it("AC-标签：标签输入使用自绘候选入口，不依赖浏览器 datalist", () => {
+    const html = renderToStaticMarkup(React.createElement(TaskDetailPanel as React.ComponentType<Record<string, unknown>>, {
+      task: task({}), projects: [], tags: [], onChanged: () => {},
+    }));
+    expect(html).toContain('class="td-chip-autocomplete"');
+    expect(html).toContain('aria-label="添加标签"');
+    expect(html).toContain('aria-autocomplete="list"');
+    expect(html).not.toContain("<datalist");
+  });
+
   it("AC-2：任务切换会从新任务重建全部详情字段", () => {
     const next = task({
       id: 2, title: "第二条", project_id: 9, priority: "high", notes: "第二条备注",

@@ -4,23 +4,26 @@ import type { Project, Task } from "../../types";
 import type { CalendarViewName } from "../../calendar/calendarConfig";
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import type { TimeSelection } from "../../calendar/quickCreate";
+import { selectionToSchedule } from "../../calendar/quickCreate";
+import type { CalendarAnchor } from "../../calendar/popoverPosition";
 import { CalendarShell } from "./CalendarShell";
-import { CalendarQuickCreate } from "./CalendarQuickCreate";
+import { CalendarDraftPanel } from "./CalendarDraftPanel";
 import { CalendarStatusAnnouncer } from "./CalendarStatusAnnouncer";
 
 // 项目日历：复用全局同一套 CalendarShell 与保存规则，范围锁定当前项目。
 export function ProjectCalendarView({
-  projectId, projects, onOpenTask, onChanged, refreshToken,
+  projectId, projects, onOpenTask, onChanged, refreshToken, onOpenAnchor, onStartDraft,
 }: {
   projectId: number;
   projects: Project[];
   onOpenTask: (taskId: number) => void;
   onChanged: () => void;
   refreshToken?: number;
+  onOpenAnchor?: (anchor: CalendarAnchor | null) => void;
+  onStartDraft?: () => void;
 }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [view, setView] = useState<CalendarViewName>("timeGridWeek");
-  const [expandedTimeRange, setExpandedTimeRange] = useState(false);
   const [range, setRange] = useState<{ start: string; end: string } | null>(null);
   const [activeDate, setActiveDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -28,7 +31,10 @@ export function ProjectCalendarView({
   const [message, setMessage] = useState("");
   const [messageTone, setMessageTone] = useState<"success" | "error">("success");
   const [selection, setSelection] = useState<TimeSelection | null>(null);
+  const [dateDraft, setDateDraft] = useState<string | null>(null);
+  const [dateAnchor, setDateAnchor] = useState<Pick<CalendarAnchor, "top" | "left"> | null>(null);
   const requestId = useRef(0);
+  const lastCalendarContext = useRef<{ view: CalendarViewName; date: string | null }>({ view, date: null });
 
   const load = useCallback(async (options?: { afterSave?: boolean }) => {
     if (!range) return;
@@ -53,6 +59,22 @@ export function ProjectCalendarView({
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (refreshToken !== undefined) void load(); }, [refreshToken]);
+  useEffect(() => {
+    const previous = lastCalendarContext.current;
+    if (previous.view !== view || (previous.date && activeDate && previous.date !== activeDate)) {
+      setSelection(null);
+      setDateDraft(null);
+      setDateAnchor(null);
+    }
+    lastCalendarContext.current = { view, date: activeDate };
+  }, [view, activeDate]);
+
+  // 切换项目时丢弃上一个项目的未保存草稿，避免旧草稿继续挂在新的日历上。
+  useEffect(() => {
+    setSelection(null);
+    setDateDraft(null);
+    setDateAnchor(null);
+  }, [projectId]);
 
   const saveSchedule = async (taskId: number, patch: ScheduleDraft): Promise<boolean> => {
     try {
@@ -67,12 +89,16 @@ export function ProjectCalendarView({
     }
   };
 
-  const createTask = async (input: { title: string; projectId: number | null; schedule: ScheduleDraft }): Promise<boolean> => {
+  const createTask = async (input: { title: string; projectId: number | null; notes?: string | null; schedule: ScheduleDraft }): Promise<boolean> => {
     try {
-      await api.post("/api/tasks", { title: input.title, project_id: projectId, ...input.schedule });
+      const created = await api.post<Task>("/api/tasks", { title: input.title, project_id: projectId, notes: input.notes ?? null, ...input.schedule });
       setSelection(null);
+      setDateDraft(null);
       await load({ afterSave: true });
       onChanged();
+      const rawAnchor = selection?.anchor ?? dateAnchor;
+      onOpenAnchor?.(rawAnchor ? { ...rawAnchor, width: 0, height: 0 } : null);
+      onOpenTask(created.id);
       return true;
     } catch {
       setMessage("任务创建失败，请重试");
@@ -90,14 +116,25 @@ export function ProjectCalendarView({
         <>
           <CalendarShell
             tasks={tasks} projects={projects}
-            view={view} expandedTimeRange={expandedTimeRange} activeDate={activeDate ?? undefined}
+            view={view} activeDate={activeDate ?? undefined}
             onViewChange={setView}
-            onToggleTimeRange={() => setExpandedTimeRange((value) => !value)}
             onOpen={onOpenTask}
             onRangeChange={(start, end) => setRange((current) => current?.start === start && current?.end === end ? current : { start, end })}
             onActiveDateChange={setActiveDate}
             onScheduleChange={saveSchedule}
-            onSelectRange={setSelection}
+            onSelectRange={(next) => { onStartDraft?.(); setDateDraft(null); setDateAnchor(null); setSelection(next); }}
+            onSelectDate={(date, anchor) => { onStartDraft?.(); setSelection(null); setDateDraft(date); setDateAnchor(anchor ?? null); }}
+            onCreateNew={() => { onStartDraft?.(); setSelection(null); setDateAnchor(null); setDateDraft(activeDate ?? new Date().toISOString().slice(0, 10)); }}
+            draftSchedule={selection
+              ? selectionToSchedule(selection)
+              : dateDraft
+                ? { schedule_type: "all_day", start_date: dateDraft, end_date: dateDraft, start_time: null, end_time: null, due_date: dateDraft }
+                : null}
+            onDraftChange={(next) => {
+              if (selection) setSelection({ start: `${next.start_date}T${next.start_time}`, end: `${next.end_date}T${next.end_time}`, anchor: selection.anchor });
+              else if (next.start_date) setDateDraft(next.start_date);
+            }}
+            onOpenAnchor={onOpenAnchor}
           />
           {!loading && !error && tasks.length === 0 && range && (
             <div className="calendar-empty">此项目在当前范围暂无排期</div>
@@ -105,11 +142,15 @@ export function ProjectCalendarView({
         </>
       )}
       {message && <CalendarStatusAnnouncer message={message} tone={messageTone} />}
-      {selection && (
-        <CalendarQuickCreate
-          selection={selection} projects={projects} lockedProjectId={projectId}
+      {(selection || dateDraft) && (
+        <CalendarDraftPanel
+          initialSchedule={selection
+            ? selectionToSchedule(selection)
+            : { schedule_type: "all_day", start_date: dateDraft!, end_date: dateDraft!, start_time: null, end_time: null, due_date: dateDraft! }}
+          projects={projects} lockedProjectId={projectId}
           onCreate={createTask}
-          onCancel={() => setSelection(null)}
+          anchor={selection?.anchor ?? dateAnchor ?? undefined}
+          onClose={() => { setSelection(null); setDateDraft(null); setDateAnchor(null); }}
         />
       )}
     </div>

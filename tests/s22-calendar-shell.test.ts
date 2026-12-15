@@ -5,8 +5,10 @@ import type { Project, Task } from "../web/src/types";
 import { CalendarToolbar } from "../web/src/components/calendar/CalendarToolbar";
 import { CalendarShell } from "../web/src/components/calendar/CalendarShell";
 import {
-  buildCalendarEvents, calendarViewOptions, eventAriaLabel, needsExpandedTimeRange,
+  DRAFT_EVENT_ID, buildCalendarEvents, calendarViewOptions, draftToCalendarEvent, eventAriaLabel,
+  needsExpandedTimeRange, needsExpandedTimeRangeParts,
 } from "../web/src/calendar/calendarConfig";
+import { anchorPosition } from "../web/src/calendar/popoverPosition";
 
 function task(overrides: Partial<Task>): Task {
   return {
@@ -53,20 +55,32 @@ describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
     expect(needsExpandedTimeRange([normal, early])).toBe(true);
     expect(needsExpandedTimeRange([late])).toBe(true);
     expect(needsExpandedTimeRange([atFold])).toBe(true);
-    expect(calendarViewOptions("timeGridWeek", false)).toMatchObject({
-      initialView: "timeGridWeek", slotMinTime: "08:00:00", slotMaxTime: "23:00:00",
-      slotDuration: "00:30:00", snapDuration: "00:30:00", editable: false, selectable: false, slotEventOverlap: false,
+    expect(calendarViewOptions("timeGridWeek", { early: false, late: false })).toMatchObject({
+      initialView: "timeGridWeek", slotMinTime: "08:00:00", slotMaxTime: "21:00:00",
+      slotDuration: "00:15:00", snapDuration: "00:15:00", editable: false, selectable: false, slotEventOverlap: false,
+      slotLabelInterval: { hours: 1 },
     });
-    expect(calendarViewOptions("timeGridDay", true)).toMatchObject({ slotMinTime: "00:00:00", slotMaxTime: "24:00:00" });
-    expect(calendarViewOptions("dayGridMonth", false)).toMatchObject({ initialView: "dayGridMonth", editable: false });
+    expect(calendarViewOptions("timeGridDay", { early: true, late: false })).toMatchObject({ slotMinTime: "00:00:00", slotMaxTime: "21:00:00" });
+    expect(calendarViewOptions("timeGridDay", { early: false, late: true })).toMatchObject({ slotMinTime: "08:00:00", slotMaxTime: "24:00:00" });
+    expect(calendarViewOptions("dayGridMonth", { early: false, late: false })).toMatchObject({ initialView: "dayGridMonth", editable: false });
+  });
+
+  it("AC-3：早间与晚间折叠独立判断", () => {
+    const early = task({ schedule_type: "timed", start_date: "2026-12-17", start_time: "06:30", end_date: "2026-12-17", end_time: "07:30" });
+    const late = task({ schedule_type: "timed", start_date: "2026-12-17", start_time: "22:00", end_date: "2026-12-17", end_time: "22:45" });
+    const normal = task({ schedule_type: "timed", start_date: "2026-12-17", start_time: "09:00", end_date: "2026-12-17", end_time: "10:00" });
+    expect(needsExpandedTimeRangeParts([normal])).toEqual({ early: false, late: false });
+    expect(needsExpandedTimeRangeParts([early])).toEqual({ early: true, late: false });
+    expect(needsExpandedTimeRangeParts([late])).toEqual({ early: false, late: true });
+    expect(needsExpandedTimeRangeParts([normal, early, late])).toEqual({ early: true, late: true });
   });
 
   it("AC-5：工具栏提供日期导航、视图切换和时段展开控制", () => {
     const html = renderToStaticMarkup(React.createElement(CalendarToolbar, {
-      rangeLabel: "2026年12月14日–20日", view: "timeGridWeek", expandedTimeRange: false,
-      onPrevious: () => {}, onToday: () => {}, onNext: () => {}, onViewChange: () => {}, onToggleTimeRange: () => {},
+      rangeLabel: "2026年12月14日–20日", view: "timeGridWeek", earlyExpanded: false, lateExpanded: false,
+      onPrevious: () => {}, onToday: () => {}, onNext: () => {}, onViewChange: () => {}, onToggleEarly: () => {}, onToggleLate: () => {},
     }));
-    for (const label of ["上一范围", "今天", "下一范围", "日视图", "周视图", "月视图", "展开完整时段"]) {
+    for (const label of ["上一范围", "今天", "下一范围", "日视图", "周视图", "月视图", "展开早间时段", "展开晚间时段"]) {
       expect(html).toContain(`aria-label="${label}"`);
     }
     expect(html).toContain("2026年12月14日–20日");
@@ -74,11 +88,46 @@ describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
 
   it("AC-1/5：CalendarShell 可独立渲染只读周视图合同", () => {
     const html = renderToStaticMarkup(React.createElement(CalendarShell, {
-      tasks: [], projects: [], view: "timeGridWeek", expandedTimeRange: false,
-      onViewChange: () => {}, onToggleTimeRange: () => {}, onOpen: () => {},
+      tasks: [], projects: [], view: "timeGridWeek",
+      onViewChange: () => {}, onOpen: () => {},
     }));
     expect(html).toContain('class="calendar-shell"');
     expect(html).toContain('class="calendar-canvas"');
+  });
+
+  it("AC-1：新建草稿生成专用占位事件，不进入任务事件", () => {
+    const tasks = [task({ id: 7, title: "真实任务", schedule_type: "timed", start_date: "2026-12-17", start_time: "09:00", end_date: "2026-12-17", end_time: "10:00" })];
+    const events = buildCalendarEvents(tasks, projects);
+    expect(events.map((event) => event.id)).toEqual(["7"]);
+    expect(draftToCalendarEvent({
+      schedule_type: "timed", start_date: "2026-12-17", start_time: "13:30",
+      end_date: "2026-12-17", end_time: "14:30", due_date: "2026-12-17",
+    })).toMatchObject({
+      id: DRAFT_EVENT_ID, start: "2026-12-17T13:30", end: "2026-12-17T14:30", allDay: false,
+    });
+    expect(draftToCalendarEvent({
+      schedule_type: "all_day", start_date: "2026-12-17", end_date: "2026-12-17",
+      start_time: null, end_time: null, due_date: "2026-12-17",
+    })).toMatchObject({ id: DRAFT_EVENT_ID, start: "2026-12-17", end: "2026-12-18", allDay: true });
+  });
+
+  it("AC-3：日历配置为 15 分钟槽和 15 分钟吸附", () => {
+    expect(calendarViewOptions("timeGridWeek", { early: false, late: false })).toMatchObject({
+      slotDuration: "00:15:00", snapDuration: "00:15:00",
+    });
+  });
+
+  it("AC-5：时间轴标签每小时显示一次，槽仍为 15 分钟", () => {
+    expect(calendarViewOptions("timeGridWeek", { early: false, late: false })).toMatchObject({
+      slotDuration: "00:15:00", snapDuration: "00:15:00", slotLabelInterval: { hours: 1 },
+    });
+  });
+
+  it("AC-5：新建卡片优先靠近选区并在边缘避让", () => {
+    expect(anchorPosition({ top: 120, left: 180, width: 0, height: 0 }, { width: 1000, height: 700 }, { width: 400, height: 320 }))
+      .toEqual({ top: 120, left: 192 });
+    expect(anchorPosition({ top: 640, left: 950, width: 0, height: 0 }, { width: 1000, height: 700 }, { width: 400, height: 320 }))
+      .toEqual({ top: 308, left: 538 });
   });
 
 });

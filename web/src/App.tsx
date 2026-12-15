@@ -46,15 +46,12 @@ export function App() {
     <LayoutContext.Provider value={layout}>
       <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
         <IconSprite />
-        {/* 左侧图标窄栏（滴答：50px）
-            注：滴答窄栏第 3、4 项是 AI 与搜索，V1 不在范围内，
-            此处保留「任务 / 今天 / 项目」三个已有路由入口。 */}
+        {/* 左侧图标窄栏（滴答：50px）：任务 / 日历 / 项目。 */}
         <nav className="icon-rail">
           <div className="avatar">高</div>
           <div className="rail-main">
             <RailLink to="/all" iconName="list-sidebar" title="任务" />
-            <RailLink to="/today" iconName="today-icon-12" title="今天" />
-            <RailLink to="/calendar" iconName="calendar-classic" title="日历" />
+            <RailLink to="/calendar" iconName="today-icon-12" title="日历" />
             <RailLink to="/projects" iconName="folder" title="项目" />
           </div>
         </nav>

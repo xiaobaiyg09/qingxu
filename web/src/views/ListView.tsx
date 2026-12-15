@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { Task, Project } from "../types";
+import type { Task, Project, Tag } from "../types";
 import { Icon } from "../icons/Icon";
 import { TaskRow } from "../components/TaskRow";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { EmptyState } from "../components/EmptyState";
 import { useLayout } from "../components/LayoutContext";
+import { sortTasksBySchedule } from "../taskSort";
 
 const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
@@ -13,10 +14,16 @@ const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 export function ListView({
   title,
   filter,
+  tagId,
+  tags,
+  onTagsChanged,
   onChanged,
 }: {
   title: string;
   filter: string;
+  tagId?: number;
+  tags: Tag[];
+  onTagsChanged: () => void | Promise<void>;
   onChanged?: () => void;
 }) {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -24,6 +31,7 @@ export function ListView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [quickAdd, setQuickAdd] = useState("");
+  const [timeSortDirection, setTimeSortDirection] = useState<"asc" | "desc">("asc");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
   const { sidebarCollapsed, toggleSidebar } = useLayout();
@@ -33,7 +41,7 @@ export function ListView({
   const load = () => {
     setLoading(true);
     setError(false);
-    const url = filter ? `/api/tasks?filter=${filter}` : "/api/tasks";
+    const url = tagId ? `/api/tasks?tag_id=${tagId}` : filter ? `/api/tasks?filter=${filter}` : "/api/tasks";
     api
       .get<Task[]>(url)
       .then((list) => {
@@ -53,7 +61,7 @@ export function ListView({
   useEffect(() => {
     load();
     api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
-  }, [filter]);
+  }, [filter, tagId]);
 
   const notify = () => {
     onChanged?.();
@@ -61,7 +69,8 @@ export function ListView({
 
   const quickAddTask = async () => {
     if (!quickAdd.trim()) return;
-    await api.post("/api/tasks", { title: quickAdd.trim() });
+    const task = await api.post<Task>("/api/tasks", { title: quickAdd.trim() });
+    if (tagId) await api.put(`/api/tasks/${task.id}/tags`, { tag_ids: [tagId] });
     setQuickAdd("");
     load();
     notify();
@@ -82,6 +91,7 @@ export function ListView({
   };
 
   const selectedTask = tasks.find((t) => t.id === selectedId) ?? null;
+  const displayTasks = filter === "all" && tagId == null ? sortTasksBySchedule(tasks, timeSortDirection) : tasks;
 
   return (
     <>
@@ -96,12 +106,17 @@ export function ListView({
         </button>
         <div className="page-title">{title}</div>
         <div className="topbar-actions">
-          <button className="action-icon" title="排序">
-            <Icon name="sort" />
-          </button>
-          <button className="action-icon" title="更多">
-            <Icon name="more-titlebar" />
-          </button>
+          {filter === "all" && tagId == null && (
+            <button
+              className={"action-icon" + (timeSortDirection === "desc" ? " sort-desc" : "")}
+              title={"按时间" + (timeSortDirection === "asc" ? "升序" : "降序") + "排列，点击切换"}
+              aria-label={"按时间" + (timeSortDirection === "asc" ? "升序" : "降序") + "排列，点击切换"}
+              aria-pressed={timeSortDirection === "desc"}
+              onClick={() => setTimeSortDirection((value) => value === "asc" ? "desc" : "asc")}
+            >
+              <Icon name="sort" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -134,7 +149,7 @@ export function ListView({
           ) : (
             <div className="task-list">
               <GroupedTasks
-                tasks={tasks}
+                tasks={displayTasks}
                 projectNameMap={projectNameMap}
                 subtaskMap={subtaskMap}
                 selectedId={selectedId}
@@ -148,8 +163,11 @@ export function ListView({
         {/* 右侧常驻详情面板（滴答：36% 宽） */}
         {selectedTask && (
           <TaskDetailPanel
+            key={selectedTask.id}
             task={selectedTask}
             projects={projects}
+            tags={tags}
+            onTagsChanged={onTagsChanged}
             onChanged={() => { load(); notify(); }}
             onClose={() => setSelectedId(null)}
             docked

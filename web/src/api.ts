@@ -1,14 +1,18 @@
 // 前端 API 客户端：封装 fetch，统一 JSON 处理。
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const headers = options?.body ? { "Content-Type": "application/json" } : undefined;
   const res = await fetch(url, {
-    headers: { "Content-Type": "application/json" },
+    headers,
     ...options,
   });
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `请求失败: ${res.status}`);
+    const body: unknown = await res.json().catch(() => ({}));
+    const message = typeof body === "object" && body !== null && "error" in body && typeof body.error === "string"
+      ? body.error
+      : `请求失败: ${res.status}`;
+    throw new Error(message);
   }
   return res.json() as Promise<T>;
 }

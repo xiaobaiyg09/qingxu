@@ -5,8 +5,8 @@ export function CalendarEventContent({ event, timeText }: EventContentArg) {
   const done = event.extendedProps.status === "done";
   return (
     <div className={`calendar-event-content${done ? " done" : ""}`}>
-      {timeText && <span className="calendar-event-time">{timeText}</span>}
       <span className="calendar-event-title">{event.title}</span>
+      {timeText && <span className="calendar-event-time">{timeText}</span>}
       <span className="calendar-event-project">{projectName}</span>
     </div>
   );

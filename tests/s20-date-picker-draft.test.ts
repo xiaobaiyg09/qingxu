@@ -22,7 +22,7 @@ describe("feat-002 S-06 日期选择器草稿状态", () => {
   it("AC-1：无排期任务以当前日期初始化日期草稿但不自动保存", () => {
     expect(createDatePickerDraft(task({}), "2026-12-13")).toEqual({
       mode: "date", schedule_type: "all_day", start_date: "2026-12-13", end_date: "2026-12-13",
-      start_time: null, end_time: null, due_date: "2026-12-13", dirty: false,
+      start_time: null, end_time: null, due_date: "2026-12-13", dirty: false, timeMemory: null,
     });
   });
 
@@ -57,7 +57,7 @@ describe("feat-002 S-06 日期选择器草稿状态", () => {
       schedule_type: "all_day", start_date: "2026-12-20", end_date: "2026-12-22", due_date: "2026-12-20", dirty: true,
     });
     expect(clearDraft()).toEqual({
-      mode: "date", schedule_type: "none", start_date: null, end_date: null, start_time: null, end_time: null, due_date: null, dirty: true,
+      mode: "date", schedule_type: "none", start_date: null, end_date: null, start_time: null, end_time: null, due_date: null, dirty: true, timeMemory: null,
     });
   });
 
@@ -75,6 +75,32 @@ describe("feat-002 S-06 日期选择器草稿状态", () => {
     }), "2026-12-13");
     expect(changeDraftStart(draft, "2026-12-20", "09:00")).toMatchObject({
       start_date: "2026-12-20", start_time: "09:00", end_date: "2026-12-20", end_time: "10:30",
+    });
+  });
+
+  it("AC-2：时间段切到日期再切回，保留开始钟点和 60 分钟时长", () => {
+    const timed = createDatePickerDraft(task({
+      schedule_type: "timed", due_date: "2026-12-17", start_date: "2026-12-17", start_time: "10:00",
+      end_date: "2026-12-17", end_time: "11:00",
+    }), "2026-12-13");
+    const allDay = setDraftMode(timed, "date");
+    expect(allDay).toMatchObject({ schedule_type: "all_day", start_time: null, end_time: null });
+    const selected = selectDateRange(allDay, "2026-12-20", "2026-12-20");
+    expect(setDraftMode(selected, "range")).toMatchObject({
+      schedule_type: "timed", start_date: "2026-12-20", start_time: "10:00",
+      end_date: "2026-12-20", end_time: "11:00",
+    });
+  });
+
+  it("AC-2：切换到日期后修改结束钟点，再切回时间段使用最新时长", () => {
+    const timed = createDatePickerDraft(task({
+      schedule_type: "timed", due_date: "2026-12-17", start_date: "2026-12-17", start_time: "09:00",
+      end_date: "2026-12-17", end_time: "10:00",
+    }), "2026-12-13");
+    const edited = { ...timed, end_time: "11:30", dirty: true };
+    const allDay = setDraftMode(edited, "date");
+    expect(setDraftMode(allDay, "range")).toMatchObject({
+      start_time: "09:00", end_time: "11:30",
     });
   });
 });

@@ -25,11 +25,14 @@ const PRIORITY_CLASS: Record<string, string> = {
 export function KanbanBoard({
   tasks,
   onMove,
+  onOpen,
 }: {
   tasks: Task[];
   onMove: (taskId: number, status: TaskStatus) => void;
+  onOpen: (taskId: number) => void;
 }) {
   const [dragging, setDragging] = useState<number | null>(null);
+  const [didDrag, setDidDrag] = useState(false);
 
   const handleDrop = (status: TaskStatus) => {
     if (dragging != null) {
@@ -55,8 +58,9 @@ export function KanbanBoard({
                 key={t.id}
                 className="kanban-card"
                 draggable
-                onDragStart={() => setDragging(t.id)}
-                onDragEnd={() => setDragging(null)}
+                onDragStart={() => { setDragging(t.id); setDidDrag(true); }}
+                onDragEnd={() => { setDragging(null); setTimeout(() => setDidDrag(false), 0); }}
+                onClick={() => { if (!didDrag) onOpen(t.id); }}
               >
                 {t.title}
                 {t.priority !== "none" && (

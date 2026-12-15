@@ -87,3 +87,17 @@ export function changeStartKeepingDuration(range: TimeRange, startDate: string, 
     end_date: newEnd.date, end_time: newEnd.time, due_date: startDate,
   };
 }
+
+export function durationMinutes(range: TimeRange): number {
+  return dateTimeMinutes(range.end_date, range.end_time) - dateTimeMinutes(range.start_date, range.start_time);
+}
+
+// 用开始日期、开始钟点和持续分钟数重建时间段，跨日时结束日期自动顺延。
+export function timedWithDuration(startDate: string, startTime: string, duration: number): ScheduleDraft {
+  if (duration <= 0) throw new Error("排期时长必须大于零");
+  const newEnd = fromDateTimeMinutes(dateTimeMinutes(startDate, startTime) + duration);
+  return {
+    schedule_type: "timed", start_date: startDate, start_time: startTime,
+    end_date: newEnd.date, end_time: newEnd.time, due_date: startDate,
+  };
+}

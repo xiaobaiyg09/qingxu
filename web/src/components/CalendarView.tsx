@@ -21,7 +21,7 @@ function getWeekNumber(d: Date): number {
 }
 
 // 日历视图（滴答 tk-calendar：月视图 + 周视图，任务块 18px 高，左侧 4px 色条）
-export function CalendarView({ tasks }: { tasks: Task[] }) {
+export function CalendarView({ tasks, onOpen }: { tasks: Task[]; onOpen: (taskId: number) => void }) {
   const [mode, setMode] = useState<"month" | "week">("month");
   const [offset, setOffset] = useState(0);
   const now = new Date();
@@ -86,6 +86,7 @@ export function CalendarView({ tasks }: { tasks: Task[] }) {
                       key={t.id}
                       className={`cal-task${t.status === "done" ? " done" : ""} priority-${t.priority === "none" ? 0 : ["low", "medium", "high"].indexOf(t.priority) + 1}`}
                       title={t.title}
+                      onClick={() => onOpen(t.id)}
                     >
                       <span className="cal-task-title">{t.title}</span>
                     </div>
@@ -173,6 +174,7 @@ export function CalendarView({ tasks }: { tasks: Task[] }) {
                           key={t.id}
                           className={`cal-task${t.status === "done" ? " done" : ""} priority-${t.priority === "none" ? 0 : ["low", "medium", "high"].indexOf(t.priority) + 1}`}
                           title={t.title}
+                          onClick={() => onOpen(t.id)}
                         >
                           <span className="cal-task-title">{t.title}</span>
                         </div>

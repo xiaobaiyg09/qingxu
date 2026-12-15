@@ -23,6 +23,18 @@ function task(overrides: Partial<Task>): Task {
 }
 
 describe("feat-002 S-05 前端排期转换与日历适配器", () => {
+  it("AC-5：超过或等于全天长度的跨日定时任务按全天事件呈现，短跨日仍保留时间段", () => {
+    const fullDay = task({
+      id: 88, title: "跨日无具体时段", schedule_type: "timed", due_date: "2026-12-14",
+      start_date: "2026-12-14", start_time: "09:30", end_date: "2026-12-15", end_time: "09:30",
+    });
+    expect(taskToCalendarEvent(fullDay)).toMatchObject({ start: "2026-12-14", end: "2026-12-16", allDay: true });
+    const shortCrossDay = task({
+      id: 89, title: "跨午夜短任务", schedule_type: "timed", due_date: "2026-12-14",
+      start_date: "2026-12-14", start_time: "23:45", end_date: "2026-12-15", end_time: "00:15",
+    });
+    expect(taskToCalendarEvent(shortCrossDay)).toMatchObject({ start: "2026-12-14T23:45", end: "2026-12-15T00:15", allDay: false });
+  });
   it("AC-1：单日和多日全天切换为默认时间段", () => {
     expect(allDayToTimed({ start_date: "2026-12-17", end_date: "2026-12-17" })).toEqual({
       schedule_type: "timed", start_date: "2026-12-17", start_time: "09:00",

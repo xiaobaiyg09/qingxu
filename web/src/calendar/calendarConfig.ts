@@ -1,5 +1,7 @@
 import type { Project, Task } from "../types";
 import { taskToCalendarEvent } from "./taskEventAdapter";
+import type { ScheduleDraft } from "./scheduleRules";
+import { addDays } from "./scheduleRules";
 
 export type CalendarViewName = "timeGridDay" | "timeGridWeek" | "dayGridMonth";
 
@@ -15,6 +17,24 @@ export interface CalendarDisplayEvent {
     projectName: string;
     status: Task["status"];
     priority: Task["priority"];
+  };
+}
+
+// 新建草稿的临时事件：只用于占住用户选中的时间块，不写库。
+export const DRAFT_EVENT_ID = "__calendar-draft__";
+
+export function draftToCalendarEvent(draft: ScheduleDraft): CalendarDisplayEvent | null {
+  if (draft.schedule_type === "none" || !draft.start_date || !draft.end_date) return null;
+  const allDay = draft.schedule_type === "all_day";
+  return {
+    id: DRAFT_EVENT_ID,
+    title: "",
+    start: allDay ? draft.start_date : `${draft.start_date}T${draft.start_time}`,
+    end: allDay ? addDays(draft.end_date, 1) : `${draft.end_date}T${draft.end_time}`,
+    allDay,
+    backgroundColor: "rgba(255, 255, 255, 0.10)",
+    borderColor: "rgba(255, 255, 255, 0.28)",
+    extendedProps: { projectName: "", status: "todo", priority: "none" },
   };
 }
 
@@ -39,21 +59,35 @@ export function buildCalendarEvents(tasks: Task[], projects: Project[]): Calenda
 }
 
 export function needsExpandedTimeRange(tasks: Task[]): boolean {
-  return tasks.some((task) => task.schedule_type === "timed" && (
-    !!task.start_time && task.start_time < "08:00"
-    || !!task.start_time && task.start_time >= "23:00"
-    || !!task.start_date && !!task.end_date && task.end_date > task.start_date
-    || !!task.end_time && task.end_time > "23:00"
-  ));
+  const parts = needsExpandedTimeRangeParts(tasks);
+  return parts.early || parts.late;
 }
 
-export function calendarViewOptions(view: CalendarViewName, expanded: boolean, selectable = false) {
+export function needsExpandedTimeRangeParts(tasks: Task[]): { early: boolean; late: boolean } {
+  return tasks.reduce<{ early: boolean; late: boolean }>((result, task) => {
+    if (task.schedule_type !== "timed") return result;
+    if (task.start_date && task.end_date && task.end_date > task.start_date) {
+      return { early: true, late: true };
+    }
+    if (task.start_time && task.start_time < "08:00") result.early = true;
+    if (task.start_time && task.start_time >= "21:00") result.late = true;
+    if (task.end_time && task.end_time > "21:00") result.late = true;
+    return result;
+  }, { early: false, late: false });
+}
+
+export function calendarViewOptions(
+  view: CalendarViewName,
+  expansion: { early: boolean; late: boolean },
+  selectable = false
+) {
   return {
     initialView: view,
-    slotMinTime: expanded ? "00:00:00" : "08:00:00",
-    slotMaxTime: expanded ? "24:00:00" : "23:00:00",
-    slotDuration: "00:30:00",
-    snapDuration: "00:30:00",
+    slotMinTime: expansion.early ? "00:00:00" : "08:00:00",
+    slotMaxTime: expansion.late ? "24:00:00" : "21:00:00",
+    slotDuration: "00:15:00",
+    snapDuration: "00:15:00",
+    slotLabelInterval: { hours: 1 },
     editable: false,
     selectable,
     slotEventOverlap: false,

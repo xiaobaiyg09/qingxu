@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { Task, Project, Tag } from "../types";
 import { Icon } from "../icons/Icon";
@@ -6,6 +6,7 @@ import { TaskDatePicker } from "./calendar/TaskDatePicker";
 import { formatScheduleSummary } from "../calendar/formatSchedule";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
 import { toLocalDateString } from "../localDate";
+import { anchorPosition, type CalendarAnchor } from "../calendar/popoverPosition";
 import {
   closeSchedulePicker, createScheduleSync, detailStateFromTask, observeScheduleProps, saveScheduleLocally,
   scheduleFingerprint,
@@ -37,6 +38,9 @@ export function TaskDetailPanel({
   onChanged,
   onClose,
   docked,
+  floating,
+  panelStyle,
+  floatingAnchor,
 }: {
   task: Task;
   projects: Project[];
@@ -45,6 +49,9 @@ export function TaskDetailPanel({
   onChanged: () => void;
   onClose?: () => void;
   docked?: boolean;
+  floating?: boolean;
+  panelStyle?: import("react").CSSProperties;
+  floatingAnchor?: CalendarAnchor | null;
 }) {
   const [title, setTitle] = useState(task.title);
   const [projectId, setProjectId] = useState(task.project_id);
@@ -55,13 +62,30 @@ export function TaskDetailPanel({
   const [loadedTags, setLoadedTags] = useState<Tag[]>([]);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
   const [newTag, setNewTag] = useState("");
+  const [tagSuggestionsOpen, setTagSuggestionsOpen] = useState(false);
+  const [activeTagSuggestion, setActiveTagSuggestion] = useState(0);
   const [subtasks, setSubtasks] = useState<Task[]>([]);
   const [newSubtask, setNewSubtask] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
   const dateButtonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [calculatedFloatingStyle, setCalculatedFloatingStyle] = useState<import("react").CSSProperties>();
 
   const done = task.status === "done";
   const overdue = !!task.overdue && !done;
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const parent = panel?.parentElement;
+    if (!floating || !floatingAnchor || !panel || !parent) {
+      setCalculatedFloatingStyle(undefined);
+      return;
+    }
+    const bounds = parent.getBoundingClientRect();
+    const size = panel.getBoundingClientRect();
+    const next = anchorPosition(floatingAnchor, { width: bounds.width, height: bounds.height }, { width: size.width, height: size.height });
+    setCalculatedFloatingStyle({ top: next.top, left: next.left, transform: "none" });
+  }, [floating, floatingAnchor?.top, floatingAnchor?.left, floatingAnchor?.width, floatingAnchor?.height, task.id]);
 
   useEffect(() => {
     const state = detailStateFromTask(task);
@@ -72,6 +96,9 @@ export function TaskDetailPanel({
     scheduleSyncRef.current = createScheduleSync(task);
     setNotes(state.notes);
     setShowDatePicker(false);
+    setNewTag("");
+    setTagSuggestionsOpen(false);
+    setActiveTagSuggestion(0);
     api.get<Task[]>(`/api/tasks?parent_id=${task.id}`).then(setSubtasks).catch(() => {});
   }, [task.id]);
 
@@ -90,6 +117,7 @@ export function TaskDetailPanel({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !showDatePicker) onClose();
     };
+    // 捕获阶段晚于浮层自身处理，用事件是否已被浮层消费来避免一次关闭两层。
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onClose, showDatePicker]);
@@ -100,6 +128,13 @@ export function TaskDetailPanel({
   }, [tags]);
 
   const availableTags = tags ?? loadedTags;
+  const normalizedTagQuery = newTag.trim().toLocaleLowerCase();
+  const tagSuggestions = availableTags
+    .filter((tag) => !selectedTags.includes(tag.id) && (!normalizedTagQuery || tag.name.toLocaleLowerCase().includes(normalizedTagQuery)))
+    .slice(0, 8);
+  const exactTagExists = availableTags.some((tag) => tag.name.toLocaleLowerCase() === normalizedTagQuery);
+  const canCreateTag = !!normalizedTagQuery && !exactTagExists;
+  const tagSuggestionCount = tagSuggestions.length + (canCreateTag ? 1 : 0);
 
   const saveField = async (payload: Record<string, unknown>) => {
     await api.patch(`/api/tasks/${task.id}`, payload);
@@ -137,8 +172,44 @@ export function TaskDetailPanel({
     setSelectedTags(next);
     await api.put(`/api/tasks/${task.id}/tags`, { tag_ids: next });
     setNewTag("");
+    setTagSuggestionsOpen(false);
+    setActiveTagSuggestion(0);
     await onTagsChanged?.();
     onChanged();
+  };
+
+  const selectTagSuggestion = async (tag: Tag) => {
+    if (selectedTags.includes(tag.id)) return;
+    const next = [...selectedTags, tag.id];
+    setSelectedTags(next);
+    await api.put("/api/tasks/" + task.id + "/tags", { tag_ids: next });
+    setNewTag("");
+    setTagSuggestionsOpen(false);
+    setActiveTagSuggestion(0);
+    onChanged();
+  };
+
+  const onTagInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setTagSuggestionsOpen(false);
+      return;
+    }
+    if (event.key === "ArrowDown" && tagSuggestionsOpen && tagSuggestionCount) {
+      event.preventDefault();
+      setActiveTagSuggestion((index) => Math.min(index + 1, tagSuggestionCount - 1));
+      return;
+    }
+    if (event.key === "ArrowUp" && tagSuggestionsOpen && tagSuggestionCount) {
+      event.preventDefault();
+      setActiveTagSuggestion((index) => Math.max(index - 1, 0));
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (tagSuggestions[activeTagSuggestion]) void selectTagSuggestion(tagSuggestions[activeTagSuggestion]);
+      else if (newTag.trim() && !exactTagExists) void addTag();
+    }
   };
 
   const toggleTag = async (tagId: number) => {
@@ -172,7 +243,14 @@ export function TaskDetailPanel({
   };
 
   return (
-    <div className={`inline-detail${docked ? " docked" : ""}`} onClick={(e) => e.stopPropagation()}>
+    <div
+      className={`inline-detail${docked ? " docked" : ""}${floating ? " floating" : ""}`}
+      role={floating ? "dialog" : undefined}
+      aria-label={floating ? "任务详情" : undefined}
+      ref={panelRef}
+      style={calculatedFloatingStyle ?? panelStyle}
+      onClick={(e) => e.stopPropagation()}
+    >
       {/* header 工具栏：完成态 + 日期 + 优先级（滴答 td-bar） */}
       <div className="td-bar">
         {onClose && (
@@ -269,17 +347,47 @@ export function TaskDetailPanel({
               </span>
           ))}
 
-          <input
-            className="td-chip-input"
-            placeholder="添加标签…"
-            value={newTag}
-            onChange={(e) => setNewTag(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") addTag(); }}
-            list={`task-${task.id}-tag-options`}
-          />
-          <datalist id={`task-${task.id}-tag-options`}>
-            {availableTags.filter((t) => !selectedTags.includes(t.id)).map((t) => <option key={t.id} value={t.name} />)}
-          </datalist>
+          <div className="td-chip-autocomplete" onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setTagSuggestionsOpen(false);
+          }}>
+            <input
+              className="td-chip-input"
+              placeholder="添加标签…"
+              value={newTag}
+              aria-label="添加标签"
+              aria-expanded={tagSuggestionsOpen}
+              aria-controls={"task-" + task.id + "-tag-suggestions"}
+              aria-autocomplete="list"
+              onFocus={() => { setTagSuggestionsOpen(true); setActiveTagSuggestion(0); }}
+              onChange={(e) => { setNewTag(e.target.value); setTagSuggestionsOpen(true); setActiveTagSuggestion(0); }}
+              onKeyDown={onTagInputKeyDown}
+            />
+            {tagSuggestionsOpen && (tagSuggestions.length > 0 || (newTag.trim() && !exactTagExists)) && (
+              <div className="td-chip-suggestions" id={"task-" + task.id + "-tag-suggestions"} role="listbox" aria-label="标签候选">
+                {tagSuggestions.map((tag, index) => (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    role="option"
+                    aria-selected={index === activeTagSuggestion}
+                    className={index === activeTagSuggestion ? "active" : ""}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => void selectTagSuggestion(tag)}
+                  >{tag.name}</button>
+                ))}
+                {newTag.trim() && !exactTagExists && (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={activeTagSuggestion === tagSuggestions.length}
+                    className={activeTagSuggestion === tagSuggestions.length ? "active create" : "create"}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => void addTag()}
+                  >创建“{newTag.trim()}”</button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

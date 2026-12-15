@@ -1,5 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe } from "vitest";
 import { expect, it } from "vitest";
 import { GlobalCalendarView } from "../web/src/views/GlobalCalendarView";
@@ -41,8 +43,8 @@ describe("feat-002 S-09 状态播报", () => {
 describe("feat-002 S-09 日历日期上下文", () => {
   it("AC-5：画布接收受控日期，重建后仍停在同一锚点", () => {
     const html = renderToStaticMarkup(React.createElement(CalendarShell, {
-      tasks: [], projects: [], view: "timeGridWeek", expandedTimeRange: false, activeDate: "2026-12-21",
-      onViewChange: () => {}, onToggleTimeRange: () => {}, onOpen: () => {},
+      tasks: [], projects: [], view: "timeGridWeek", activeDate: "2026-12-21",
+      onViewChange: () => {}, onOpen: () => {},
     }));
     expect(html).toContain('class="calendar-canvas"');
     expect(html).toContain('class="calendar-shell"');
@@ -50,9 +52,19 @@ describe("feat-002 S-09 日历日期上下文", () => {
 
   it("AC-5：未提供日期时仍可渲染，兼容既有调用方", () => {
     const html = renderToStaticMarkup(React.createElement(CalendarShell, {
-      tasks: [], projects: [], view: "timeGridWeek", expandedTimeRange: false,
-      onViewChange: () => {}, onToggleTimeRange: () => {}, onOpen: () => {},
+      tasks: [], projects: [], view: "timeGridWeek",
+      onViewChange: () => {}, onOpen: () => {},
     }));
     expect(html).toContain('class="calendar-shell"');
+  });
+
+  it("AC-5：日历详情浮层相对日历主区定位，不参与分栏挤压", () => {
+    const html = renderToStaticMarkup(React.createElement(GlobalCalendarView, {
+      projects, tags, onTagsChanged: () => {}, onChanged: () => {},
+    }));
+    expect(html).toContain('class="calendar-main"');
+    const css = readFileSync(join(process.cwd(), "web/src/styles.css"), "utf8");
+    expect(css).toContain(".calendar-main > .inline-detail.floating");
+    expect(css).toContain("transform: translate(-50%, -50%)");
   });
 });

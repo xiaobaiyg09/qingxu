@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { Project } from "../../types";
 
 export function CalendarFilters({
@@ -9,6 +10,8 @@ export function CalendarFilters({
   onProjectIdsChange: (ids: Array<number | "inbox"> | null) => void;
   onHideCompletedChange: (hidden: boolean) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const selected = projectIds ?? ["inbox" as const, ...projects.map((project) => project.id)];
   const isSelected = (id: number | "inbox") => selected.includes(id);
 
@@ -17,9 +20,26 @@ export function CalendarFilters({
     onProjectIdsChange(next.length === projects.length + 1 ? null : next);
   };
 
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <details className="calendar-filters">
-      <summary>项目筛选</summary>
+    <div className="calendar-filters" ref={rootRef}>
+      <button type="button" className="calendar-filters-summary" aria-expanded={open} onClick={() => setOpen((value) => !value)}>项目筛选</button>
+      {open && (
       <div className="calendar-filter-menu" role="group" aria-label="项目筛选">
         <div className="calendar-filter-actions">
           <button type="button" onClick={() => onProjectIdsChange(null)}>全选</button>
@@ -38,6 +58,7 @@ export function CalendarFilters({
           隐藏已完成
         </label>
       </div>
-    </details>
+      )}
+    </div>
   );
 }

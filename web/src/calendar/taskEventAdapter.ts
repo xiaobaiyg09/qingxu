@@ -15,12 +15,23 @@ export function taskToCalendarEvent(task: Task): CalendarTaskEvent | null {
     return { id: String(task.id), title: task.title, start: task.start_date, end: addDays(task.end_date, 1), allDay: true };
   }
   if (!task.start_time || !task.end_time) return null;
+  // 跨天且持续 24 小时及以上的定时任务，按滴答语义视为未确定具体时间的全天任务，不渲染成整天长条。
+  const spanMinutes = totalSpanMinutes(task);
+  if (task.end_date > task.start_date && spanMinutes >= 24 * 60) {
+    return { id: String(task.id), title: task.title, start: task.start_date, end: addDays(task.end_date, 1), allDay: true };
+  }
   return {
     id: String(task.id), title: task.title,
     start: `${task.start_date}T${task.start_time}`,
     end: `${task.end_date}T${task.end_time}`,
     allDay: false,
   };
+}
+
+function totalSpanMinutes(task: Task): number {
+  const start = Date.parse(`${task.start_date}T${task.start_time}:00`);
+  const end = Date.parse(`${task.end_date}T${task.end_time}:00`);
+  return (end - start) / 60_000;
 }
 
 export function calendarEventToSchedule(event: CalendarTaskEvent): ScheduleDraft {

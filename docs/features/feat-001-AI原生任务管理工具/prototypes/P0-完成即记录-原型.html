@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P0 形态原型 · 完成即记录 / 三段式进展</title>
+<style>
+  :root {
+    --primary: #4772fa;
+    --bg: #1c1c1c;
+    --rail: #242424;
+    --panel: rgba(255, 255, 255, 0.03);
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.14);
+    --t80: rgba(255, 255, 255, 0.8);
+    --t60: rgba(255, 255, 255, 0.6);
+    --t40: rgba(255, 255, 255, 0.4);
+    --t25: rgba(255, 255, 255, 0.25);
+    --green: #0cce9c;
+    --amber: #faa80c;
+    --red: #e13e39;
+    --hover: rgba(255, 255, 255, 0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: #fff;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  button { border: 0; background: none; cursor: pointer; }
+  input, textarea { background: none; border: 0; outline: none; }
+  ::selection { background: rgba(71, 114, 250, 0.35); }
+
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ---------- 侧栏 ---------- */
+  .rail {
+    width: 50px; flex: 0 0 50px; background: var(--rail);
+    border-right: 1px solid var(--line); display: flex; flex-direction: column;
+    align-items: center; padding: 14px 0; gap: 6px;
+  }
+  .rail-logo {
+    width: 28px; height: 28px; border-radius: 8px; background: var(--primary);
+    display: grid; place-items: center; font-weight: 700; font-size: 13px; margin-bottom: 10px;
+  }
+  .rail-dot { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--t40); font-size: 15px; }
+  .rail-dot.on { background: rgba(71, 114, 250, 0.18); color: #a9bdff; }
+
+  .sidebar {
+    width: 216px; flex: 0 0 216px; background: var(--rail);
+    border-right: 1px solid var(--line); padding: 16px 10px; overflow-y: auto;
+  }
+  .sb-title { font-size: 12px; color: var(--t40); padding: 6px 10px; letter-spacing: .02em; }
+  .sb-item {
+    display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 10px;
+    border-radius: 8px; color: var(--t60); font-size: 13px; width: 100%; text-align: left;
+  }
+  .sb-item:hover { background: var(--hover); color: var(--t80); }
+  .sb-item.on { background: rgba(71, 114, 250, 0.16); color: #fff; }
+  .sb-item .count { margin-left: auto; font-size: 11px; color: var(--t40); }
+  .sb-sep { height: 1px; background: var(--line); margin: 12px 8px; }
+  .pdot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+  .sb-warn { margin-left: auto; color: var(--amber); font-size: 11px; }
+
+  /* ---------- 主区 ---------- */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar {
+    height: 52px; flex: 0 0 52px; display: flex; align-items: center; gap: 10px;
+    padding: 0 22px; border-bottom: 1px solid var(--line);
+  }
+  .crumb { font-size: 13px; color: var(--t40); }
+  .topbar h1 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .spacer { flex: 1; }
+  .mode-switch {
+    display: flex; align-items: center; gap: 2px; background: rgba(255,255,255,.05);
+    border-radius: 9px; padding: 3px;
+  }
+  .mode-switch button {
+    height: 26px; padding: 0 11px; border-radius: 7px; font-size: 12px; color: var(--t40);
+  }
+  .mode-switch button.on { background: rgba(255,255,255,.12); color: #fff; }
+
+  .scroll { flex: 1; overflow-y: auto; padding: 18px 22px 40px; }
+  .meta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+    border-radius: 6px; font-size: 12px; background: rgba(255,255,255,.06); color: var(--t60);
+  }
+  .chip.green { background: rgba(12, 206, 156, .12); color: var(--green); }
+  .chip.amber { background: rgba(250, 168, 12, .13); color: var(--amber); }
+  .chip.link { cursor: pointer; }
+  .chip.link:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .meta-text { font-size: 12px; color: var(--t40); }
+  .meta-text b { color: var(--t80); font-weight: 500; }
+
+  .progress-line { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--primary); border-radius: 2px; transition: width .35s ease; }
+  .bar-num { font-size: 12px; color: var(--t40); min-width: 82px; text-align: right; }
+
+  .cols { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(380px, 1.05fr); gap: 16px; align-items: start; }
+  @media (max-width: 980px) { .cols { grid-template-columns: 1fr; } .sidebar { display: none; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  }
+  .card-head {
+    display: flex; align-items: center; gap: 8px; padding: 11px 14px;
+    border-bottom: 1px solid var(--line); min-height: 44px;
+  }
+  .card-head h2 { font-size: 13px; font-weight: 600; }
+  .card-head .hint { font-size: 11px; color: var(--t40); }
+  .card-head .grow { flex: 1; }
+
+  /* 任务 */
+  .task { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .task:last-child { border-bottom: 0; }
+  .task:hover { background: rgba(255,255,255,.03); }
+  .check {
+    width: 17px; height: 17px; flex: 0 0 17px; margin-top: 1px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,.3); display: grid; place-items: center;
+    transition: background .15s, border-color .15s;
+  }
+  .check:hover { border-color: var(--primary); }
+  .check svg { width: 10px; height: 10px; opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s; }
+  .task.done .check { background: var(--green); border-color: var(--green); }
+  .task.done .check svg { opacity: 1; transform: scale(1); }
+  .task-body { flex: 1; min-width: 0; }
+  .task-title { font-size: 13.5px; line-height: 1.5; }
+  .task.done .task-title { color: var(--t40); text-decoration: line-through; }
+  .task-sub { font-size: 11.5px; color: var(--t40); margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .task-sub .auto { color: #8fa9ff; }
+  .task-justdone { animation: pulse 1.2s ease; }
+  @keyframes pulse { 0% { background: rgba(12,206,156,.16); } 100% { background: transparent; } }
+
+  /* 起草卡 */
+  .draft {
+    margin: 12px; border: 1px solid rgba(71, 114, 250, .5); border-radius: 10px;
+    background: rgba(71, 114, 250, .09); padding: 11px 12px; animation: slidein .2s ease;
+  }
+  @keyframes slidein { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+  .draft-top { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #a9bdff; margin-bottom: 7px; }
+  .draft-done { font-size: 13px; color: var(--t80); margin-bottom: 9px; }
+  .draft-done b { font-weight: 600; color: #fff; }
+  .mini-field { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+  .mini-field label { font-size: 11.5px; color: var(--t40); flex: 0 0 44px; }
+  .mini-field input {
+    flex: 1; height: 28px; padding: 0 9px; border-radius: 6px;
+    background: rgba(0,0,0,.22); border: 1px solid var(--line); font-size: 12.5px;
+  }
+  .mini-field input:focus { border-color: rgba(71,114,250,.7); }
+  .draft-actions { display: flex; gap: 7px; margin-top: 9px; align-items: center; }
+  .draft-actions .note { font-size: 11px; color: var(--t25); margin-left: auto; }
+  .btn { height: 28px; padding: 0 12px; border-radius: 7px; font-size: 12.5px; color: var(--t60); }
+  .btn:hover { background: var(--hover); color: #fff; }
+  .btn.primary { background: var(--primary); color: #fff; }
+  .btn.primary:hover { background: #3c65e8; }
+  .btn.ghost { color: var(--t40); }
+
+  /* 三段式录入 */
+  .composer { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .composer-single {
+    display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px;
+    border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.18);
+  }
+  .composer-single:focus-within { border-color: rgba(71,114,250,.7); }
+  .composer-single input { flex: 1; height: 100%; font-size: 13px; }
+  .composer-single input::placeholder { color: var(--t25); }
+  .composer-single .kbd {
+    font-size: 10.5px; color: var(--t25); border: 1px solid var(--line-strong);
+    border-radius: 4px; padding: 1px 5px;
+  }
+  .composer-expanded { display: none; }
+  .composer.open .composer-single { display: none; }
+  .composer.open .composer-expanded { display: block; animation: slidein .18s ease; }
+  .field { margin-bottom: 8px; }
+  .field label { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--t40); margin-bottom: 4px; }
+  .field label .req { color: var(--amber); font-size: 10px; }
+  .field input, .field textarea {
+    width: 100%; padding: 8px 10px; border-radius: 7px; font-size: 13px; line-height: 1.5;
+    background: rgba(0,0,0,.2); border: 1px solid var(--line); resize: none;
+  }
+  .field input:focus, .field textarea:focus { border-color: rgba(71,114,250,.7); }
+  .composer-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .composer-actions .hint { font-size: 11px; color: var(--t25); margin-left: auto; }
+
+  /* 时间线 */
+  .timeline { padding: 4px 14px 8px; }
+  .log { position: relative; padding: 12px 0 12px 16px; border-left: 2px solid rgba(71,114,250,.45); }
+  .log + .log { margin-top: 2px; }
+  .log::before {
+    content: ""; position: absolute; left: -5px; top: 16px; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--primary);
+  }
+  .log.new::before { background: var(--green); }
+  .log-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+  .log-date { font-size: 11px; color: var(--t40); font-variant-numeric: tabular-nums; }
+  .log-tag { font-size: 10px; color: var(--green); }
+  .log-row { display: flex; gap: 7px; font-size: 13px; line-height: 1.6; margin-top: 3px; }
+  .log-row .k {
+    flex: 0 0 42px; font-size: 11px; color: var(--t25); padding-top: 2px; text-align: right;
+  }
+  .log-row .v { flex: 1; color: var(--t80); }
+  .log-row.stuck .v { color: #ffb4b0; }
+  .log-row.next .v { color: #a9bdff; }
+  .empty { padding: 26px 14px; text-align: center; color: var(--t25); font-size: 12.5px; }
+
+  .foot-note { margin-top: 14px; font-size: 11.5px; color: var(--t25); line-height: 1.7; }
+  .foot-note code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 4px; border-radius: 3px; }
+
+  /* 提示条 */
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 12px);
+    background: #2b2b2b; border: 1px solid var(--line-strong); border-radius: 9px;
+    padding: 9px 10px 9px 14px; display: flex; align-items: center; gap: 12px;
+    font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45); z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast .undo { color: #a9bdff; font-size: 12.5px; padding: 2px 6px; border-radius: 5px; }
+  .toast .undo:hover { background: rgba(71,114,250,.16); }
+
+  /* 定格演示用：首次打开时的引导 */
+  .guide {
+    display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; margin-bottom: 14px;
+    border-radius: 9px; background: rgba(250,168,12,.08); border: 1px solid rgba(250,168,12,.22);
+    font-size: 12px; line-height: 1.65; color: #ffd58a;
+  }
+  .guide b { color: #ffe2ae; font-weight: 600; }
+  .guide .x { margin-left: auto; color: var(--t40); padding: 0 4px; }
+  .guide .x:hover { color: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="rail">
+    <div class="rail-logo">AI</div>
+    <div class="rail-dot on">◷</div>
+    <div class="rail-dot">▤</div>
+    <div class="rail-dot">◫</div>
+    <div class="rail-dot">◎</div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sb-title">清单</div>
+    <button class="sb-item"><span>▤</span> 收集箱 <span class="count">3</span></button>
+    <button class="sb-item"><span>◷</span> 今天 <span class="count">2</span></button>
+    <button class="sb-item"><span>▦</span> 本周 <span class="count">4</span></button>
+    <button class="sb-item"><span>☰</span> 所有 <span class="count">9</span></button>
+    <div class="sb-sep"></div>
+    <div class="sb-title">关注项目</div>
+    <button class="sb-item on"><span class="pdot" style="background:#4772fa"></span> AI原生任务管理工具</button>
+    <button class="sb-item"><span class="pdot" style="background:#9b59b6"></span> 日常生活待办 <span class="sb-warn">卡住</span></button>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <span class="crumb">项目 /</span>
+      <h1><span class="pdot" style="background:#4772fa"></span> AI原生任务管理工具</h1>
+      <span class="spacer"></span>
+      <div class="mode-switch" role="group" aria-label="形态对照">
+        <button id="modeOld" type="button">现状</button>
+        <button id="modeNew" class="on" type="button">新形态</button>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="guide" id="guide">
+        <span>◈</span>
+        <div>
+          <b>点左边任务的圆圈</b>，右边会自动起草一条进展，你只需补一句。<br/>
+          或在右边直接记：<b>做了什么 / 卡在哪 / 下一步</b>，前两行可以留空。
+        </div>
+        <button class="x" id="guideClose" aria-label="关闭提示">✕</button>
+      </div>
+
+      <div class="meta-row">
+        <span class="chip green" id="healthChip">● 正常</span>
+        <span class="chip link">活跃 ▾</span>
+        <span class="meta-text">最近进展 <b id="lastLog">2 天前</b></span>
+        <span class="meta-text">下一步：<b id="nextAction">补齐前端 G1-G5 缺口</b></span>
+        <span class="meta-text" id="streakText">本周已记 2 天</span>
+      </div>
+
+      <div class="progress-line">
+        <div class="bar"><i id="barFill" style="width:25%"></i></div>
+        <span class="bar-num" id="barNum">1 / 4 完成</span>
+      </div>
+
+      <div class="cols">
+        <section class="card">
+          <div class="card-head">
+            <h2>任务</h2>
+            <span class="hint" id="taskHint">完成时自动起草进展</span>
+            <span class="grow"></span>
+            <button class="btn ghost" type="button">＋ 添加</button>
+          </div>
+          <div id="taskList"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>进展记录</h2>
+            <span class="hint">按时间倒序</span>
+            <span class="grow"></span>
+            <span class="hint" id="logCount">2 条</span>
+          </div>
+
+          <div class="composer" id="composer">
+            <div class="composer-single" id="singleRow">
+              <input id="singleInput" placeholder="这个项目最近做了什么…" autocomplete="off" />
+              <span class="kbd">Enter</span>
+            </div>
+            <div class="composer-expanded">
+              <div class="field">
+                <label>做了什么 <span class="req">必填</span></label>
+                <input id="fDone" placeholder="例如：完成了数据库表和项目接口" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label>卡在哪 <span style="color:var(--t25)">可选</span></label>
+                <input id="fStuck" placeholder="例如：跨午夜拖拽还没复现" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label>下一步 <span style="color:var(--t25)">可选</span></label>
+                <input id="fNext" placeholder="例如：明天先写一个复现用例" autocomplete="off" />
+              </div>
+              <div class="composer-actions">
+                <button class="btn" id="composerCancel" type="button">取消</button>
+                <button class="btn primary" id="composerSave" type="button">记下</button>
+                <span class="hint">⌘ + Enter 保存 · Esc 收起</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="draftSlot"></div>
+          <div class="timeline" id="timeline"></div>
+        </section>
+      </div>
+
+      <p class="foot-note">
+        原型说明：左右并排只是为了对照两条路径，正式形态仍是项目详情页内的标签页。数据为演示数据，
+        刷新即还原。切到「现状」可以对比现在的单输入框与无自动记录。
+      </p>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast">
+  <span id="toastText">已记录</span>
+  <button class="undo" id="undoBtn" type="button">撤销</button>
+</div>
+
+<script>
+(() => {
+  const TODAY = "2026-12-14";
+  const seedTasks = [
+    { id: 1, title: "搭建项目骨架", done: false, due: "今天" },
+    { id: 2, title: "初始化数据库表", done: true, due: "12-12" },
+    { id: 3, title: "补齐前端 G1-G5 缺口", done: false, due: "本周" },
+    { id: 4, title: "设计 P0 记录形态", done: false, due: "无日期" },
+  ];
+  const seedLogs = [
+    {
+      id: 2, date: "2026-12-13",
+      done: "定了项目管理的三个缺口：记录成本、回顾节奏、卡住处理。",
+      stuck: "", next: "把 P0 形态做成可点原型。"
+    },
+    {
+      id: 1, date: "2026-12-12",
+      done: "完成了数据库设计和后端 API。",
+      stuck: "", next: ""
+    },
+  ];
+
+  let tasks = seedTasks.map(t => ({ ...t }));
+  let logs = seedLogs.map(l => ({ ...l }));
+  let mode = "new";
+  let draft = null;
+  let lastAction = null;
+  let toastTimer = null;
+  let nextLogId = 10;
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const checkSvg = () => {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 12 12");
+    s.innerHTML = '<path d="M2 6.2 4.7 9 10 3.2" fill="none" stroke="#0b1a16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    return s;
+  };
+  const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+  const relDay = (date) => {
+    const d = daysBetween(date, TODAY);
+    if (d <= 0) return "今天";
+    if (d === 1) return "昨天";
+    return d + " 天前";
+  };
+  const fmtDate = (date) => date.slice(5).replace("-", "/");
+
+  function renderTasks() {
+    const list = $("taskList");
+    list.innerHTML = "";
+    tasks.forEach((t) => {
+      const row = el("div", "task" + (t.done ? " done" : "") + (t.flash ? " task-justdone" : ""));
+      const btn = el("button", "check");
+      btn.type = "button";
+      btn.setAttribute("role", "checkbox");
+      btn.setAttribute("aria-checked", String(t.done));
+      btn.setAttribute("aria-label", (t.done ? "取消完成：" : "完成：") + t.title);
+      btn.appendChild(checkSvg());
+      btn.addEventListener("click", () => toggleTask(t.id));
+
+      const body = el("div", "task-body");
+      body.appendChild(el("div", "task-title", t.title));
+      const sub = el("div", "task-sub");
+      sub.appendChild(el("span", null, t.due));
+      if (t.done && mode === "new") {
+        sub.appendChild(el("span", "auto", "已记入进展"));
+      }
+      body.appendChild(sub);
+      row.appendChild(btn);
+      row.appendChild(body);
+      list.appendChild(row);
+      t.flash = false;
+    });
+  }
+
+  function renderDraft() {
+    const slot = $("draftSlot");
+    slot.innerHTML = "";
+    if (!draft) return;
+    const box = el("div", "draft");
+    const top = el("div", "draft-top");
+    top.appendChild(el("span", null, "✦"));
+    top.appendChild(el("span", null, "从刚才的完成动作起草"));
+    box.appendChild(top);
+    const done = el("div", "draft-done");
+    done.innerHTML = '完成了 <b>' + escapeHtml(draft.title) + "</b>";
+    box.appendChild(done);
+
+    box.appendChild(miniField("draftStuck", "卡在哪", "没有卡住就不填"));
+    box.appendChild(miniField("draftNext", "下一步", "例如：明天继续做列表页"));
+
+    const actions = el("div", "draft-actions");
+    const save = el("button", "btn primary", "记下");
+    save.type = "button";
+    save.addEventListener("click", saveDraft);
+    const ignore = el("button", "btn ghost", "忽略");
+    ignore.type = "button";
+    ignore.addEventListener("click", () => { draft = null; renderDraft(); });
+    actions.appendChild(save);
+    actions.appendChild(ignore);
+    actions.appendChild(el("span", "note", "1 次点击即可，补充可选"));
+    box.appendChild(actions);
+    slot.appendChild(box);
+    const first = $("draftNext");
+    if (first) setTimeout(() => first.focus(), 30);
+  }
+
+  function miniField(id, label, placeholder) {
+    const wrap = el("div", "mini-field");
+    const lab = el("label", null, label);
+    lab.setAttribute("for", id);
+    const input = document.createElement("input");
+    input.id = id;
+    input.placeholder = placeholder;
+    input.autocomplete = "off";
+    wrap.appendChild(lab);
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function renderTimeline() {
+    const box = $("timeline");
+    box.innerHTML = "";
+    $("logCount").textContent = logs.length + " 条";
+    if (!logs.length) {
+      box.appendChild(el("div", "empty", "还没有进展记录。完成一个任务，这里会自动出现草稿。"));
+      return;
+    }
+    logs.forEach((l) => {
+      const item = el("div", "log" + (l.fresh ? " new" : ""));
+      const head = el("div", "log-head");
+      head.appendChild(el("span", "log-date", fmtDate(l.date)));
+      if (l.fresh) head.appendChild(el("span", "log-tag", "刚刚"));
+      item.appendChild(head);
+      if (l.done) item.appendChild(logRow("做了什么", l.done, ""));
+      if (l.stuck) item.appendChild(logRow("卡在哪", l.stuck, "stuck"));
+      if (l.next) item.appendChild(logRow("下一步", l.next, "next"));
+      box.appendChild(item);
+      l.fresh = false;
+    });
+  }
+
+  function logRow(k, v, cls) {
+    const row = el("div", "log-row" + (cls ? " " + cls : ""));
+    row.appendChild(el("span", "k", k));
+    row.appendChild(el("span", "v", v));
+    return row;
+  }
+
+  function renderStats() {
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    const pct = total ? Math.round(done / total * 100) : 0;
+    $("barFill").style.width = pct + "%";
+    $("barNum").textContent = done + " / " + total + " 完成 · " + pct + "%";
+
+    const dates = [...new Set(logs.map(l => l.date))].sort().reverse();
+    const latest = dates[0];
+    $("lastLog").textContent = latest ? relDay(latest) : "还没有";
+    const thisWeek = dates.filter(d => {
+      const diff = daysBetween(d, TODAY);
+      return diff >= 0 && diff < 7;
+    }).length;
+    $("streakText").textContent = "本周已记 " + thisWeek + " 天";
+
+    const stale = latest ? daysBetween(latest, TODAY) >= 3 : true;
+    const health = $("healthChip");
+    if (stale) {
+      health.className = "chip amber";
+      health.textContent = "● 需要关注";
+    } else {
+      health.className = "chip green";
+      health.textContent = "● 正常";
+    }
+    renderTasks();
+    renderDraft();
+    renderTimeline();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function toggleTask(id) {
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    t.done = !t.done;
+    t.flash = true;
+    if (t.done && mode === "new") {
+      draft = { taskId: t.id, title: t.title };
+    }
+    if (!t.done && draft && draft.taskId === t.id) draft = null;
+    renderStats();
+  }
+
+  function saveDraft() {
+    if (!draft) return;
+    const stuck = ($("draftStuck") || {}).value || "";
+    const next = ($("draftNext") || {}).value || "";
+    const entry = {
+      id: nextLogId++, date: TODAY, done: "完成了「" + draft.title + "」",
+      stuck: stuck.trim(), next: next.trim(), fresh: true,
+    };
+    logs.unshift(entry);
+    draft = null;
+    lastAction = { type: "add", entry };
+    renderStats();
+    showToast("已记入进展", true);
+  }
+
+  function saveComposer() {
+    const done = $("fDone").value.trim();
+    if (!done) { $("fDone").focus(); return; }
+    const entry = {
+      id: nextLogId++, date: TODAY, done,
+      stuck: $("fStuck").value.trim(), next: $("fNext").value.trim(), fresh: true,
+    };
+    logs.unshift(entry);
+    resetComposer();
+    lastAction = { type: "add", entry };
+    renderStats();
+    showToast("已记入进展", true);
+  }
+
+  function resetComposer() {
+    $("composer").classList.remove("open");
+    $("fDone").value = "";
+    $("fStuck").value = "";
+    $("fNext").value = "";
+    $("singleInput").value = "";
+  }
+
+  function openComposer() {
+    if (mode === "old") return;
+    const single = $("singleInput").value.trim();
+    $("composer").classList.add("open");
+    if (single) $("fDone").value = single;
+    setTimeout(() => $("fDone").focus(), 20);
+  }
+
+  function showToast(text, undoable) {
+    const toast = $("toast");
+    $("toastText").textContent = text;
+    $("undoBtn").style.display = undoable ? "" : "none";
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 4000);
+  }
+
+  function undo() {
+    if (!lastAction || lastAction.type !== "add") return;
+    logs = logs.filter(l => l.id !== lastAction.entry.id);
+    lastAction = null;
+    $("toast").classList.remove("show");
+    renderStats();
+    showToast("已撤销", false);
+  }
+
+  function setMode(next) {
+    mode = next;
+    $("modeOld").classList.toggle("on", next === "old");
+    $("modeNew").classList.toggle("on", next === "new");
+    $("taskHint").textContent = next === "old" ? "完成后需手动记录" : "完成时自动起草进展";
+    if (next === "old") {
+      resetComposer();
+      $("composer").classList.add("old-mode");
+      draft = null;
+    } else {
+      $("composer").classList.remove("old-mode");
+    }
+    renderStats();
+  }
+
+  // 事件绑定
+  $("modeOld").addEventListener("click", () => setMode("old"));
+  $("modeNew").addEventListener("click", () => setMode("new"));
+  $("singleInput").addEventListener("focus", openComposer);
+  $("singleInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); openComposer(); }
+  });
+  $("composerSave").addEventListener("click", saveComposer);
+  $("composerCancel").addEventListener("click", resetComposer);
+  $("composer").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") resetComposer();
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveComposer(); }
+  });
+  $("undoBtn").addEventListener("click", undo);
+  $("guideClose").addEventListener("click", () => $("guide").remove());
+
+  renderStats();
+})();
+</script>
+</body>
+</html>

@@ -1,8 +1,10 @@
 import type { ScheduleDraft } from "./scheduleRules";
+import type { CalendarAnchor } from "./popoverPosition";
 
 export interface TimeSelection {
   start: string;
   end: string;
+  anchor?: Pick<CalendarAnchor, "top" | "left">;
 }
 
 function minutes(time: string): number {
@@ -10,7 +12,7 @@ function minutes(time: string): number {
   return hour * 60 + minute;
 }
 
-// 选区长度不足一小时时补足一小时，落点仍是开始时间；
+// 拖选按 15 分钟粒度保存；单击空白格至少生成 15 分钟；
 // 选区跨日时按真实结束时刻保存，超出当天 24:00 的结束时间落到次日对应钟点。
 export function selectionToSchedule(selection: TimeSelection): ScheduleDraft {
   const startDate = selection.start.slice(0, 10);
@@ -20,7 +22,7 @@ export function selectionToSchedule(selection: TimeSelection): ScheduleDraft {
   const dayOffset = daysBetween(startDate, endDate);
   const startMinutes = minutes(startTime);
   const endMinutes = dayOffset * 24 * 60 + minutes(endTime);
-  const span = Math.max(60, endMinutes - startMinutes);
+  const span = Math.max(15, endMinutes - startMinutes);
   const end = startMinutes + span;
   const endDay = Math.floor(end / (24 * 60));
   return {

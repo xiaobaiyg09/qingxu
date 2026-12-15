@@ -79,4 +79,25 @@ describe("S-05 标签（多对多）", () => {
     expect(linkCount).toBe(0);
     expect(tagExists).toBe(1);
   });
+
+  it("AC-5：按标签查询只返回关联的顶层任务并保留已完成任务", async () => {
+    const tagged = await createTask("已完成的订单任务");
+    const other = await createTask("其他任务");
+    const child = await createTask("订单子任务");
+    db.prepare("UPDATE tasks SET status='done', parent_id=? WHERE id=?").run(tagged.id, child.id);
+    db.prepare("UPDATE tasks SET status='done' WHERE id=?").run(tagged.id);
+    const tag = await createTag("订单");
+    for (const task of [tagged, child]) {
+      await app.inject({
+        method: "PUT",
+        url: `/api/tasks/${task.id}/tags`,
+        payload: { tag_ids: [tag.id] },
+      });
+    }
+
+    const res = await app.inject({ method: "GET", url: `/api/tasks?tag_id=${tag.id}` });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().map((task: { id: number }) => task.id)).toEqual([tagged.id]);
+    expect(other.id).not.toBe(tagged.id);
+  });
 });

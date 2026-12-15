@@ -22,7 +22,7 @@ function dateParts(value: string): [number, number, number] {
 }
 
 function payloadFromDraft(draft: DatePickerDraft): ScheduleDraft {
-  const { mode: _mode, dirty: _dirty, ...payload } = draft;
+  const { mode: _mode, dirty: _dirty, timeMemory: _timeMemory, ...payload } = draft;
   return payload;
 }
 

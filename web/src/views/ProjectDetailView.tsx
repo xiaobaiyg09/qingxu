@@ -8,6 +8,7 @@ import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { KanbanBoard } from "../components/KanbanBoard";
 import { ProjectCalendarView } from "../components/calendar/ProjectCalendarView";
 import { useLayout } from "../components/LayoutContext";
+import type { CalendarAnchor } from "../calendar/popoverPosition";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "活跃", paused: "暂停", someday: "Someday", completed: "已完成", archived: "归档",
@@ -39,6 +40,7 @@ export function ProjectDetailView({
   const [stuck, setStuck] = useState(false);
   const [view, setView] = useState<"list" | "kanban" | "calendar">("list");
   const [calendarRefresh, setCalendarRefresh] = useState(0);
+  const [detailAnchor, setDetailAnchor] = useState<CalendarAnchor | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [quickAdd, setQuickAdd] = useState("");
   const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
@@ -73,7 +75,7 @@ export function ProjectDetailView({
       .catch(() => {});
   };
 
-  useEffect(() => { load(); }, [id]);
+  useEffect(() => { setExpandedId(null); setDetailAnchor(null); load(); }, [id]);
 
   const notify = () => onChanged?.();
   const selectedTask = tasks.find((task) => task.id === expandedId) ?? null;
@@ -318,6 +320,8 @@ export function ProjectDetailView({
               onOpenTask={setExpandedId}
               onChanged={() => { load(); notify(); }}
               refreshToken={calendarRefresh}
+              onOpenAnchor={setDetailAnchor}
+              onStartDraft={() => { setExpandedId(null); setDetailAnchor(null); }}
             />
           )}
         </div>
@@ -329,8 +333,10 @@ export function ProjectDetailView({
             tags={tags}
             onTagsChanged={onTagsChanged}
             onChanged={() => { load(); loadSubtaskProgress(selectedTask.id); setCalendarRefresh((v) => v + 1); notify(); }}
-            onClose={() => setExpandedId(null)}
+            onClose={() => { setExpandedId(null); setDetailAnchor(null); }}
             docked
+            floating={view === "calendar"}
+            floatingAnchor={view === "calendar" ? detailAnchor : null}
           />
         )}
       </div>
