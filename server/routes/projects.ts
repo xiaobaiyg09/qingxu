@@ -1,6 +1,8 @@
 import { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
 
+const PROJECT_ICONS = new Set(["folder", "flags", "calendar-classic", "people-body", "timeline", "tag"]);
+
 // 项目 CRUD。删除级联删除其下任务/干系人/进展/沟通记录（PRD R17）。
 export function registerProjectRoutes(app: FastifyInstance, db: Database.Database): void {
   const now = () => new Date().toISOString();
@@ -51,7 +53,8 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
   });
 
   app.post("/api/projects", async (req, reply) => {
-    const { name, color, group_name, goal, notes, due_date, status } = req.body as {
+    const { name, color, icon, group_name, goal, notes, due_date, status } = req.body as {
+      icon?: string;
       name?: string;
       color?: string;
       group_name?: string;
@@ -64,10 +67,10 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     const ts = now();
     const info = db
       .prepare(
-        `INSERT INTO projects(name, color, group_name, status, goal, notes, due_date, created_at, updated_at)
-         VALUES(?,?,?,?,?,?,?,?,?)`
+        `INSERT INTO projects(name, color, group_name, status, goal, notes, due_date, created_at, updated_at, icon)
+         VALUES(?,?,?,?,?,?,?,?,?,?)`
       )
-      .run(name, color ?? null, group_name ?? null, status ?? "active", goal ?? null, notes ?? null, due_date ?? null, ts, ts);
+      .run(name, color === undefined ? "#0090FF" : color, group_name ?? null, status ?? "active", goal ?? null, notes ?? null, due_date ?? null, ts, ts, icon ?? "folder");
     const row = db.prepare("SELECT * FROM projects WHERE id=?").get(info.lastInsertRowid);
     return reply.code(201).send(row);
   });
@@ -80,7 +83,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     const body = req.body as Record<string, unknown>;
     const fields: string[] = [];
     const values: unknown[] = [];
-    const allowed = ["name", "color", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned"];
+    const allowed = ["name", "color", "icon", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned"];
     for (const key of allowed) {
       if (key in body) {
         fields.push(`${key}=?`);

@@ -9,6 +9,7 @@ export interface Project {
   id: number;
   name: string;
   color: string | null;
+  icon: "folder" | "flags" | "calendar-classic" | "people-body" | "timeline" | "tag";
   group_name: string | null;
   status: ProjectStatus;
   goal: string | null;

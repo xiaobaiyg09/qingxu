@@ -80,8 +80,8 @@ CREATE TABLE IF NOT EXISTS progress_logs (
 
 export function initDb(db: Database.Database): void {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version >= 1) return;
-  migrateToScheduleV1(db);
+  if (version >= 2) return;
+  migrateToLatest(db);
 }
 
 function migrateProjectPinned(db: Database.Database): void {
@@ -146,6 +146,17 @@ function migrateToScheduleV1(db: Database.Database): void {
   migrate();
 }
 
+function migrateToLatest(db: Database.Database): void {
+  db.transaction(() => {
+    if ((db.pragma("user_version", { simple: true }) as number) < 1) migrateToScheduleV1(db);
+    const columns = db.prepare("PRAGMA table_info(projects)").all() as { name: string }[];
+    if (!columns.some((column) => column.name === "icon")) {
+      db.exec("ALTER TABLE projects ADD COLUMN icon TEXT NOT NULL DEFAULT 'folder'");
+    }
+    db.pragma("user_version = 2");
+  })();
+}
+
 export async function initializeDatabase(
   db: Database.Database,
   dbPath: string,
@@ -153,12 +164,12 @@ export async function initializeDatabase(
   now = new Date()
 ): Promise<void> {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version >= 1) return;
+  if (version >= 2) return;
 
   if (!existedBeforeOpen || dbPath === ":memory:") {
-    migrateToScheduleV1(db);
+    migrateToLatest(db);
     return;
   }
 
-  await runMigrationWithBackup(db, dbPath, () => migrateToScheduleV1(db), now);
+  await runMigrationWithBackup(db, dbPath, () => migrateToLatest(db), now);
 }
