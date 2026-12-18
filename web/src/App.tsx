@@ -4,7 +4,6 @@ import { projectTheme } from "./projectTheme";
 import { api } from "./api";
 import type { Project, Tag, Task } from "./types";
 import { IconSprite } from "./icons/Sprite";
-import { Icon } from "./icons/Icon";
 import { Sidebar } from "./components/Sidebar";
 import { LayoutContext } from "./components/LayoutContext";
 import { ListView } from "./views/ListView";

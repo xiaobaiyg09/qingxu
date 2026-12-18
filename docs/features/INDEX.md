@@ -5,3 +5,4 @@
 | feat-001 | AI原生任务管理工具 | developing | 2026-12-12 | | | `docs/features/feat-001-AI原生任务管理工具/` |
 | feat-002 | 时间段与全局日历 | developing | 2026-12-13 | | | `docs/features/feat-002-时间段与全局日历/` |
 | feat-003 | 项目管理增强 | developing | 2026-12-14 | | | `docs/features/feat-003-项目管理增强/` |
+| feat-004 | 项目即空间 | developing | 2026-12-18 | | | `docs/features/feat-004-项目即空间/` |

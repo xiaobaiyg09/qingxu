@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>项目详情 · 项目即空间</title>
+  <link rel="stylesheet" href="css/workspace.css">
+  <script src="js/theme-demo.js"></script>
+</head>
+<body>
+  <div class="app-shell" id="app">
+    <div id="sidebar-root"></div>
+    <main class="workspace" id="workspace">
+      <header class="topbar">
+        <button class="tool-button" id="collapse" aria-label="收起侧栏" title="收起侧栏"><span id="collapse-icon"></span></button>
+        <div class="topbar-title" id="crumb"></div>
+        <button class="tool-button" id="pin" aria-label="关注项目" title="关注项目"><span id="pin-icon"></span></button>
+        <button class="tool-button" aria-label="排序" title="排序"><span id="sort-icon"></span></button>
+        <button class="tool-button" aria-label="更多" title="更多"><span id="more-icon"></span></button>
+      </header>
+      <section id="detail-root"></section>
+    </main>
+  </div>
+
+<script>
+(function () {
+  const D = window.ProjectDemo;
+  const params = new URLSearchParams(location.search);
+  const id = Number(params.get("id")) || D.activeId();
+  const forcedError = params.get("error") === "1";
+  const project = forcedError ? null : D.get(id);
+  const detail = document.getElementById("detail-root");
+  document.getElementById("collapse-icon").innerHTML = D.iconSvg("project-list");
+  document.getElementById("sort-icon").innerHTML = D.iconSvg("sort");
+  document.getElementById("more-icon").innerHTML = D.iconSvg("more");
+
+  if (!project) {
+    document.title = "项目加载失败 · 项目即空间";
+    detail.innerHTML = '<div class="detail-error"><strong>项目加载失败</strong><p>当前项目没有可用数据。应用已恢复默认外观。</p><button class="btn" id="retry">重新加载</button> <a class="btn" href="projects.html">返回项目目录</a></div>';
+    document.getElementById("retry").onclick = () => { location.href = "project-detail.html?id=" + id; };
+    return;
+  }
+
+  D.setActive(project.id);
+  D.applyTheme(project);
+  const sidebar = document.getElementById("sidebar-root");
+  const focused = D.projects.filter((p) => p.pinned);
+  sidebar.innerHTML = '<aside class="sidebar"><div class="sidebar-head"><div class="workspace-name"><span class="project-icon" style="--project-color:' + D.primary(project) + '">' + D.iconSvg(project.icon) + '</span><span class="workspace-label">' + project.name + '</span></div><span>⌄</span></div><div class="sidebar-scroll">' +
+    '<div class="nav-group"><a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("all-list") + '</span><span class="nav-label">所有</span></a><a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("inbox-list") + '</span><span class="nav-label">收集箱</span></a><a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("today-list") + '</span><span class="nav-label">今天</span></a><a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("today-list") + '</span><span class="nav-label">本周</span></a></div>' +
+    '<div class="divider"></div><div class="nav-group"><a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("project-list") + '</span><span class="nav-label">全部项目</span></a><div class="nav-caption">关注项目</div>' +
+    focused.map((p) => '<a class="nav-item' + (p.id === project.id ? ' active' : '') + '" href="project-detail.html?id=' + p.id + '" style="--project-color:' + D.primary(p) + '"><span class="item-icon">' + D.iconSvg(p.icon || "folder") + '</span><span class="nav-label">' + p.name + '</span>' + (p.pinned ? '<span class="side-star" title="已关注">★</span>' : '') + (p.id === project.id ? '<span class="tiny-dot" style="background:' + D.primary(p) + '"></span>' : '') + '</a>').join("") +
+    '</div><div class="divider"></div><div class="nav-group"><div class="nav-caption">标签</div><a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("tag") + '</span><span class="nav-label">工作</span></a></div></div></aside>';
+
+  document.getElementById("crumb").textContent = "项目　›　" + project.name + "　›　列表";
+  document.getElementById("pin-icon").innerHTML = D.iconSvg("star");
+  document.getElementById("pin").classList.toggle("active", !!project.pinned);
+  document.getElementById("pin").onclick = () => {
+    D.togglePin(project.id);
+    location.reload();
+  };
+  document.getElementById("collapse").onclick = () => {
+    const shell = document.getElementById("app");
+    shell.classList.toggle("collapsed");
+  };
+  document.getElementById("workspace").classList.add("themed");
+
+  detail.innerHTML = '<div class="page-content"><div class="project-identity"><span class="project-icon" style="--project-color:' + D.primary(project) + '">' + D.iconSvg(project.icon) + '</span><div><h1>' + project.name + '</h1><p>' + (project.goal || "当前工作空间 · 示例数据") + '</p></div></div>' +
+    '<div class="project-meta"><span class="status-pill">' + (project.status === "paused" ? "暂停" : project.status === "someday" ? "Someday" : "活跃") + '</span><span>进度 62%</span><span class="meta-badge">下一步：整理项目计划</span><span class="palette-preview" aria-label="项目主题色"><i class="swatch" style="background:' + D.theme(project).primary + '"></i><i class="swatch" style="background:' + D.theme(project).soft + '"></i><i class="swatch" style="background:' + D.theme(project).deep + '"></i></span></div>' +
+    '<div class="info-row" role="tablist"><button class="info-tab active" data-info="stakeholders">干系人</button><button class="info-tab" data-info="progress">进展记录</button><button class="info-tab" data-info="notes">备注</button></div><div id="info-panel" class="help-text" style="margin:0 0 15px;padding:0 4px">项目资料沿用现有内容（示例）</div>' +
+    '<div class="view-tabs" role="tablist"><button class="view-tab active" data-view="list">列表</button><button class="view-tab" data-view="kanban">看板</button><button class="view-tab" data-view="calendar">日历</button></div><div id="task-area"></div></div>';
+
+  const infoCopy = { stakeholders: "干系人信息（示例）", progress: "进展记录（示例）", notes: "项目备注（示例）" };
+  detail.querySelectorAll("[data-info]").forEach((button) => button.onclick = () => {
+    detail.querySelectorAll("[data-info]").forEach((b) => b.classList.toggle("active", b === button));
+    document.getElementById("info-panel").textContent = infoCopy[button.dataset.info];
+  });
+  const taskArea = document.getElementById("task-area");
+  const tasks = ["确认自动主题色方案", "更新项目计划", "整理本周进展"];
+  function showView(view) {
+    detail.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+    document.getElementById("crumb").textContent = "项目　›　" + project.name + "　›　" + (view === "list" ? "列表" : view === "kanban" ? "看板" : "日历");
+    if (view === "list") {
+      taskArea.innerHTML = '<div class="task-list">' + tasks.map((name, i) => '<label class="task-row"><input class="task-check" type="checkbox"><span>' + name + '</span><span class="task-date">' + (i === 0 ? "今天" : "") + '</span></label>').join("") + '</div>';
+      taskArea.querySelectorAll(".task-check").forEach((box) => box.onchange = () => box.closest(".task-row").classList.toggle("done", box.checked));
+    } else if (view === "kanban") {
+      taskArea.innerHTML = '<div class="view-placeholder">待办　　　　进行中　　　　已完成<br><br>沿用现有看板视图</div>';
+    } else {
+      taskArea.innerHTML = '<div class="view-placeholder">周一　　 周二　　 周三　　 周四　　 周五<br><br>沿用现有项目日历视图</div>';
+    }
+  }
+  detail.querySelectorAll("[data-view]").forEach((button) => button.onclick = () => showView(button.dataset.view));
+  showView("list");
+})();
+</script>
+</body>
+</html>

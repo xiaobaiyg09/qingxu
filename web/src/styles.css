@@ -3123,7 +3123,6 @@ body {
 }
 .project-edit-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
 .project-edit-row .detail-input, .project-edit-row .project-icon-options, .project-edit-row .project-theme-picker, .project-edit-row .project-form-error { grid-column: 1 / -1; }
-.project-edit-row.saving .project-icon-options, .project-edit-row.saving .project-theme-picker { pointer-events: none; opacity: .6; }
 .project-card-emblem { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; background: #f0f4f3; border: 1px solid #dbe6e3; border-radius: 9px; }
 .project-card-emblem svg { width: 18px; height: 18px; }
 @media (max-width: 600px) {

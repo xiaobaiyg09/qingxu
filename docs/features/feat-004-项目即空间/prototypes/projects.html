@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>项目目录 · 项目即空间</title>
+  <link rel="stylesheet" href="css/workspace.css">
+  <script src="js/theme-demo.js"></script>
+</head>
+<body>
+  <div class="app-shell" id="app">
+    <div id="sidebar-root"></div>
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-title">项目　›　全部项目</div>
+        <button class="tool-button" aria-label="排序" title="排序"><span id="sort-icon"></span></button>
+        <button class="tool-button" aria-label="更多" title="更多"><span id="more-icon"></span></button>
+      </header>
+      <section class="page-content">
+        <div class="page-heading">
+          <div class="heading-icon" id="heading-icon"></div>
+          <div><h1>全部项目</h1><p>项目目录 · 使用 OpenBoard 项目主题（示例数据）</p></div>
+        </div>
+
+        <div class="section-toolbar">
+          <div class="filter-tabs" id="filters" role="group" aria-label="项目状态筛选"></div>
+          <button class="btn btn-primary" id="new-project">＋ 新建项目</button>
+        </div>
+
+        <div class="project-grid" id="project-grid"></div>
+      </section>
+    </main>
+  </div>
+
+<script>
+(function () {
+  const D = window.ProjectDemo;
+  const root = document.getElementById("sidebar-root");
+  root.innerHTML = '<aside class="sidebar"><div class="sidebar-head"><div class="workspace-name"><span class="project-icon" style="--project-color:#4d7e76">' + D.iconSvg("folder") + '</span><span class="workspace-label">我的工作台</span></div><span>⌄</span></div><div class="sidebar-scroll"><div class="nav-group">' +
+    '<a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("all-list") + '</span><span class="nav-label">所有</span></a>' +
+    '<a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("inbox-list") + '</span><span class="nav-label">收集箱</span></a>' +
+    '<a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("today-list") + '</span><span class="nav-label">今天</span></a></div>' +
+    '<div class="divider"></div><div class="nav-group"><div class="nav-project-head"><a class="nav-item active" href="projects.html"><span class="item-icon">' + D.iconSvg("project-list") + '</span><span class="nav-label">全部项目</span></a><button class="sidebar-add" id="sidebar-add" aria-label="新建项目" title="新建项目">＋</button></div><div class="nav-caption">关注项目</div>' +
+    D.projects.filter((p) => p.pinned).map((p) => '<a class="nav-item" href="project-detail.html?id=' + p.id + '" style="--project-color:' + D.primary(p) + '"><span class="item-icon">' + D.iconSvg(p.icon) + '</span><span class="nav-label">' + p.name + '</span><span class="tiny-dot" style="background:' + D.primary(p) + '"></span></a>').join("") +
+    '</div><div class="divider"></div><div class="nav-group"><div class="nav-caption">标签</div><a class="nav-item" href="projects.html"><span class="item-icon">' + D.iconSvg("tag") + '</span><span class="nav-label">工作</span></a></div></div></aside>';
+  root.querySelector(".sidebar").insertAdjacentHTML("beforeend", '<form class="sidebar-create" id="create-form" hidden><div class="create-name-row"><button type="button" class="create-icon-button" id="create-icon-button" aria-label="选择项目图标">' + D.iconSvg("folder") + '</button><input type="text" id="new-name" placeholder="项目名称" aria-label="项目名称" maxlength="80"></div><div class="create-icon-options" id="create-icon-options" hidden></div><button type="button" class="btn theme-open-button" id="create-theme-button">选择主题…</button><div class="create-theme-panel" id="create-theme-panel" hidden></div><button class="btn btn-primary create-submit" id="create-submit" type="submit" disabled>创建项目</button><button type="button" class="btn create-cancel" id="create-cancel">取消</button><div class="create-error" id="create-error" role="alert"></div></form>');
+  const sidebar = root.querySelector(".sidebar");
+  document.getElementById("sort-icon").innerHTML = D.iconSvg("sort");
+  document.getElementById("more-icon").innerHTML = D.iconSvg("more");
+  document.getElementById("heading-icon").innerHTML = D.iconSvg("project-list");
+
+  const filterNames = ["活跃", "暂停", "Someday", "已完成", "归档", "全部"];
+  let editingId = null;
+  let editDraft = null;
+  let createIcon = "folder";
+  let createColors = ["#0090FF"];
+  let createMode = "system";
+  let createOpacity = 46;
+  let createGrain = 46;
+  let createPalettePage = 0;
+  let filterStatus = "全部";
+  const grid = document.getElementById("project-grid");
+
+  function colorPicker(colors, prefix, palette = D.palette) {
+    return '<div class="theme-picker"><div class="theme-swatches" role="group" aria-label="项目主题色，单选">' + palette.map((color) =>
+      '<button type="button" class="theme-swatch' + ((colors[0] === color) ? ' selected' : '') + (color === null ? ' no-color' : '') + '" data-color="' + (color || '') + '" data-prefix="' + prefix + '" aria-label="' + (color || '无颜色') + '" aria-pressed="' + (colors[0] === color) + '"' + (color ? ' style="--swatch:' + color + '"' : '') + '></button>'
+    ).join("") + '</div></div>';
+  }
+  function iconPicker(value, onClickName) {
+    return '<div class="icon-options">' + D.icons.map(([key, label]) => '<button type="button" class="icon-choice' + (value === key ? ' selected' : '') + '" data-icon="' + key + '" aria-pressed="' + (value === key) + '">' + D.iconSvg(key) + '<span>' + label + '</span></button>').join("") + '</div>';
+  }
+  function settingsMarkup(project, prefix) {
+    const icon = project ? project.icon : createIcon;
+    const colors = project ? (project.theme_colors || [D.primary(project)]) : createColors;
+    return '<div class="settings-grid"><div class="field-label">项目图标</div><div class="icon-picker" data-prefix="' + prefix + '">' + iconPicker(icon) + '</div>' +
+      '<div class="field-label">主题</div><div class="theme-controls">' + colorPicker(colors, prefix) + '</div></div>';
+  }
+  function renderSettings(prefix, project) {
+    const panel = document.querySelector('[data-settings="' + prefix + '"]');
+    if (!panel) return;
+    panel.innerHTML = settingsMarkup(project, prefix);
+    panel.querySelectorAll("[data-icon]").forEach((button) => button.addEventListener("click", () => {
+      if (project) project.icon = button.dataset.icon;
+      else createIcon = button.dataset.icon;
+      renderSettings(prefix, project);
+    }));
+    panel.querySelectorAll("[data-color]").forEach((button) => button.addEventListener("click", () => {
+      const color = button.dataset.color;
+      const next = [color];
+      if (project) { project.theme_colors = next; project.color = next[0]; }
+      else createColors = next;
+      renderSettings(prefix, project);
+    }));
+  }
+  function editCard(project) {
+    return '<div class="project-card" onclick="event.stopPropagation()"><form class="edit-form" data-edit="' + project.id + '">' +
+      '<div class="quick-add" style="margin:0 0 12px"><input type="text" name="name" value="' + project.name.replaceAll('"', '&quot;') + '" aria-label="项目名称" maxlength="80"><button type="submit" class="btn btn-primary">保存</button><button type="button" class="btn cancel-edit">取消</button></div>' +
+      '<div class="settings-panel" data-settings="edit-' + project.id + '" style="margin:0">' + settingsMarkup(project, 'edit-' + project.id) + '</div></form></div>';
+  }
+  function card(project, index) {
+    const pcolor = D.primary(project);
+    const id = project.id;
+    const progress = [62, 38, 74, 20][index % 4];
+    const title = project.name.replaceAll('"', '&quot;');
+    return '<article class="project-card" data-card="' + id + '" style="--project-color:' + pcolor + '" tabindex="0" aria-label="打开项目 ' + title + '">' +
+      '<div class="project-card-head"><div class="project-title"><span class="project-icon">' + D.iconSvg(project.icon || "folder") + '</span><strong>' + title + '</strong></div>' +
+      '<div class="card-actions"><button class="icon-action pin-button' + (project.pinned ? ' on' : '') + '" data-pin="' + id + '" title="' + (project.pinned ? '取消关注标记' : '标记关注') + '" aria-label="' + (project.pinned ? '取消关注标记' : '标记关注') + '">' + D.iconSvg("star") + '</button>' +
+      '<button class="icon-action edit-button" data-edit-id="' + id + '" title="编辑" aria-label="编辑项目">' + D.iconSvg("edit") + '</button>' +
+      '<button class="icon-action danger delete-button" data-delete="' + id + '" title="删除" aria-label="删除项目">' + D.iconSvg("trash") + '</button></div></div>' +
+      '<div class="project-sub">' + (project.group || "未分组") + '</div><div class="progress-line"><span style="width:' + progress + '%"></span></div>' +
+      '<div class="card-foot"><span>进度 ' + progress + '% · 示例数据</span><span class="card-palette" aria-label="项目主题色">' + (project.theme_colors || [pcolor]).map((color) => '<i class="swatch" style="background:' + color + '"></i>').join("") + '</span></div></article>';
+  }
+  function render() {
+    document.getElementById("filters").innerHTML = filterNames.map((name) => '<button type="button" class="filter-tab' + (filterStatus === name ? ' active' : '') + '" data-filter="' + name + '" aria-pressed="' + (filterStatus === name) + '">' + name + '</button>').join("");
+    document.querySelectorAll("[data-filter]").forEach((b) => b.onclick = () => { filterStatus = b.dataset.filter; render(); });
+    const projects = D.projects;
+    const stateMap = { "活跃": "active", "暂停": "paused", "Someday": "someday", "已完成": "completed", "归档": "archived" };
+    const visible = projects.filter((p) => filterStatus === "全部" || p.status === stateMap[filterStatus]);
+    if (!visible.length) grid.innerHTML = '<div class="empty-state"><strong>还没有项目</strong><span>创建一个开始管理</span></div>';
+    else grid.innerHTML = visible.map((p, i) => editingId === p.id ? editCard(editDraft) : card(p, i)).join("");
+    grid.querySelectorAll("[data-card]").forEach((el) => {
+      const open = () => { D.setActive(el.dataset.card); location.href = 'project-detail.html?id=' + el.dataset.card; };
+      el.addEventListener("click", (e) => { if (!e.target.closest("button, form, input")) open(); });
+      el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    });
+    grid.querySelectorAll("[data-pin]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); D.togglePin(b.dataset.pin); render(); });
+    grid.querySelectorAll("[data-edit-id]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); editingId = Number(b.dataset.editId); editDraft = { ...D.get(editingId) }; render(); renderSettings('edit-' + editingId, editDraft); });
+    grid.querySelectorAll("[data-delete]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const p = D.get(b.dataset.delete); if (p && confirm('确定删除项目「' + p.name + '」？')) { D.remove(p.id); render(); } });
+    grid.querySelectorAll("[data-edit]").forEach((form) => {
+      const p = editDraft;
+      renderSettings('edit-' + p.id, p);
+      form.addEventListener("click", (e) => e.stopPropagation());
+      form.onsubmit = async (e) => {
+        e.preventDefault(); const name = form.elements.name.value.trim();
+        if (!name) { form.elements.name.focus(); form.insertAdjacentHTML('beforeend', '<div class="form-error" role="alert">请输入项目名称</div>'); return; }
+        const button = form.querySelector('[type="submit"]'); button.disabled = true; button.textContent = '保存中…';
+        await new Promise((resolve) => setTimeout(resolve, 180));
+        if (D.update(p.id, { name, icon: p.icon, sidebar_mode: p.sidebar_mode, theme_colors: p.theme_colors })) {
+          editingId = null; editDraft = null; notice('项目外观已保存'); render();
+        } else { button.disabled = false; button.textContent = '重试保存'; notice('保存失败，请重试', true); }
+      };
+      form.querySelector(".cancel-edit").onclick = () => { editingId = null; editDraft = null; render(); };
+    });
+  }
+  function notice(text, error = false) {
+    const el = document.getElementById("create-notice");
+    if (el) { el.textContent = text; el.classList.toggle("error", error); }
+  }
+  const form = document.getElementById("create-form");
+  let originalPreview = null;
+  const themeProperties = ["--frame-bg", "--sidebar-bg", "--accent", "--accent-soft", "--accent-deep", "--sidebar-fg", "--sidebar-muted", "--sidebar-hover", "--create-opacity", "--create-grain"];
+  function openCreate() {
+    if (!originalPreview) originalPreview = Object.fromEntries(themeProperties.map((property) => [property, getComputedStyle(document.documentElement).getPropertyValue(property).trim()]));
+    sidebar.classList.add("creating"); form.hidden = false; document.getElementById("new-name").focus();
+  }
+  function closeCreate() {
+    sidebar.classList.remove("creating"); form.hidden = true; document.getElementById("create-theme-panel").hidden = true;
+    if (originalPreview) {
+      themeProperties.forEach((property) => document.documentElement.style.setProperty(property, originalPreview[property]));
+      document.body.classList.remove("sidebar-dark");
+      originalPreview = null;
+    }
+  }
+  function previewTheme() {
+    const color = createColors[0] === null ? null : (createColors[0] || "#0090FF");
+    D.applyTheme({ color, theme_colors: createColors, sidebar_mode: createMode, sidebar_opacity: createOpacity, sidebar_grain: createGrain });
+  }
+  function showThemePicker() {
+    const panel = document.getElementById("create-theme-panel");
+    panel.hidden = !panel.hidden;
+    if (panel.hidden) return;
+    const page = D.palettePages[createPalettePage];
+    panel.innerHTML = '<div class="theme-color-head"><button type="button" class="palette-page" data-page="-1" ' + (createPalettePage === 0 ? 'disabled' : '') + ' aria-label="上一组颜色">‹</button><span>' + page.name + '</span><button type="button" class="palette-page" data-page="1" ' + (createPalettePage === D.palettePages.length - 1 ? 'disabled' : '') + ' aria-label="下一组颜色">›</button></div>' + colorPicker(createColors, "create-pop", page.colors);
+    panel.querySelectorAll("[data-page]").forEach((button) => button.onclick = () => { createPalettePage += Number(button.dataset.page); panel.hidden = true; showThemePicker(); });
+    panel.querySelectorAll("[data-color]").forEach((button) => button.onclick = () => {
+      const color = button.dataset.color || null;
+      createColors = [color];
+      previewTheme(); panel.hidden = true; showThemePicker();
+    });
+
+  }
+  document.getElementById("new-project").onclick = openCreate;
+  document.getElementById("sidebar-add").onclick = openCreate;
+  document.getElementById("create-theme-button").onclick = showThemePicker;
+  document.getElementById("create-cancel").onclick = () => { closeCreate(); document.getElementById("new-name").value = ""; createIcon = "folder"; createColors = ["#0090FF"]; createMode = "system"; createOpacity = 46; createGrain = 46; createPalettePage = 0; document.getElementById("create-icon-button").innerHTML = D.iconSvg(createIcon); document.getElementById("create-icon-options").innerHTML = iconPicker(createIcon); };
+  document.getElementById("create-icon-button").onclick = () => { const options = document.getElementById("create-icon-options"); options.hidden = !options.hidden; };
+  document.getElementById("create-icon-options").innerHTML = iconPicker(createIcon);
+  document.getElementById("create-icon-options").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-icon]"); if (!button) return;
+    createIcon = button.dataset.icon; document.getElementById("create-icon-button").innerHTML = D.iconSvg(createIcon); document.getElementById("create-icon-options").innerHTML = iconPicker(createIcon); document.getElementById("create-icon-options").hidden = true;
+  });
+  document.getElementById("new-name").addEventListener("input", (event) => { document.getElementById("create-submit").disabled = !event.target.value.trim(); });
+  form.onsubmit = async (e) => {
+    e.preventDefault(); const input = document.getElementById("new-name"); const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    const button = document.getElementById("create-submit"); button.disabled = true; button.textContent = "创建中…";
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    const project = D.create({ name, icon: createIcon, theme_colors: createColors, sidebar_mode: createMode, sidebar_opacity: createOpacity, sidebar_grain: createGrain });
+    if (!project) { button.disabled = false; button.textContent = "创建项目"; document.getElementById("create-error").textContent = "创建失败，请重试"; return; }
+    closeCreate(); input.value = ""; createIcon = "folder"; createColors = ["#0090FF"]; createMode = "system"; createOpacity = 46; createGrain = 46; createPalettePage = 0; document.getElementById("create-icon-button").innerHTML = D.iconSvg(createIcon); document.getElementById("create-icon-options").innerHTML = iconPicker(createIcon); button.disabled = true; button.textContent = "创建项目"; render();
+  };
+  render();
+})();
+</script>
+</body>
+</html>
