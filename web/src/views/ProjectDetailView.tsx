@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { projectTheme } from "../projectTheme";
 import { api } from "../api";
 import type { Project, Task, Tag, ProgressLog, Stakeholder, CommunicationLog } from "../types";
 import { Icon } from "../icons/Icon";
@@ -163,7 +164,7 @@ export function ProjectDetailView({
       </div>
 
       <div className="project-identity">
-        <div className="project-identity-icon" style={{ color: project.color || "var(--dida-primary)" }}>
+        <div className="project-identity-icon" style={{ color: projectTheme(project.color)["--space-text"], background: projectTheme(project.color)["--space-color"] }}>
           <Icon name={project.icon || "folder"} />
         </div>
         <div className="project-identity-copy">
