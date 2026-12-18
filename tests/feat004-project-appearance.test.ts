@@ -32,4 +32,35 @@ describe("feat-004 S-01 项目外观持久化", () => {
     const defaulted = await app.inject({ method: "POST", url: "/api/projects", payload: { name: "默认" } });
     expect(defaulted.json()).toMatchObject({ icon: "folder", color: "#0090FF" });
   });
+  it("AC-4：非法外观字段拒绝且不部分更新，空白名称不创建", async () => {
+    const app = setup();
+    const created = (await app.inject({ method: "POST", url: "/api/projects", payload: { name: "原项目" } })).json();
+    for (const payload of [{ icon: "unknown" }, { icon: null }, { color: "red" }, { color: 42 }, { name: "  " }]) {
+      expect((await app.inject({ method: "POST", url: "/api/projects", payload: { name: "新项目", ...payload } })).statusCode).toBe(400);
+      expect((await app.inject({ method: "PATCH", url: `/api/projects/${created.id}`, payload: { name: "不该保存", ...payload } })).statusCode).toBe(400);
+    }
+    expect((await app.inject({ method: "GET", url: `/api/projects/${created.id}` })).json().name).toBe("原项目");
+    expect((await app.inject({ method: "GET", url: "/api/projects" })).json()).toHaveLength(1);
+  });
+  it("AC-1/2：版本1磁盘库升级先备份，保留颜色和任务，重复启动不重复备份", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "feat004-")); directories.push(dir);
+    const dbPath = join(dir, "app.sqlite");
+    const db = new Database(dbPath); databases.push(db);
+    initDb(db);
+    db.exec("ALTER TABLE projects DROP COLUMN icon; PRAGMA user_version=1");
+    db.prepare("INSERT INTO projects(name,color,created_at,updated_at) VALUES(?,?,?,?)").run("保留", "#123456", "t", "t");
+    db.prepare("INSERT INTO projects(name,color,created_at,updated_at) VALUES(?,?,?,?)").run("无色", null, "t", "t");
+    db.prepare("INSERT INTO tasks(title,created_at,updated_at) VALUES(?,?,?)").run("任务", "t", "t");
+    await initializeDatabase(db, dbPath, true);
+    expect(db.pragma("user_version", { simple: true })).toBe(2);
+    const app = buildApp(db); apps.push(app);
+    expect((await app.inject({ method: "GET", url: "/api/projects/1" })).json()).toMatchObject({ name: "保留", color: "#123456", icon: "folder" });
+    expect((await app.inject({ method: "GET", url: "/api/projects/2" })).json()).toMatchObject({ color: null, icon: "folder" });
+    const backups = await readdir(join(dir, "backups"));
+    expect(backups.some((name) => name.endsWith(".bak"))).toBe(true);
+    await initializeDatabase(db, dbPath, true);
+    expect(await readdir(join(dir, "backups"))).toEqual(backups);
+    expect((await app.inject({ method: "GET", url: "/api/tasks?filter=all" })).json()).toHaveLength(1);
+  });
+
 });
