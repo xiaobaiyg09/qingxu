@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import { Routes, Route, useParams, useLocation, useNavigate } from "react-router-dom";
 import { projectTheme } from "./projectTheme";
 import { api } from "./api";
@@ -18,13 +18,24 @@ export function App() {
   const [creatingProject, setCreatingProject] = useState(false);
   const [previewColor, setPreviewColor] = useState<string | null>("#0090FF");
   const [activeTheme, setProjectTheme] = useState<Project | null>(null);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+  const [projectsError, setProjectsError] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
+  const projectsRequest = useRef(0);
   const loadProjects = () => {
-    api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
+    const request = ++projectsRequest.current;
+    setProjectsLoading(true); setProjectsError(false);
+    api.get<Project[]>("/api/projects").then((data) => {
+      if (request === projectsRequest.current) setProjects(data);
+    }).catch(() => {
+      if (request === projectsRequest.current) setProjectsError(true);
+    }).finally(() => {
+      if (request === projectsRequest.current) setProjectsLoading(false);
+    });
   };
 
   const loadAllTasks = () => {
@@ -71,7 +82,7 @@ export function App() {
             <Route path="/all" element={<ListView title="所有" filter="all" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/calendar" element={<GlobalCalendarView projects={projects} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/tag/:id" element={<TagListRoute tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
-            <Route path="/projects" element={<ProjectsView projects={projects} reload={loadProjects} />} />
+            <Route path="/projects" element={<ProjectsView projects={projects} reload={loadProjects} loading={projectsLoading} error={projectsError} />} />
             <Route path="/project/:id" element={<ProjectDetailView key={location.pathname} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
           </Routes>
         </main>

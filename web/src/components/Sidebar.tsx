@@ -1,5 +1,6 @@
+import { ProjectCreateForm } from "./ProjectCreateForm";
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { api } from "../api";
 import type { Project, Tag, Task } from "../types";
 import { Icon } from "../icons/Icon";
@@ -21,7 +22,10 @@ export function Sidebar({
   onTagsChanged: () => void | Promise<void>;
   onProjectsChanged?: () => void;
 }) {
-  const { sidebarCollapsed, toggleSidebar } = useLayout();
+  const { sidebarCollapsed, toggleSidebar, creatingProject, startCreateProject } = useLayout();
+  const location = useLocation();
+  const activeId = /^\/project\/(\d+)$/.exec(location.pathname)?.[1];
+  const activeProject = projects.find((project) => String(project.id) === activeId);
   const [addingTag, setAddingTag] = useState(false);
   const [newTag, setNewTag] = useState("");
   const now = new Date();
@@ -75,7 +79,7 @@ export function Sidebar({
   return (
     <aside className="sidebar">
       <div className="sidebar-chrome">
-        <i /><i /><i />
+        <span className="sidebar-workspace-name">{activeProject?.name || "我的工作台"}</span>
         <button
           className="sidebar-collapse-btn"
           title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
@@ -84,12 +88,13 @@ export function Sidebar({
           <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
       </div>
-      <div className="sidebar-scroll">
+      {creatingProject ? <ProjectCreateForm onCreated={() => onProjectsChanged?.()} /> : <div className="sidebar-scroll">
         {/* 智能清单 */}
         <div className="sidebar-section">
           {smartItems.map((item) => (
             <NavLink
               key={item.to}
+              aria-label={item.label}
               to={item.to}
               className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}
             >
@@ -106,21 +111,22 @@ export function Sidebar({
 
         {/* 项目目录入口与关注项目是父子层级：全部项目进入完整目录，关注项目作为快捷入口。 */}
         <div className="sidebar-section">
-          <NavLink to="/projects" className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}>
+          <div className="sidebar-project-heading"><NavLink aria-label="全部项目" to="/projects" className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}>
             <span className="item-icon">
               <Icon name="folder" />
             </span>
             <span className="item-label">全部项目</span>
-          </NavLink>
+          </NavLink><button className="sidebar-project-add" aria-label="新建项目" title="新建项目" onClick={startCreateProject}><Icon name="add-small" /></button></div>
           <div className="sidebar-section-title focused-projects-title">关注项目</div>
           {focusedProjects.map((p) => (
             <NavLink
               key={p.id}
+              aria-label={p.name}
               to={`/project/${p.id}`}
               className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}
             >
               <span className="item-icon">
-                <Icon name="normal-list" />
+                <Icon name={p.icon || "folder"} />
               </span>
               <span className="item-label">{p.name}</span>
               {p.stuck === true && (
@@ -166,7 +172,7 @@ export function Sidebar({
           )}
           {tags.map((tag) => (
             <div className="sidebar-tag-row" key={tag.id}>
-              <NavLink to={`/tag/${tag.id}`} className={({ isActive }) => `sidebar-item sidebar-tag-item${isActive ? " active" : ""}`}>
+              <NavLink aria-label={tag.name} to={`/tag/${tag.id}`} className={({ isActive }) => `sidebar-item sidebar-tag-item${isActive ? " active" : ""}`}>
                 <span className="item-icon"><Icon name="tag" /></span>
                 <span className="item-label">{tag.name}</span>
               </NavLink>
@@ -182,7 +188,7 @@ export function Sidebar({
           ))}
           {!addingTag && tags.length === 0 && <div className="sidebar-tag-empty">暂无标签</div>}
         </div>
-      </div>
+      </div>}
 
     </aside>
   );
