@@ -6,7 +6,7 @@ import { CalendarDraftPanel } from "../web/src/components/calendar/CalendarDraft
 import type { Project } from "../web/src/types";
 
 const projects: Project[] = [
-  { id: 3, name: "项目三", color: "#4772fa", group_name: null, status: "active", goal: null, notes: null, due_date: null, next_action_task_id: null, next_action_text: null, pinned: 0, created_at: "", updated_at: "" },
+  { id: 3, name: "项目三", color: "#4772fa", icon: "folder", group_name: null, status: "active", goal: null, notes: null, due_date: null, next_action_task_id: null, next_action_text: null, pinned: 0, created_at: "", updated_at: "" },
 ];
 
 describe("feat-002 S-12 空白时间轴快速创建", () => {

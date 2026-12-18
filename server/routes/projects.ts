@@ -3,7 +3,8 @@ import type Database from "better-sqlite3";
 
 const PROJECT_ICONS = new Set(["folder", "flags", "calendar-classic", "people-body", "timeline", "tag"]);
 
-function appearanceError(body: Record<string, unknown>): string | null {
+function appearanceError(body: unknown): string | null {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return "project body must be an object";
   if ("icon" in body && (typeof body.icon !== "string" || !PROJECT_ICONS.has(body.icon))) return "invalid project icon";
   if ("color" in body && body.color !== null && (typeof body.color !== "string" || !/^#[0-9a-f]{6}$/i.test(body.color))) return "invalid project color";
   if ("name" in body && (typeof body.name !== "string" || !body.name.trim())) return "name is required";
@@ -60,7 +61,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
   });
 
   app.post("/api/projects", async (req, reply) => {
-    const error = appearanceError((req.body ?? {}) as Record<string, unknown>);
+    const error = appearanceError(req.body);
     if (error) return reply.code(400).send({ error });
     const { name, color, icon, group_name, goal, notes, due_date, status } = req.body as {
       icon?: string;

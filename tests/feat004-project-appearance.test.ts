@@ -42,6 +42,13 @@ describe("feat-004 S-01 项目外观持久化", () => {
     expect((await app.inject({ method: "GET", url: `/api/projects/${created.id}` })).json().name).toBe("原项目");
     expect((await app.inject({ method: "GET", url: "/api/projects" })).json()).toHaveLength(1);
   });
+  it("AC-4：标量和数组请求体返回400", async () => {
+    const app = setup();
+    for (const payload of ['"abc"', '42', '[]', 'null']) {
+      const res = await app.inject({ method: "POST", url: "/api/projects", headers: { "content-type": "application/json" }, payload });
+      expect(res.statusCode).toBe(400);
+    }
+  });
   it("AC-1/2：版本1磁盘库升级先备份，保留颜色和任务，重复启动不重复备份", async () => {
     const dir = await mkdtemp(join(tmpdir(), "feat004-")); directories.push(dir);
     const dbPath = join(dir, "app.sqlite");
