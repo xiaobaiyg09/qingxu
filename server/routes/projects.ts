@@ -3,6 +3,13 @@ import type Database from "better-sqlite3";
 
 const PROJECT_ICONS = new Set(["folder", "flags", "calendar-classic", "people-body", "timeline", "tag"]);
 
+function appearanceError(body: Record<string, unknown>): string | null {
+  if ("icon" in body && (typeof body.icon !== "string" || !PROJECT_ICONS.has(body.icon))) return "invalid project icon";
+  if ("color" in body && body.color !== null && (typeof body.color !== "string" || !/^#[0-9a-f]{6}$/i.test(body.color))) return "invalid project color";
+  if ("name" in body && (typeof body.name !== "string" || !body.name.trim())) return "name is required";
+  return null;
+}
+
 // 项目 CRUD。删除级联删除其下任务/干系人/进展/沟通记录（PRD R17）。
 export function registerProjectRoutes(app: FastifyInstance, db: Database.Database): void {
   const now = () => new Date().toISOString();
@@ -53,6 +60,8 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
   });
 
   app.post("/api/projects", async (req, reply) => {
+    const error = appearanceError((req.body ?? {}) as Record<string, unknown>);
+    if (error) return reply.code(400).send({ error });
     const { name, color, icon, group_name, goal, notes, due_date, status } = req.body as {
       icon?: string;
       name?: string;
@@ -81,6 +90,8 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     if (!existing) return reply.code(404).send({ error: "not found" });
 
     const body = req.body as Record<string, unknown>;
+    const error = appearanceError(body);
+    if (error) return reply.code(400).send({ error });
     const fields: string[] = [];
     const values: unknown[] = [];
     const allowed = ["name", "color", "icon", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned"];

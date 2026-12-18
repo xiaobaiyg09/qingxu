@@ -53,7 +53,7 @@ describe("feat-002 S-02 排期字段迁移与版本化启动", () => {
 
     await initializeDatabase(db, dbPath, true, new Date(2026, 11, 13, 15, 0, 0));
 
-    expect(db.pragma("user_version", { simple: true })).toBe(1);
+    expect(db.pragma("user_version", { simple: true })).toBe(2);
     expect(scheduleColumns(db)).toEqual(expect.arrayContaining([
       "schedule_type", "start_date", "end_date", "start_time", "end_time",
     ]));
@@ -108,7 +108,7 @@ describe("feat-002 S-02 排期字段迁移与版本化启动", () => {
 
     await initializeDatabase(db, dbPath, false);
 
-    expect(db.pragma("user_version", { simple: true })).toBe(1);
+    expect(db.pragma("user_version", { simple: true })).toBe(2);
     expect(scheduleColumns(db)).toContain("schedule_type");
     await expect(access(join(dir, "backups"))).rejects.toThrow();
     db.close();
@@ -118,7 +118,7 @@ describe("feat-002 S-02 排期字段迁移与版本化启动", () => {
     const db = new Database(":memory:");
     initDb(db);
 
-    expect(db.pragma("user_version", { simple: true })).toBe(1);
+    expect(db.pragma("user_version", { simple: true })).toBe(2);
     expect(scheduleColumns(db)).toContain("schedule_type");
     db.close();
   });
