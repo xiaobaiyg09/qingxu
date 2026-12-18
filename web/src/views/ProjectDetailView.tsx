@@ -53,11 +53,14 @@ export function ProjectDetailView({
   // 项目管理数据提到父级，便于在标签上显示计数
   const [stakeholders, setStakeholders] = useState<Stakeholder[]>([]);
   const [progressLogs, setProgressLogs] = useState<ProgressLog[]>([]);
-  const { sidebarCollapsed, toggleSidebar } = useLayout();
+  const { sidebarCollapsed, toggleSidebar, setProjectTheme } = useLayout();
+  const [projectError, setProjectError] = useState(false);
+  useEffect(() => { setProjectTheme(project); return () => setProjectTheme(null); }, [project, setProjectTheme]);
 
   const load = () => {
     if (!id) return;
-    api.get<Project>(`/api/projects/${id}`).then(setProject).catch(() => {});
+    setProjectError(false);
+    api.get<Project>(`/api/projects/${id}`).then(setProject).catch(() => { setProject(null); setProjectError(true); });
     api.get<Task[]>(`/api/tasks?project_id=${id}`).then((list) => {
       setTasks(list);
       list.forEach((t) => loadSubtaskProgress(t.id));
@@ -122,7 +125,7 @@ export function ProjectDetailView({
   };
 
   if (!project) {
-    return <div className="page-title">加载中…</div>;
+    return <div className="project-load-state" role="status">{projectError ? <><h2>项目加载失败</h2><button className="btn" onClick={load}>重试</button></> : "加载中…"}</div>;
   }
 
   return (
@@ -161,7 +164,7 @@ export function ProjectDetailView({
 
       <div className="project-identity">
         <div className="project-identity-icon" style={{ color: project.color || "var(--dida-primary)" }}>
-          <Icon name="folder" />
+          <Icon name={project.icon || "folder"} />
         </div>
         <div className="project-identity-copy">
           <h1>{project.name}</h1>

@@ -3051,3 +3051,38 @@ body {
   }
 }
 
+
+/* feat-004：项目空间，连续的侧栏与窗口底色。 */
+.app {
+  padding: 0;
+  gap: 0;
+  background-color: var(--space-color, #90c9c2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.12' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+  transition: background-color 180ms ease;
+}
+.app > .sidebar { width: 210px; flex: 0 0 210px; height: 100%; background: transparent; border-radius: 0; padding: 0 8px; color: var(--space-text); }
+.sidebar-chrome { color: var(--space-text); }
+.sidebar-chrome i { display: none; }
+.sidebar-collapse-btn { margin-left: auto; color: inherit; }
+.sidebar .sidebar-item, .sidebar .sidebar-section-title, .sidebar .sidebar-project-empty,
+.sidebar .sidebar-tag-empty, .sidebar .sidebar-section-label, .sidebar .sidebar-title-add,
+.sidebar .sidebar-tag-delete, .sidebar .item-icon, .sidebar .item-count, .sidebar .item-star {
+  color: var(--space-text);
+}
+.sidebar .sidebar-item:hover { background: color-mix(in srgb, var(--space-text) 12%, transparent); }
+.sidebar .sidebar-item.active { color: #111; background: #f0f7f6; font-weight: 600; }
+.sidebar .sidebar-item.active .item-icon, .sidebar .sidebar-item.active .item-count,
+.sidebar .sidebar-item.active .item-star { color: #111; }
+.sidebar .sidebar-divider { background: color-mix(in srgb, var(--space-text) 20%, transparent); }
+.app > .main-content { margin: 8px; min-width: 0; height: calc(100vh - 16px); border-radius: 18px; background: #fafbfb; }
+.app .btn { border-radius: 999px; min-height: 38px; }
+.app .btn-primary { background: #087cf0; color: #fff; border-color: transparent; }
+.app .btn:disabled { cursor: not-allowed; opacity: .55; }
+.app button:focus-visible, .app a:focus-visible, .app input:focus-visible { outline: 2px solid #087cf0; outline-offset: 3px; }
+.project-load-state { padding: 32px; }
+@media (max-width: 600px) {
+  .app > .sidebar { width: 160px; flex-basis: 160px; padding: 0 5px; }
+  .app > .main-content { margin: 4px; height: calc(100vh - 8px); border-radius: 12px; }
+  .app.sidebar-collapsed > .sidebar { width: 0; flex-basis: 0; padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .app { transition: none; } }

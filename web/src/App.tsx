@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Routes, Route, NavLink, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Routes, Route, useParams, useLocation, useNavigate } from "react-router-dom";
+import { projectTheme } from "./projectTheme";
 import { api } from "./api";
 import type { Project, Tag, Task } from "./types";
 import { IconSprite } from "./icons/Sprite";
@@ -12,6 +13,11 @@ import { ProjectDetailView } from "./views/ProjectDetailView";
 import { GlobalCalendarView } from "./views/GlobalCalendarView";
 
 export function App() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [creatingProject, setCreatingProject] = useState(false);
+  const [previewColor, setPreviewColor] = useState<string | null>("#0090FF");
+  const [activeTheme, setProjectTheme] = useState<Project | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -37,26 +43,25 @@ export function App() {
     loadTags();
   }, []);
 
-  const layout = useMemo(
-    () => ({ sidebarCollapsed, toggleSidebar }),
-    [sidebarCollapsed, toggleSidebar]
-  );
+  const startCreateProject = useCallback(() => {
+    setSidebarCollapsed(false);
+    setPreviewColor("#0090FF");
+    setCreatingProject(true);
+    navigate("/projects");
+  }, [navigate]);
+  const closeCreateProject = useCallback(() => setCreatingProject(false), []);
+  useEffect(() => { if (location.pathname !== "/projects") setCreatingProject(false); }, [location.pathname]);
+  const layout = useMemo(() => ({ sidebarCollapsed, toggleSidebar, creatingProject, startCreateProject,
+    closeCreateProject, previewProjectColor: setPreviewColor, setProjectTheme }),
+    [sidebarCollapsed, toggleSidebar, creatingProject, startCreateProject, closeCreateProject]);
+  const routeId = /^\/project\/(\d+)$/.exec(location.pathname)?.[1];
+  const color = creatingProject ? previewColor : (activeTheme && String(activeTheme.id) === routeId ? activeTheme.color : null);
 
   return (
     <LayoutContext.Provider value={layout}>
-      <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+      <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${creatingProject ? " creating-project" : ""}`} style={projectTheme(color) as CSSProperties}>
         <IconSprite />
-        {/* 左侧图标窄栏（滴答：50px）：任务 / 日历 / 项目。 */}
-        <nav className="icon-rail">
-          <div className="avatar">高</div>
-          <div className="rail-main">
-            <RailLink to="/all" iconName="list-sidebar" title="任务" />
-            <RailLink to="/calendar" iconName="today-icon-12" title="日历" />
-            <RailLink to="/projects" iconName="folder" title="项目" />
-          </div>
-        </nav>
-
-        <Sidebar projects={projects} tasks={allTasks} tags={tags} onTagsChanged={loadTags} />
+        <Sidebar projects={projects} tasks={allTasks} tags={tags} onTagsChanged={loadTags} onProjectsChanged={loadProjects} />
 
         <main className="main-content">
           <Routes>
@@ -67,7 +72,7 @@ export function App() {
             <Route path="/calendar" element={<GlobalCalendarView projects={projects} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/tag/:id" element={<TagListRoute tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/projects" element={<ProjectsView projects={projects} reload={loadProjects} />} />
-            <Route path="/project/:id" element={<ProjectDetailView tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
+            <Route path="/project/:id" element={<ProjectDetailView key={location.pathname} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
           </Routes>
         </main>
       </div>
@@ -100,14 +105,3 @@ function TagListRoute({
   );
 }
 
-function RailLink({ to, iconName, title }: { to: string; iconName: string; title: string }) {
-  return (
-    <NavLink
-      to={to}
-      title={title}
-      className={({ isActive }) => `icon-rail-item${isActive ? " active" : ""}`}
-    >
-      <Icon name={iconName} />
-    </NavLink>
-  );
-}

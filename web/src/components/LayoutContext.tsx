@@ -1,3 +1,4 @@
+import type { Project } from "../types";
 import { createContext, useContext } from "react";
 
 // 全局布局状态：清单侧栏折叠与否由顶栏「收起/展开侧栏」按钮控制，
@@ -5,11 +6,21 @@ import { createContext, useContext } from "react";
 export interface LayoutState {
   sidebarCollapsed: boolean;
   toggleSidebar: () => void;
+  creatingProject: boolean;
+  startCreateProject: () => void;
+  closeCreateProject: () => void;
+  previewProjectColor: (color: string | null) => void;
+  setProjectTheme: (project: Project | null) => void;
 }
 
 export const LayoutContext = createContext<LayoutState>({
   sidebarCollapsed: false,
   toggleSidebar: () => {},
+  creatingProject: false,
+  startCreateProject: () => {},
+  closeCreateProject: () => {},
+  previewProjectColor: () => {},
+  setProjectTheme: () => {},
 });
 
 export function useLayout(): LayoutState {

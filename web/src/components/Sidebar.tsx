@@ -13,11 +13,13 @@ export function Sidebar({
   tasks,
   tags,
   onTagsChanged,
+  onProjectsChanged,
 }: {
   projects: Project[];
   tasks: Task[];
   tags: Tag[];
   onTagsChanged: () => void | Promise<void>;
+  onProjectsChanged?: () => void;
 }) {
   const { sidebarCollapsed, toggleSidebar } = useLayout();
   const [addingTag, setAddingTag] = useState(false);

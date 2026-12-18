@@ -33,7 +33,7 @@ describe("/all 设计反馈验收", () => {
 
   it("只显示一个可切换方向的时间排序按钮，不显示顶栏更多按钮", () => {
     const html = renderToStaticMarkup(React.createElement(LayoutContext.Provider, {
-      value: { sidebarCollapsed: false, toggleSidebar: () => {} },
+      value: { sidebarCollapsed: false, toggleSidebar: () => {}, creatingProject: false, startCreateProject: () => {}, closeCreateProject: () => {}, previewProjectColor: () => {}, setProjectTheme: () => {} },
     }, React.createElement(ListView, {
       title: "所有", filter: "all", tags: [], onTagsChanged: () => {},
     })));
@@ -45,7 +45,7 @@ describe("/all 设计反馈验收", () => {
 describe("侧栏项目层级", () => {
   it("全部项目是独立入口，关注项目分区位于其后", () => {
     const projects: Project[] = [{
-      id: 9, name: "关注的项目", color: "#4772fa", group_name: null, status: "active",
+      id: 9, name: "关注的项目", color: "#4772fa", icon: "folder", group_name: null, status: "active",
       goal: null, notes: null, due_date: null, next_action_task_id: null, next_action_text: null,
       pinned: 1, created_at: "", updated_at: "",
     }];
