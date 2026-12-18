@@ -1,6 +1,6 @@
 # feat-004 项目即空间 — 页面信息架构
 
-> 状态：最终原型已由总编确认；实现与团队验证完成，待用户验收。  
+> 状态：最终原型已由总编确认；实现与团队验证完成，用户已验收通过。
 > 有效契约：`docs/features/feat-004-项目即空间/feat-004-项目即空间-PRD.md`。  
 > 原型：`docs/features/feat-004-项目即空间/prototypes/projects.html`、`docs/features/feat-004-项目即空间/prototypes/project-detail.html`。
 
