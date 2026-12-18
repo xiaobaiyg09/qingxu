@@ -136,9 +136,12 @@ export function ProjectDetailView({
         >
           <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
-        <div className="page-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span className="project-color-dot" style={{ background: project.color || "var(--dida-primary)" }} />
-          {project.name}
+        <div className="page-title project-crumb" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span>项目</span>
+          <span className="project-crumb-separator">›</span>
+          <span>{project.name}</span>
+          <span className="project-crumb-separator">›</span>
+          <span>{view === "list" ? "列表" : view === "kanban" ? "看板" : "日历"}</span>
         </div>
         <div className="topbar-actions">
           <button
@@ -153,6 +156,16 @@ export function ProjectDetailView({
           </button>
           <button className="action-icon" title="排序"><Icon name="sort" /></button>
           <button className="action-icon" title="更多"><Icon name="more-titlebar" /></button>
+        </div>
+      </div>
+
+      <div className="project-identity">
+        <div className="project-identity-icon" style={{ color: project.color || "var(--dida-primary)" }}>
+          <Icon name="folder" />
+        </div>
+        <div className="project-identity-copy">
+          <h1>{project.name}</h1>
+          {project.goal && <p>{project.goal}</p>}
         </div>
       </div>
 

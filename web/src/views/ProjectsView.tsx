@@ -82,7 +82,7 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
         >
           <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
-        <div className="page-title">项目</div>
+        <div className="page-title breadcrumb-title"><span>项目</span><span className="breadcrumb-separator">›</span><span>全部项目</span></div>
         <div className="topbar-actions">
           <button className="action-icon" title="排序"><Icon name="sort" /></button>
           <button className="action-icon" title="更多"><Icon name="more-titlebar" /></button>
@@ -90,6 +90,10 @@ export function ProjectsView({ projects, reload }: { projects: Project[]; reload
       </div>
 
       <div className="task-scroll">
+        <div className="projects-page-heading">
+          <div className="projects-page-icon"><Icon name="folder" /></div>
+          <div><h1>全部项目</h1><p>管理你的项目</p></div>
+        </div>
         <div className="projects-head">
           <div className="filter-bar">
             {["active", "paused", "someday", "completed", "archived", "all"].map((s) => (

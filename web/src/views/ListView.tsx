@@ -104,7 +104,7 @@ export function ListView({
         >
           <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
-        <div className="page-title">{title}</div>
+        <div className="page-title breadcrumb-title"><span>任务</span><span className="breadcrumb-separator">›</span><span>{title}</span></div>
         <div className="topbar-actions">
           {filter === "all" && tagId == null && (
             <button
@@ -122,6 +122,13 @@ export function ListView({
 
       <div className="list-detail-wrap">
         <div className="task-scroll">
+          <div className="list-page-heading">
+            <div className="list-page-icon"><Icon name={tagId ? "tag" : "all-list"} /></div>
+            <div>
+              <h1>{title}</h1>
+              <p>{tagId ? "按标签筛选的任务" : filter === "all" ? "所有未完成任务" : filter === "today" ? "今天安排的任务" : filter === "week" ? "本周安排的任务" : "未归属项目的任务"}</p>
+            </div>
+          </div>
           {/* 快速添加栏 */}
           <div className="quick-add-bar">
             <span className="add-icon">

@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import { api } from "../api";
 import type { Project, Tag, Task } from "../types";
 import { Icon } from "../icons/Icon";
+import { useLayout } from "./LayoutContext";
 import { scheduleRangeIncludesDate, scheduleRangeOverlaps } from "../scheduleRange";
 
 // 左侧主侧栏（滴答结构）：
@@ -18,6 +19,7 @@ export function Sidebar({
   tags: Tag[];
   onTagsChanged: () => void | Promise<void>;
 }) {
+  const { sidebarCollapsed, toggleSidebar } = useLayout();
   const [addingTag, setAddingTag] = useState(false);
   const [newTag, setNewTag] = useState("");
   const now = new Date();
@@ -45,6 +47,7 @@ export function Sidebar({
     { to: "/inbox", label: "收集箱", icon: "inbox-list", count: inboxCount },
     { to: "/today", label: "今天", icon: "today-list", count: todayCount },
     { to: "/week", label: "本周", icon: "tomorrow-list", count: weekCount },
+    { to: "/calendar", label: "日历", icon: "today-icon-12" },
   ];
 
   // 侧栏只展示「需要关注」的项目：手动星标 + 卡住（活跃但无下一步行动）
@@ -69,6 +72,16 @@ export function Sidebar({
 
   return (
     <aside className="sidebar">
+      <div className="sidebar-chrome">
+        <i /><i /><i />
+        <button
+          className="sidebar-collapse-btn"
+          title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
+          onClick={toggleSidebar}
+        >
+          <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
+        </button>
+      </div>
       <div className="sidebar-scroll">
         {/* 智能清单 */}
         <div className="sidebar-section">
@@ -82,7 +95,7 @@ export function Sidebar({
                 <Icon name={item.icon} />
               </span>
               <span className="item-label">{item.label}</span>
-              {item.count > 0 && <span className="item-count">{item.count}</span>}
+              {item.count != null && item.count > 0 && <span className="item-count">{item.count}</span>}
             </NavLink>
           ))}
         </div>
