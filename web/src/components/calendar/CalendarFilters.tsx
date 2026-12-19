@@ -49,7 +49,7 @@ export function CalendarFilters({
         {projects.map((project) => (
           <label key={project.id}>
             <input type="checkbox" checked={isSelected(project.id)} onChange={() => toggle(project.id)} />
-            <span className="calendar-project-swatch" style={{ background: project.color || "#666" }} />
+            <span className="calendar-project-swatch" style={{ background: project.color || "#90C9C2" }} />
             {project.name}
           </label>
         ))}

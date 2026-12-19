@@ -1,4 +1,5 @@
 import type { Project, Task } from "../types";
+import { projectTheme } from "../projectTheme";
 import { taskToCalendarEvent } from "./taskEventAdapter";
 import type { ScheduleDraft } from "./scheduleRules";
 import { addDays } from "./scheduleRules";
@@ -13,6 +14,7 @@ export interface CalendarDisplayEvent {
   allDay: boolean;
   backgroundColor: string;
   borderColor: string;
+  textColor: string;
   extendedProps: {
     projectName: string;
     status: Task["status"];
@@ -34,6 +36,7 @@ export function draftToCalendarEvent(draft: ScheduleDraft): CalendarDisplayEvent
     allDay,
     backgroundColor: "rgba(255, 255, 255, 0.10)",
     borderColor: "rgba(255, 255, 255, 0.28)",
+    textColor: "inherit",
     extendedProps: { projectName: "", status: "todo", priority: "none" },
   };
 }
@@ -44,11 +47,12 @@ export function buildCalendarEvents(tasks: Task[], projects: Project[]): Calenda
     const event = taskToCalendarEvent(task);
     if (!event) return [];
     const project = task.project_id == null ? undefined : projectMap.get(task.project_id);
-    const color = project?.color || "#666666";
+    const theme = projectTheme(project ? project.color : "#666666");
     return [{
       ...event,
-      backgroundColor: color,
-      borderColor: color,
+      backgroundColor: theme["--space-color"],
+      borderColor: theme["--space-color"],
+      textColor: theme["--space-text"],
       extendedProps: {
         projectName: project?.name || "收件箱",
         status: task.status,

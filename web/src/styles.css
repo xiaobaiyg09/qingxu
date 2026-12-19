@@ -3155,3 +3155,172 @@ body {
 .app .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .project-identity-icon { border-radius: 12px; }
 @media (max-width: 860px) { .app .project-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* chg-20261219-001：项目详情页整套配色由 Project.color 派生，不改变全局页面与侧栏外沿。 */
+.project-detail {
+  --dida-primary: var(--pd-accent);
+  --dida-blue: var(--pd-accent);
+  --dida-bg: var(--pd-bg);
+  --dida-grey: var(--pd-text);
+  --dida-grey-80: var(--pd-text-2);
+  --dida-grey-60: var(--pd-text-2);
+  --dida-grey-40: var(--pd-text-3);
+  --dida-grey-30: var(--pd-text-3);
+  --dida-grey-20: var(--pd-text-faint);
+  --dida-grey-10: var(--pd-tint-strong);
+  --dida-grey-8: var(--pd-tint);
+  --dida-grey-5: var(--pd-tint-soft);
+  --dida-grey-3: var(--pd-surface);
+  --dida-hover: var(--pd-surface-strong);
+  --dida-priority-none: var(--pd-text-faint);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--pd-bg);
+  color: var(--pd-text);
+  color-scheme: light;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.project-detail .topbar { border-bottom-color: var(--pd-border); }
+.project-detail .topbar .collapse-btn,
+.project-detail .topbar .action-icon { color: var(--pd-text-2); }
+.project-detail .topbar .action-icon:hover { background: var(--pd-surface-strong); color: var(--pd-text); }
+.project-detail .topbar .action-icon.on { color: var(--pd-accent); }
+.project-detail .project-crumb { color: var(--pd-text-2); }
+.project-detail .project-crumb-separator { color: var(--pd-text-3); }
+.project-detail .project-identity-icon { box-shadow: 0 0 0 1px var(--pd-border-strong); }
+.project-detail .project-identity-copy p { color: var(--pd-text-2); }
+.project-detail .project-status { background: var(--pd-surface); border-color: var(--pd-border-strong); color: var(--pd-text); }
+.project-detail .project-status:hover { background: var(--pd-accent-soft); border-color: var(--pd-accent); color: var(--pd-accent-strong); }
+.project-detail .meta-text { color: var(--pd-text-2); }
+.project-detail .meta-link { color: var(--pd-accent); }
+.project-detail .meta-link:hover { color: var(--pd-accent-hover); }
+.project-detail .quick-add-bar { background: var(--pd-surface); border-color: var(--pd-border); }
+.project-detail .quick-add-bar:hover,
+.project-detail .quick-add-bar:focus-within { background: var(--pd-surface-strong); border-color: var(--pd-accent); }
+.project-detail .quick-add-bar .add-icon { color: var(--pd-accent); }
+.project-detail .quick-add-bar input { color: var(--pd-text); }
+.project-detail .quick-add-bar input::placeholder { color: var(--pd-text-faint); }
+.project-detail .project-info { background: var(--pd-surface); border-color: var(--pd-border); }
+.project-detail .project-info-head { border-bottom-color: var(--pd-border); }
+.project-detail .info-tab.active { background: var(--pd-accent-soft); color: var(--pd-accent-strong); }
+.project-detail .info-tab:hover { background: var(--pd-surface-strong); color: var(--pd-text); }
+.project-detail .info-tab-count { background: var(--pd-surface-strong); color: var(--pd-text-2); }
+.project-detail .info-tab.active .info-tab-count { background: var(--pd-accent); color: var(--pd-on-accent); }
+.project-detail .info-form { background: var(--pd-surface-strong); }
+.project-detail .view-tabs { border-bottom-color: var(--pd-border); }
+.project-detail .view-tabs .filter-tab { background: transparent; color: var(--pd-text-2); }
+.project-detail .view-tabs .filter-tab:hover { background: var(--pd-surface); color: var(--pd-text); }
+.project-detail .view-tabs .filter-tab.active { background: transparent; color: var(--pd-accent-strong); }
+.project-detail .view-tabs .filter-tab.active::after { background: var(--pd-accent); }
+.project-detail .filter-tab { background: var(--pd-surface); color: var(--pd-text-2); }
+.project-detail .filter-tab:hover { background: var(--pd-surface-strong); color: var(--pd-text); }
+.project-detail .filter-tab.active { background: var(--pd-accent); color: var(--pd-on-accent); }
+.project-detail .btn { background: var(--pd-surface-strong); border: 1px solid var(--pd-border); color: var(--pd-text); }
+.project-detail .btn:hover { background: var(--pd-surface-hover); }
+.project-detail .btn-primary { background: var(--pd-accent); border-color: transparent; color: var(--pd-on-accent); }
+.project-detail .btn-primary:hover { background: var(--pd-accent-hover); }
+.project-detail .btn:disabled { opacity: 0.55; }
+.project-detail button:focus-visible,
+.project-detail a:focus-visible,
+.project-detail input:focus-visible,
+.project-detail select:focus-visible,
+.project-detail textarea:focus-visible { outline-color: var(--pd-focus); }
+.project-detail .task-row:hover { background: var(--pd-surface); }
+.project-detail .task-row::after { background: var(--pd-border-soft); }
+.project-detail .task-row-selected .task-row::before { background: var(--pd-accent-soft); }
+.project-detail .task-row.done .task-title { color: var(--pd-text-3); }
+.project-detail .task-title { color: var(--pd-text); }
+.project-detail .task-tip,
+.project-detail .task-tip .mini-icon,
+.project-detail .task-drag,
+.project-detail .task-more { color: var(--pd-text-2); }
+.project-detail .empty-state { color: var(--pd-text-2); }
+.project-detail .task-detail-inline { background: var(--pd-surface); }
+.project-detail .detail-input,
+.project-detail .detail-select,
+.project-detail .detail-textarea { background: var(--pd-surface-strong); color: var(--pd-text); }
+.project-detail .detail-input::placeholder,
+.project-detail .detail-textarea::placeholder { color: var(--pd-text-faint); }
+.project-detail .kanban-col h3 { color: var(--pd-text); border-bottom-color: var(--pd-border); }
+.project-detail .kanban-col:nth-child(1) h3::before { color: var(--pd-text-3); }
+.project-detail .kanban-card { color: var(--pd-text-2); border-bottom-color: var(--pd-border); }
+.project-detail .kanban-card:hover { background: var(--pd-surface); }
+.project-detail .inline-detail { background: var(--pd-bg); color: var(--pd-text); }
+.project-detail .inline-detail.docked { background: var(--pd-surface); border-left-color: var(--pd-border); }
+.project-detail .inline-detail.docked .td-bar { border-bottom-color: var(--pd-border); }
+.project-detail .inline-detail.floating { border-color: var(--pd-border-strong); box-shadow: var(--pd-shadow-strong); }
+.project-detail .td-chip.on,
+.project-detail .detail-tag.on,
+.project-detail .date-picker-grid button.selected,
+.project-detail .date-picker-actions button.primary,
+.project-detail .calendar-quick-actions button:last-child { background: var(--pd-accent); color: var(--pd-on-accent); }
+.project-detail .td-chip:not(.on):hover { background: var(--pd-surface-hover); color: var(--pd-text); }
+.project-detail .td-chip-input { background: var(--pd-surface-strong); }
+.project-detail .td-title::placeholder,
+.project-detail .td-content::placeholder,
+.project-detail .td-chip-input::placeholder,
+.project-detail .td-subtask-add input::placeholder,
+.project-detail .calendar-quick-create input::placeholder { color: var(--pd-text-faint); }
+.project-detail .td-subtask-check.done { background: var(--pd-accent); border-color: var(--pd-accent); }
+.project-detail .td-subtask-check.done svg { color: var(--pd-on-accent); }
+.project-detail .td-chip-x { color: var(--pd-on-accent); }
+.project-detail .td-chip-x:hover { color: var(--pd-on-accent); background: var(--pd-accent-strong); }
+.project-detail .td-date-input input { color-scheme: light; }
+.project-detail .task-date-picker { border-color: var(--pd-border-strong); box-shadow: var(--pd-shadow-strong); }
+.project-detail .date-picker-tabs button[aria-selected="true"] {
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+}
+.project-detail .date-picker-fields label { color: var(--pd-text-2); }
+.project-detail .date-picker-fields input {
+  background: var(--pd-surface-strong);
+  border-color: var(--pd-border);
+  color: var(--pd-text);
+}
+.project-detail .td-chip-suggestions { border-color: var(--pd-border); box-shadow: var(--pd-shadow-strong); }
+.project-detail .calendar-toolbar { border-bottom-color: var(--pd-border); }
+.project-detail .calendar-toolbar-actions button { color: var(--pd-text-2); }
+.project-detail .calendar-toolbar-actions button:hover,
+.project-detail .calendar-toolbar-actions button[aria-pressed="true"] { background: var(--pd-surface-strong); color: var(--pd-text); }
+.project-detail .calendar-fold-row { border-color: var(--pd-border-strong); color: var(--pd-text-2); }
+.project-detail .calendar-canvas .fc {
+  --fc-border-color: var(--pd-border);
+  --fc-page-bg-color: var(--pd-bg);
+  --fc-neutral-bg-color: var(--pd-surface);
+  --fc-neutral-text-color: var(--pd-text-2);
+  --fc-today-bg-color: var(--pd-accent-soft);
+  --fc-now-indicator-color: var(--dida-dark-red);
+  --fc-event-text-color: var(--pd-on-accent);
+  --fc-event-bg-color: var(--pd-accent);
+  --fc-event-border-color: var(--pd-accent);
+  --fc-event-selected-overlay-color: var(--pd-tint-strong);
+  --fc-highlight-color: var(--pd-tint-strong);
+  --fc-more-link-bg-color: var(--pd-surface-strong);
+  --fc-more-link-text-color: var(--pd-text-2);
+  --fc-non-business-color: var(--pd-surface);
+  --fc-bg-event-color: var(--pd-accent-soft);
+}
+.project-detail .calendar-canvas .fc-theme-standard td,
+.project-detail .calendar-canvas .fc-theme-standard th { border-color: var(--pd-border); }
+.project-detail .calendar-canvas .fc-col-header-cell-cushion,
+.project-detail .calendar-canvas .fc-timegrid-axis-cushion,
+.project-detail .calendar-canvas .fc-timegrid-slot-label-cushion,
+.project-detail .calendar-canvas .fc-daygrid-day-number { color: var(--pd-text-2); }
+.project-detail .calendar-canvas .fc-event:focus-visible { outline-color: var(--pd-focus); }
+.project-detail .calendar-canvas .fc-event-selected,
+.project-detail .calendar-canvas .fc-event:focus,
+.project-detail .calendar-canvas .fc-event-dragging.fc-event-selected { box-shadow: var(--pd-shadow); }
+.project-detail .calendar-canvas .fc-daygrid-more-link:hover { background-color: var(--pd-surface-hover); color: var(--pd-text); }
+.project-detail .calendar-canvas .fc-popover { border-color: var(--pd-border); box-shadow: var(--pd-shadow-strong); }
+.project-detail .calendar-canvas .fc-popover-header { background: var(--pd-surface-strong); border-color: var(--pd-border); }
+.project-detail .calendar-canvas .fc-event.calendar-draft-event {
+  background: var(--pd-accent-soft) !important;
+  border: 1px dashed var(--pd-accent) !important;
+}
+.project-detail .calendar-quick-create,
+.project-detail .calendar-filter-menu { border-color: var(--pd-border); box-shadow: var(--pd-shadow-strong); }
+@media (prefers-reduced-motion: reduce) { .project-detail { transition: none; } }

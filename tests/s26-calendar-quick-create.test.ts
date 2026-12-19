@@ -1,6 +1,6 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { selectionToSchedule } from "../web/src/calendar/quickCreate";
 import { CalendarDraftPanel } from "../web/src/components/calendar/CalendarDraftPanel";
 import type { Project } from "../web/src/types";
@@ -51,11 +51,17 @@ describe("feat-002 S-12 空白时间轴快速创建", () => {
   });
 
   it("AC-1：摘要显示所选范围", () => {
-    const html = renderToStaticMarkup(React.createElement(CalendarDraftPanel, {
-      initialSchedule: selectionToSchedule({ start: "2026-12-20T14:00", end: "2026-12-20T15:30" }), projects, lockedProjectId: 3,
-      onCreate: async () => true, onClose: () => {},
-    }));
-    expect(html).toContain("2026年12月20日 14:00–15:30");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 18, 12, 0, 0));
+    try {
+      const html = renderToStaticMarkup(React.createElement(CalendarDraftPanel, {
+        initialSchedule: selectionToSchedule({ start: "2026-12-20T14:00", end: "2026-12-20T15:30" }), projects, lockedProjectId: 3,
+        onCreate: async () => true, onClose: () => {},
+      }));
+      expect(html).toContain("2026年12月20日 14:00–15:30");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("AC-2：23:30 起始单击生成 15 分钟", () => {

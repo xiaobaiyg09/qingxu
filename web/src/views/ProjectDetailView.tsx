@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useParams } from "react-router-dom";
-import { projectTheme } from "../projectTheme";
+import { projectDetailTheme, projectTheme } from "../projectTheme";
 import { api } from "../api";
 import type { Project, Task, Tag, ProgressLog, Stakeholder, CommunicationLog } from "../types";
 import { Icon } from "../icons/Icon";
@@ -130,7 +130,7 @@ export function ProjectDetailView({
   }
 
   return (
-    <>
+    <div className="project-detail" style={projectDetailTheme(project.color) as CSSProperties}>
       {/* 顶部工具栏（滴答 tl-bar） */}
       <div className="topbar">
         <button
@@ -357,7 +357,7 @@ export function ProjectDetailView({
           />
         )}
       </div>
-    </>
+    </div>
   );
 }
 
