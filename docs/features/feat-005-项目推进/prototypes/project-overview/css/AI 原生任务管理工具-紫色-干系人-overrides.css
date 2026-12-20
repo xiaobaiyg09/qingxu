@@ -1,0 +1,626 @@
+/* Agent 二创样式入口 —— feat-005 项目概览 / 待办 / 下一步 */
+
+/* ---------- 下一步行动：横幅 ---------- */
+.next-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--pd-accent-soft);
+  border: 1px solid var(--pd-accent-soft-strong, var(--pd-border));
+}
+
+.next-banner[data-empty="0"] {
+  background: var(--pd-accent);
+  border-color: var(--pd-accent);
+}
+
+.next-banner-label {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--pd-accent-strong);
+  text-transform: uppercase;
+}
+
+.next-banner[data-empty="0"] .next-banner-label {
+  color: rgba(255, 255, 255, .78);
+}
+
+.next-banner-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.next-banner-empty {
+  font-size: 13px;
+  color: var(--pd-text-3);
+}
+
+.next-banner-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 650;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.next-banner-meta {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: rgba(255, 255, 255, .8);
+}
+
+.next-banner-action {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--pd-accent);
+  border-radius: 999px;
+  background: var(--pd-bg);
+  color: var(--pd-accent-strong);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 150ms, color 150ms;
+}
+
+.next-banner-action:hover {
+  background: var(--pd-accent);
+  color: #fff;
+}
+
+.next-banner[data-empty="0"] .next-banner-action {
+  border-color: rgba(255, 255, 255, .55);
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+}
+
+.next-banner[data-empty="0"] .next-banner-action:hover {
+  background: #fff;
+  color: var(--pd-accent-strong);
+}
+
+/* Markdown 渲染结果（保存后的展示区） */
+.editable-view h3,
+.editable-view h4,
+.editable-view h5,
+.editable-view h6 {
+  margin: 12px 0 6px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.editable-view h3:first-child,
+.editable-view h4:first-child {
+  margin-top: 0;
+}
+
+.editable-view p {
+  margin: 0 0 7px;
+}
+
+.editable-view p:last-child {
+  margin-bottom: 0;
+}
+
+.editable-view ul,
+.editable-view ol {
+  margin: 0 0 7px;
+  padding-left: 18px;
+}
+
+.editable-view li {
+  margin: 2px 0;
+}
+
+.editable-view code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--pd-surface-strong);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: .92em;
+}
+
+.editable-view strong {
+  font-weight: 650;
+}
+
+.editable-view a {
+  color: var(--pd-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.editable-view blockquote {
+  margin: 0 0 7px;
+  padding-left: 10px;
+  border-left: 2px solid var(--pd-accent-soft-strong, var(--pd-border));
+  color: var(--pd-text-2);
+}
+
+.editable-view hr {
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--pd-border);
+}
+
+/* 可编辑文本字段 */
+.editable-view {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--pd-text);
+}
+
+.editable-view.muted {
+  color: var(--pd-text-3);
+}
+
+.editable-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.editable-actions .btn-save {
+  border-color: var(--pd-accent);
+  background: var(--pd-accent);
+  color: #fff;
+}
+
+.editable-actions .btn-save:hover {
+  background: var(--pd-accent-hover);
+}
+
+/* ---------- 内联 Markdown 编辑器（输入即成型） ---------- */
+.md-inline {
+  min-height: 64px;
+  padding: 9px 11px;
+  border: 1px solid var(--pd-accent);
+  border-radius: 8px;
+  background: var(--pd-bg);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--pd-text);
+  outline: 0;
+  overflow-wrap: break-word;
+}
+
+.md-inline:empty::before {
+  content: attr(data-placeholder);
+  color: var(--pd-text-3);
+  pointer-events: none;
+}
+
+.md-inline h3, .md-inline h4, .md-inline h5, .md-inline h6 {
+  margin: 10px 0 5px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.md-inline h3:first-child, .md-inline h4:first-child {
+  margin-top: 0;
+}
+
+.md-inline p { margin: 0 0 6px; }
+.md-inline p:last-child { margin-bottom: 0; }
+
+.md-inline ul, .md-inline ol {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+
+.md-inline li { margin: 2px 0; }
+
+.md-inline code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--pd-surface-strong);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: .92em;
+}
+
+.md-inline strong { font-weight: 650; }
+
+.md-inline blockquote {
+  margin: 0 0 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--pd-accent-soft-strong, var(--pd-border));
+  color: var(--pd-text-2);
+}
+
+/* ---------- 进展记录 ---------- */
+.progress-add {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.progress-add .progress-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+}
+
+.progress-add .btn-save {
+  flex: 0 0 auto;
+  height: 30px;
+  border-color: var(--pd-accent);
+  background: var(--pd-accent);
+  color: #fff;
+}
+
+.progress-add .btn-save:hover {
+  background: var(--pd-accent-hover);
+}
+
+.progress-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.progress-log-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--pd-border-soft);
+}
+
+.progress-log-item:last-child {
+  border-bottom: 0;
+}
+
+.progress-log-date {
+  flex: 0 0 46px;
+  padding-top: 1px;
+  font-size: 11px;
+  color: var(--pd-text-3);
+}
+
+.progress-log-body {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--pd-text);
+}
+
+.progress-log-body h3, .progress-log-body h4,
+.progress-log-body h5, .progress-log-body h6 {
+  margin: 10px 0 5px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.progress-log-body h3:first-child,
+.progress-log-body h4:first-child { margin-top: 0; }
+
+.progress-log-body p { margin: 0 0 6px; }
+.progress-log-body p:last-child { margin-bottom: 0; }
+
+.progress-log-body ul, .progress-log-body ol {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+
+.progress-log-body li { margin: 2px 0; }
+
+.progress-log-body code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--pd-surface-strong);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: .92em;
+}
+
+.progress-log-body a {
+  color: var(--pd-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.progress-log-body blockquote {
+  margin: 0 0 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--pd-accent-soft-strong, var(--pd-border));
+  color: var(--pd-text-2);
+}
+
+/* hidden 必须压过下面的 display:flex */
+.project-info-body[hidden] {
+  display: none !important;
+}
+
+/* 信息区现在承载主内容（概览/待办/进展），改为撑满剩余高度 */
+.project-detail .project-info {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.project-detail .project-info-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+/* 项目标题行：名称 + 状态 + 进度 + 卡住 */
+.project-identity-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.project-identity-title h1 {
+  margin: 0;
+}
+
+.project-identity-title .project-status {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.project-identity-title .meta-text {
+  font-size: 12px;
+  color: var(--pd-text-2);
+}
+
+.project-identity-title .stuck-badge {
+  font-size: 12px;
+  color: #C7823B;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.project-identity-title .stuck-badge svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* 概览面板：卡片式分区 */
+.project-info-body[data-ppanel="overview"] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 16px;
+}
+
+.project-info-body[data-ppanel="overview"] .info-panel {
+  padding: 12px 14px;
+  border: 1px solid var(--pd-border);
+  border-radius: 10px;
+  background: var(--pd-bg);
+}
+
+.project-info-body[data-ppanel="overview"] .info-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.project-info-body[data-ppanel="overview"] .info-panel-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+}
+
+.project-info-body[data-ppanel="overview"] .info-panel .muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--pd-text-3);
+}
+
+/* 待办面板 */
+.project-info-body[data-ppanel="todo"] {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px 14px;
+  overflow-y: auto;
+}
+
+.project-info-body[data-ppanel="todo"] .view-tabs {
+  padding: 0 0 10px;
+}
+
+.project-info-body[data-ppanel="todo"] .quick-add-bar {
+  margin: 0 0 10px;
+  border: 1px solid var(--pd-border);
+}
+
+/* 任务行 */
+.task-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--pd-border-soft);
+  cursor: pointer;
+}
+
+.task-row:last-child {
+  border-bottom: 0;
+}
+
+.task-row:hover {
+  background: var(--pd-surface);
+}
+
+.task-row.done .task-title {
+  color: var(--pd-text-3);
+  text-decoration: line-through;
+}
+
+.task-drag {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  display: flex;
+  align-items: center;
+  color: var(--pd-text-3);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.task-row:hover .task-drag {
+  opacity: 1;
+}
+
+.task-drag svg {
+  width: 14px;
+  height: 14px;
+}
+
+.task-check {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pd-text-3);
+}
+
+.task-check svg {
+  width: 17px;
+  height: 17px;
+}
+
+.task-row.done .task-check {
+  color: var(--pd-accent);
+}
+
+.task-inner {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-title {
+  font-size: 13px;
+  color: var(--pd-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-tips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.task-tip {
+  font-size: 11px;
+  color: var(--pd-text-3);
+}
+
+.task-tip.overdue {
+  color: var(--pd-text-2);
+}
+
+/* 设为下一步：常显，弱化样式，避免"看不见的功能" */
+.task-next-btn {
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--pd-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pd-text-3);
+  font-size: 12px;
+  transition: background 150ms, color 150ms, border-color 150ms;
+}
+
+.task-next-btn:hover:not(:disabled) {
+  border-color: var(--pd-accent);
+  color: var(--pd-accent);
+  background: var(--pd-bg);
+}
+
+.task-next-btn:disabled {
+  cursor: not-allowed;
+  color: var(--pd-text-3);
+  opacity: .45;
+  border-color: var(--pd-border-soft);
+}
+
+/* 已是下一步的任务 */
+.task-row.is-next {
+  background: var(--pd-accent-soft);
+  border-radius: 8px;
+}
+
+.task-row.is-next .task-next-btn {
+  border-color: var(--pd-accent);
+  background: var(--pd-accent);
+  color: #fff;
+  opacity: 1;
+}
+
+/* 进展记录面板 */
+.project-info-body[data-ppanel="progress"] {
+  padding: 12px 14px 16px;
+}
+
+.progress-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.progress-add .detail-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--pd-border);
+  border-radius: 8px;
+  background: var(--pd-bg);
+  color: var(--pd-text);
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .project-identity-title {
+    gap: 8px;
+  }
+
+  .project-info-body[data-ppanel="overview"] {
+    padding: 10px;
+  }
+
+  .task-next-btn {
+    opacity: 1;
+  }
+
+  /* 窄屏：编辑/预览上下堆叠 */
+  .md-editor {
+    grid-template-columns: 1fr;
+  }
+
+  .next-banner {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

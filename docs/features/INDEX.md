@@ -6,3 +6,4 @@
 | feat-002 | 时间段与全局日历 | developing | 2026-12-13 | | | `docs/features/feat-002-时间段与全局日历/` |
 | feat-003 | 项目管理增强 | archived | 2026-12-14 | 2026-12-18 | 未打 tag（实现未合入 main） | `docs/features/feat-003-项目管理增强/` |
 | feat-004 | 项目即空间 | completed | 2026-12-18 | 2026-12-18 | feat-004-001 ~ feat-004-005；feat-004-complete；chg-20261219-001 | `docs/features/feat-004-项目即空间/` |
+| feat-005 | 项目推进 | planning | 2026-12-19 | | | `docs/features/feat-005-项目推进/` |
