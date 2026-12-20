@@ -3391,3 +3391,94 @@ body {
   flex: 1;
   min-height: 0;
 }
+
+/* ===== feat-005 S-03：Markdown 内联编辑器 ===== */
+.md-inline-wrap {
+  min-width: 0;
+}
+
+.md-inline {
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid #cccbf1;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #2e2e36;
+  outline: 0;
+  overflow-wrap: break-word;
+  cursor: text;
+}
+
+.md-inline:focus {
+  border-color: var(--dida-primary, #4772fa);
+}
+
+.md-inline:empty::before {
+  content: attr(data-placeholder);
+  color: rgba(32, 33, 38, 0.4);
+  pointer-events: none;
+}
+
+.md-inline h3, .md-inline h4, .md-inline h5, .md-inline h6 {
+  margin: 8px 0 4px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.md-inline h3:first-child, .md-inline h4:first-child { margin-top: 0; }
+.md-inline p { margin: 0 0 5px; }
+.md-inline p:last-child { margin-bottom: 0; }
+.md-inline ul, .md-inline ol { margin: 0 0 5px; padding-left: 18px; }
+.md-inline li { margin: 2px 0; }
+.md-inline code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(32, 33, 38, 0.06);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 0.92em;
+}
+.md-inline strong { font-weight: 650; }
+.md-inline blockquote {
+  margin: 0 0 5px;
+  padding-left: 10px;
+  border-left: 2px solid #cccbf1;
+  color: rgba(32, 33, 38, 0.6);
+}
+
+/* 保存后的 Markdown 展示 */
+.editable-view {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #2e2e36;
+  overflow-wrap: break-word;
+}
+
+.editable-view h3, .editable-view h4, .editable-view h5, .editable-view h6 {
+  margin: 10px 0 5px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.editable-view h3:first-child, .editable-view h4:first-child { margin-top: 0; }
+.editable-view p { margin: 0 0 6px; }
+.editable-view p:last-child { margin-bottom: 0; }
+.editable-view ul, .editable-view ol { margin: 0 0 6px; padding-left: 18px; }
+.editable-view li { margin: 2px 0; }
+.editable-view code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(32, 33, 38, 0.06);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 0.92em;
+}
+.editable-view strong { font-weight: 650; }
+.editable-view blockquote {
+  margin: 0 0 6px;
+  padding-left: 10px;
+  border-left: 2px solid #cccbf1;
+  color: rgba(32, 33, 38, 0.6);
+}
+.editable-view a { color: var(--dida-primary, #4772fa); }
+.editable-view hr { margin: 8px 0; border: 0; border-top: 1px solid #e3e8e7; }
