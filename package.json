@@ -6,13 +6,16 @@
   "scripts": {
     "dev": "tsx watch server/index.ts",
     "dev:web": "vite",
+    "dev:all": "concurrently --kill-others -n api,web \"npm:dev\" \"npm:dev:web\"",
     "build:web": "vite build",
-    "start": "tsx server/index.ts",
+    "build": "npm run build:web",
+    "start": "tsx scripts/start-production.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fastify/static": "^10.1.12",
     "@fullcalendar/core": "6.1.22",
     "@fullcalendar/daygrid": "6.1.22",
     "@fullcalendar/interaction": "6.1.22",
@@ -30,13 +33,14 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.2.5",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vite": "^6.0.0",
-    "vitest": "^3.0.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

@@ -1,6 +1,6 @@
 import { startServer } from "./startServer";
 
-const DB_PATH = process.env.DB_PATH || "./data/app.sqlite";
+const DB_PATH = process.env.DB_PATH || "./data/dev.sqlite";
 
 const PORT = Number(process.env.PORT || 3000);
 
