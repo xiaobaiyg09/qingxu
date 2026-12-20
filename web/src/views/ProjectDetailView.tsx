@@ -10,6 +10,7 @@ import { KanbanBoard } from "../components/KanbanBoard";
 import { ProjectCalendarView } from "../components/calendar/ProjectCalendarView";
 import { useLayout } from "../components/LayoutContext";
 import { ProjectOverview } from "../components/ProjectOverview";
+import { renderMarkdown } from "../lib/markdown";
 import { StakeholderPanel } from "../components/StakeholderPanel";
 import type { CalendarAnchor } from "../calendar/popoverPosition";
 
@@ -163,7 +164,7 @@ export function ProjectDetailView({
               </span>
             )}
           </div>
-          {project.goal && <p>{project.goal}</p>}
+          {project.goal && <div className="project-summary-preview"><p dangerouslySetInnerHTML={{ __html: renderMarkdown(project.goal) }} /><div className="project-summary-popover" role="tooltip" dangerouslySetInnerHTML={{ __html: renderMarkdown(project.goal) }} /></div>}
         </div>
       </div>
 
@@ -348,7 +349,7 @@ function ProgressPanel({
         logs.map((l) => (
           <div key={l.id} className="timeline-item">
             <div className="date">{l.date}</div>
-            <p>{l.content}</p>
+            <p>{l.content}{l.auto_generated === 1 && <span className="progress-auto-badge">自动</span>}</p>
           </div>
         ))
       )}

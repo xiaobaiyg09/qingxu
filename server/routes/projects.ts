@@ -1,5 +1,6 @@
 import { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
+import { localToday } from "../dates";
 
 const PROJECT_ICONS = new Set(["folder", "flags", "calendar-classic", "people-body", "timeline", "tag"]);
 
@@ -39,10 +40,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     }[];
     return rows.map((row) => ({
       ...row,
-      stuck:
-        row.status === "active" &&
-        row.next_action_task_id == null &&
-        (row.next_action_text == null || row.next_action_text === ""),
+      stuck: row.status === "active" && row.next_action_task_id == null,
     }));
   });
 
@@ -50,7 +48,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     const { id } = req.params as { id: string };
     const row = db.prepare("SELECT * FROM projects WHERE id=?").get(id);
     if (!row) return reply.code(404).send({ error: "not found" });
-    return row;
+    return withAdvanceSummary(row as Record<string, unknown>);
   });
 
   // 项目进度：已完成顶层任务数/顶层任务总数（PRD R5 + 假设4：子任务跟随父任务，不计入顶层）
@@ -69,8 +67,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     const { id } = req.params as { id: string };
     const row = db.prepare("SELECT * FROM projects WHERE id=?").get(id) as { status: string; next_action_task_id: number | null; next_action_text: string | null };
     if (!row) return reply.code(404).send({ error: "not found" });
-    const hasNextAction = row.next_action_task_id != null || (row.next_action_text != null && row.next_action_text !== "");
-    const stuck = row.status === "active" && !hasNextAction;
+    const stuck = row.status === "active" && row.next_action_task_id == null;
     return { stuck };
   });
 
@@ -99,6 +96,45 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     return reply.code(201).send(row);
   });
 
+  // feat-005 S-04：next_action_task_id 校验——必须属于本项目、未完成、未逾期（PRD R64/R66）
+  function nextActionError(projectId: number, taskId: unknown): string | null {
+    if (taskId === null || taskId === undefined) return null;
+    const t = db
+      .prepare(
+        `SELECT t.id, t.project_id, t.status, t.due_date FROM tasks t WHERE t.id=?`
+      )
+      .get(taskId as number) as { id: number; project_id: number; status: string; due_date: string | null } | undefined;
+    if (!t) return "next_action_task_id refers to a missing task";
+    if (t.project_id !== projectId) return "next_action_task_id must belong to the same project";
+    if (t.status === "done") return "next_action_task_id must not be a completed task";
+    if (t.due_date && t.due_date < localToday()) return "next_action_task_id must not be overdue";
+    return null;
+  }
+
+  // 详情响应派生推进摘要（PRD 第五部分输出格式）
+  function withAdvanceSummary(row: Record<string, unknown>) {
+    const taskId = row.next_action_task_id as number | null;
+    let nextAction: Record<string, unknown> | null = null;
+    let invalidReason: "completed" | "overdue" | "deleted" | null = null;
+
+    if (taskId != null) {
+      const t = db.prepare("SELECT * FROM tasks WHERE id=?").get(taskId) as
+        | { id: number; title: string; status: string; due_date: string | null; start_date: string | null; schedule_type: string }
+        | undefined;
+      if (!t) invalidReason = "deleted";
+      else if (t.status === "done") invalidReason = "completed";
+      else if (t.due_date && t.due_date < localToday()) invalidReason = "overdue";
+      else nextAction = { id: t.id, title: t.title, status: t.status, due_date: t.due_date, schedule_type: t.schedule_type };
+    }
+
+    return {
+      ...row,
+      next_action: nextAction,
+      next_action_invalid_reason: invalidReason,
+      has_legacy_next_action_text: !!(row.next_action_text as string | null),
+    };
+  }
+
   app.patch("/api/projects/:id", async (req, reply) => {
     const { id } = req.params as { id: string };
     const existing = db.prepare("SELECT * FROM projects WHERE id=?").get(id);
@@ -107,6 +143,10 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     const body = req.body as Record<string, unknown>;
     const error = appearanceError(body);
     if (error) return reply.code(400).send({ error });
+    if ("next_action_task_id" in body) {
+      const naError = nextActionError(Number(id), body.next_action_task_id);
+      if (naError) return reply.code(400).send({ error: naError });
+    }
     const fields: string[] = [];
     const values: unknown[] = [];
     const allowed = ["name", "color", "icon", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned", "initiatives"];
@@ -120,7 +160,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     values.push(now());
     values.push(id);
     db.prepare(`UPDATE projects SET ${fields.join(",")} WHERE id=?`).run(...values);
-    return db.prepare("SELECT * FROM projects WHERE id=?").get(id);
+    return withAdvanceSummary(db.prepare("SELECT * FROM projects WHERE id=?").get(id) as Record<string, unknown>);
   });
 
   app.delete("/api/projects/:id", async (req, reply) => {

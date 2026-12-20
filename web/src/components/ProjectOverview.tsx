@@ -36,6 +36,7 @@ function FieldPanel({
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [expanded, setExpanded] = useState(false);
 
   const save = async (raw: string) => {
     if (saving) return;
@@ -57,7 +58,7 @@ function FieldPanel({
       <div className="info-panel-head">
         <span className="info-panel-hint">{label}</span>
         {!editing && (
-          <button type="button" className="btn btn-sm" onClick={() => { setError(""); setEditing(true); }}>编辑</button>
+          <button type="button" className="btn btn-sm icon-btn" aria-label={`编辑${label}`} title={`编辑${label}`} onClick={() => { setError(""); setEditing(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.8V20h3.2L18.7 8.5l-3.2-3.2L4 16.8Zm17.7-10a.85.85 0 0 0 0-1.2l-2-2a.85.85 0 0 0-1.2 0l-1.6 1.6 3.2 3.2 1.6-1.6Z" /></svg></button>
         )}
       </div>
       {editing ? (
@@ -71,7 +72,10 @@ function FieldPanel({
           {error && <p className="form-error" role="alert">{error}</p>}
         </>
       ) : value ? (
-        <div className="editable-view" dangerouslySetInnerHTML={{ __html: renderMarkdown(value) }} />
+        <>
+          <div className={`editable-view${expanded ? " is-expanded" : " is-collapsed"}`} dangerouslySetInnerHTML={{ __html: renderMarkdown(value) }} />
+          <button type="button" className="field-expand-btn" aria-expanded={expanded} onClick={() => setExpanded((open) => !open)}>{expanded ? "收起" : "展开"}</button>
+        </>
       ) : (
         <p className="muted">{emptyHint}</p>
       )}

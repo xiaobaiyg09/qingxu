@@ -190,7 +190,9 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
 
   app.patch("/api/tasks/:id", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const existing = db.prepare("SELECT * FROM tasks WHERE id=?").get(id);
+    const existing = db.prepare("SELECT * FROM tasks WHERE id=?").get(id) as
+      | { id: number; title: string; project_id: number | null }
+      | undefined;
     if (!existing) return reply.code(404).send({ error: "not found" });
 
     const body = req.body as Record<string, unknown>;
@@ -237,7 +239,20 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     fields.push("updated_at=?");
     values.push(now());
     values.push(id);
-    db.prepare(`UPDATE tasks SET ${fields.join(",")} WHERE id=?`).run(...values);
+    const update = db.transaction(() => {
+      db.prepare(`UPDATE tasks SET ${fields.join(",")} WHERE id=?`).run(...values);
+      if ("status" in body && existing.project_id != null) {
+        if (body.status === "done") {
+          db.prepare("DELETE FROM progress_logs WHERE source_task_id=? AND auto_generated=1").run(id);
+          db.prepare(
+            "INSERT INTO progress_logs(project_id, content, date, created_at, source_task_id, auto_generated) VALUES(?,?,?,?,?,1)"
+          ).run(existing.project_id, `完成待办：${body.title ?? existing.title}`, localToday(), now(), id);
+        } else {
+          db.prepare("DELETE FROM progress_logs WHERE source_task_id=? AND auto_generated=1").run(id);
+        }
+      }
+    });
+    update();
     return db.prepare("SELECT * FROM tasks WHERE id=?").get(id);
   });
 
@@ -246,8 +261,14 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     const existing = db.prepare("SELECT * FROM tasks WHERE id=?").get(id);
     if (!existing) return reply.code(404).send({ error: "not found" });
 
-    db.prepare("DELETE FROM tasks WHERE parent_id=?").run(id);
-    db.prepare("DELETE FROM tasks WHERE id=?").run(id);
+    // feat-005：清理引用——项目下一步与任务完成自动留痕（PRD R66/R70）
+    const cleanup = db.transaction(() => {
+      db.prepare("UPDATE projects SET next_action_task_id=NULL WHERE next_action_task_id=?").run(id);
+      db.prepare("DELETE FROM progress_logs WHERE source_task_id=? AND auto_generated=1").run(id);
+      db.prepare("DELETE FROM tasks WHERE parent_id=?").run(id);
+      db.prepare("DELETE FROM tasks WHERE id=?").run(id);
+    });
+    cleanup();
     return reply.code(204).send();
   });
 }

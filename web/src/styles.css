@@ -1454,6 +1454,17 @@ svg {
   color: var(--dida-grey-40);
 }
 
+.progress-auto-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--dida-grey-40);
+  background: var(--dida-grey-8);
+  font-size: 11px;
+  vertical-align: middle;
+}
+
 .info-panel .muted {
   font-size: 13px;
   color: var(--dida-grey-40);
@@ -2934,7 +2945,13 @@ body {
   color: rgba(32, 33, 38, 0.62);
   font-size: 12px;
   margin-top: 4px;
+  max-height: 2.8em;
+  overflow: hidden;
 }
+
+.project-summary-preview { position: relative; }
+.project-summary-popover { display: none; position: absolute; z-index: 20; top: 100%; left: 0; width: min(520px, 80vw); max-height: 300px; overflow: auto; padding: 12px; border: 1px solid var(--dida-grey-20); border-radius: 8px; background: var(--dida-bg, #fff); box-shadow: 0 8px 24px rgba(0,0,0,.16); color: var(--dida-grey-80); }
+.project-summary-preview:hover .project-summary-popover, .project-summary-preview:focus-within .project-summary-popover { display: block; }
 
 .project-info-body {
   padding: 9px 12px 11px;
@@ -3454,6 +3471,10 @@ body {
   color: #2e2e36;
   overflow-wrap: break-word;
 }
+.editable-view.is-collapsed { max-height: 6.6em; overflow: hidden; }
+.field-expand-btn { margin-top: 6px; border: 0; padding: 0; background: none; color: var(--dida-primary, #4772fa); cursor: pointer; font-size: 12px; }
+.icon-btn { width: 30px; height: 30px; padding: 6px; }
+.icon-btn svg { width: 16px; height: 16px; fill: currentColor; }
 
 .editable-view h3, .editable-view h4, .editable-view h5, .editable-view h6 {
   margin: 10px 0 5px;
