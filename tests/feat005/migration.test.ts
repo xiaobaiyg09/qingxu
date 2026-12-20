@@ -72,8 +72,8 @@ describe("feat-005 S-01 数据库迁移", () => {
     db.close();
     db2.close();
 
-    // 备份文件存在
-    const backupFiles = (await readdir(join(dbPath, ".."))).filter((f) => f.endsWith(".bak"));
+    // 备份文件存在（写入 db 同级的 backups/ 子目录）
+    const backupFiles = (await readdir(join(dir, "backups"))).filter((f) => f.endsWith(".bak"));
     expect(backupFiles.length).toBeGreaterThan(0);
     await cleanup();
   });

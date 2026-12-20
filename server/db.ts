@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS projects (
   next_action_text TEXT,
   pinned INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  initiatives TEXT
 );
 
 CREATE TABLE IF NOT EXISTS tasks (
@@ -74,13 +75,15 @@ CREATE TABLE IF NOT EXISTS progress_logs (
   project_id INTEGER NOT NULL,
   content TEXT NOT NULL,
   date TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  source_task_id INTEGER,
+  auto_generated INTEGER NOT NULL DEFAULT 0
 );
 `;
 
 export function initDb(db: Database.Database): void {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version >= 2) return;
+  if (version >= 3) return;
   migrateToLatest(db);
 }
 
@@ -146,6 +149,24 @@ function migrateToScheduleV1(db: Database.Database): void {
   migrate();
 }
 
+// feat-005 S-01：projects.initiatives、progress_logs.source_task_id / auto_generated
+function migrateProjectInitiatives(db: Database.Database): void {
+  const columns = db.prepare("PRAGMA table_info(projects)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "initiatives")) {
+    db.exec("ALTER TABLE projects ADD COLUMN initiatives TEXT");
+  }
+}
+
+function migrateProgressLogSource(db: Database.Database): void {
+  const columns = db.prepare("PRAGMA table_info(progress_logs)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "source_task_id")) {
+    db.exec("ALTER TABLE progress_logs ADD COLUMN source_task_id INTEGER");
+  }
+  if (!columns.some((c) => c.name === "auto_generated")) {
+    db.exec("ALTER TABLE progress_logs ADD COLUMN auto_generated INTEGER NOT NULL DEFAULT 0");
+  }
+}
+
 function migrateToLatest(db: Database.Database): void {
   db.transaction(() => {
     if ((db.pragma("user_version", { simple: true }) as number) < 1) migrateToScheduleV1(db);
@@ -153,7 +174,9 @@ function migrateToLatest(db: Database.Database): void {
     if (!columns.some((column) => column.name === "icon")) {
       db.exec("ALTER TABLE projects ADD COLUMN icon TEXT NOT NULL DEFAULT 'folder'");
     }
-    db.pragma("user_version = 2");
+    migrateProjectInitiatives(db);
+    migrateProgressLogSource(db);
+    db.pragma("user_version = 3");
   })();
 }
 
@@ -164,7 +187,7 @@ export async function initializeDatabase(
   now = new Date()
 ): Promise<void> {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version >= 2) return;
+  if (version >= 3) return;
 
   if (!existedBeforeOpen || dbPath === ":memory:") {
     migrateToLatest(db);

@@ -59,7 +59,7 @@ describe("feat-004 S-01 项目外观持久化", () => {
     db.prepare("INSERT INTO projects(name,color,created_at,updated_at) VALUES(?,?,?,?)").run("无色", null, "t", "t");
     db.prepare("INSERT INTO tasks(title,created_at,updated_at) VALUES(?,?,?)").run("任务", "t", "t");
     await initializeDatabase(db, dbPath, true);
-    expect(db.pragma("user_version", { simple: true })).toBe(2);
+    expect(db.pragma("user_version", { simple: true })).toBe(3);
     const app = buildApp(db); apps.push(app);
     expect((await app.inject({ method: "GET", url: "/api/projects/1" })).json()).toMatchObject({ name: "保留", color: "#123456", icon: "folder" });
     expect((await app.inject({ method: "GET", url: "/api/projects/2" })).json()).toMatchObject({ color: null, icon: "folder" });
