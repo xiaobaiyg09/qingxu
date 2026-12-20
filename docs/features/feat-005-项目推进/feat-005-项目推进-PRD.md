@@ -98,9 +98,11 @@ feat-003 曾实现 16 个 Story（风险状态机、干系人联系间隔、三�
 
 优先级：P0。
 
-### P1 C4：进展记录 —— Markdown 录入
+### P0 C4：进展记录 —— Markdown 录入 + 任务完成自动留痕
 
-「进展记录」标签：
+「进展记录」标签承载两类记录：
+
+**A. 手工录入**
 
 - 顶部为内联 Markdown 输入区，支持与 C1 相同的语法与实时成型。
 - 右侧「录入」按钮，或 `Cmd/Ctrl + Enter` 提交。
@@ -108,7 +110,16 @@ feat-003 曾实现 16 个 Story（风险状态机、干系人联系间隔、三�
 - 列表按时间倒序，每条显示日期 + Markdown 渲染后的正文。
 - 空内容不提交。
 
-优先级：P1（记录价值高，但非每日必需）。
+**B. 任务完成自动留痕（本版新增）**
+
+- 项目中任一待办被标记为已完成时，系统自动在该项目的进展记录中追加一条记录，正文为「完成待办：{任务标题}」。
+- 该自动记录与来源任务一一绑定，记录中保存 `source_task_id`，用于精确回滚。
+- 自动记录正文为「完成待办：{任务标题}」，**展示时始终使用来源任务的当前标题**。任务改名后，历史自动记录同步显示新标题（通过 `source_task_id` 关联读取，不依赖记录中保存的文本）。
+- 若该待办由已完成改回未完成，系统删除由它产生的那条自动记录；手工录入的记录不受影响。
+- 自动记录在列表中与手工记录混排，但以次要视觉样式呈现（如带「自动」标记），以便区分。
+- 同一天内同一任务反复勾选/取消，只保留「当前状态」对应的那一条，不产生重复记录。
+
+优先级：P0（自动留痕是项目「做过什么」最可靠的证据来源，成本低、价值高）。
 
 ### P1 C5：干系人 —— 概览内展示
 
@@ -278,7 +289,38 @@ feat-003 曾实现 16 个 Story（风险状态机、干系人联系间隔、三�
   - WHEN 提交失败
   - THEN 输入内容保留并显示可重试错误
 
-### R70：标签切换不丢状态
+### R70：任务完成自动写入进展记录
+
+- 场景：任务完成生成记录
+  - GIVEN 项目下某待办从「未完成」变为「已完成」
+  - WHEN 保存成功
+  - THEN 该项目进展记录新增一条自动记录，正文为「完成待办：{任务标题}」，带「自动」标记
+- 场景：任务取消完成删除记录
+  - GIVEN 某待办已完成且存在由它产生的自动记录
+  - WHEN 该待办改回「未完成」
+  - THEN 对应的自动记录被删除，手工录入的记录不受影响
+- 场景：反复勾选不重复
+  - GIVEN 同一任务在同一天被反复标记完成与取消
+  - WHEN 最终状态为已完成
+  - THEN 进展记录中该任务只有一条自动记录
+- 场景：自动记录与手工记录互不影响
+  - GIVEN 用户手工录入了一条内容与自动记录相同的进展
+  - WHEN 任务改回未完成
+  - THEN 只删除自动记录，手工记录保留
+- 场景：任务改名后记录同步
+  - GIVEN 某任务已完成并存在自动记录
+  - WHEN 该任务标题被修改
+  - THEN 进展记录中的自动记录展示新标题，记录本身不新增、不重建
+- 场景：任务删除
+  - GIVEN 已完成任务存在自动记录
+  - WHEN 该任务被删除
+  - THEN 对应的自动记录一并删除
+- 失败路径：自动记录写入失败
+  - GIVEN 任务状态更新成功但自动记录写入失败
+  - WHEN 事务结束
+  - THEN 任务状态与自动记录整体回滚，二者必须一致
+
+### R71：标签切换不丢状态
 
 - 场景：切换标签
   - GIVEN 用户在项目概览
@@ -315,7 +357,7 @@ Markdown 内容规则：
 
 ### 核心数据实体
 
-本版**不新增任何表**，仅对 `projects` 表新增 1 列。
+本版**不新增任何表**，对 `projects` 表新增 1 列、对 `progress_logs` 表新增 2 列。
 
 #### Project（扩展现有表，新增 1 列）
 
@@ -334,16 +376,31 @@ Markdown 内容规则：
 
 不在本版 UI 暴露但保留的字段：`due_date`、`group_name`、`pinned`、`status`。
 
+#### ProgressLog（扩展现有表，新增 2 列）
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| `source_task_id` | INTEGER nullable | 自动记录来源任务 ID；手工记录为 NULL。展示时按此关联读取任务当前标题 |
+| `auto_generated` | INTEGER NOT NULL DEFAULT 0 | 0 = 手工录入，1 = 任务完成自动生成 |
+
+复用字段：`content`（Markdown 原文，长度上限 20000 字符。自动记录写入时的 `content` 为「完成待办：{当时的标题}」，仅作数据自洽与降级回退；**展示优先使用关联任务的当前标题**，见输出格式）、`date`（业务日期 `YYYY-MM-DD`）、`created_at`（ISO 8601）。
+
+唯一性约束：
+
+- 同一 `source_task_id` 在 `progress_logs` 中最多存在一条 `auto_generated = 1` 的记录。
+- 由服务端在写入前先删除同 `source_task_id` 的既有自动记录，再插入新记录，保证幂等；并发场景由 SQLite 事务串行化保证。
+
 #### 复用的既有实体
 
 - **Task**：无字段变更。下一步只通过 `projects.next_action_task_id` 引用，不在任务表加标记列。
-- **ProgressLog**：无字段变更。`content` 开始承载 Markdown 原文；`date` 为业务日期；`created_at` 为 ISO 8601。
 - **Stakeholder**：无字段变更。
 
 #### 关系约束
 
 - 项目下一步任务必须属于该项目（服务端校验）。
-- 任务删除时，若该任务是某项目的下一步，对应项目的 `next_action_task_id` 置 NULL（在删除任务的事务内完成）。
+- 任务删除时，若该任务是某项目的下一步，对应项目的 `next_action_task_id` 置 NULL；同时删除该任务产生的自动进展记录（在同一事务内完成）。
+- 任务状态由 `done` 改为非 `done` 时，删除该任务的自动进展记录。
+- 任务状态由非 `done` 改为 `done` 时，先删除既有自动记录再插入一条新记录。
 - 项目删除时按现有级联规则删除任务、进展记录、干系人。
 
 ### 数据库设计前瞻性检查
@@ -352,6 +409,8 @@ Markdown 内容规则：
 - **Markdown 存原文而非 HTML**：便于后续导出、搜索、换渲染器；避免存储层绑定某一套渲染实现。
 - **下一步用单列而非关联表**：业务上「同时只有一个下一步」是硬约束，单列天然保证唯一性，且读取无需 JOIN。
 - **不在任务表加 `is_next_action` 列**：会与 `projects.next_action_task_id` 形成两个真相源，易不一致。
+- **自动记录用 `source_task_id` 而非匹配正文**：靠正文匹配会在任务改名后失效，且会误删内容相同的手工记录。用外键绑定是唯一可靠的回滚依据。
+- **`auto_generated` 与 `source_task_id` 同时存在**：`source_task_id` 非空即隐含自动生成，但显式保留 `auto_generated` 便于索引与后续扩展（例如未来加入「任务改期」类自动记录时，可用另一来源类型区分）。
 - 三个信息字段复用 `goal` / `notes` / 新增 `initiatives`，不做「项目信息」通用 KV 表：字段集合稳定且固定，KV 会让查询与校验复杂化。
 
 ### 输出数据格式
@@ -362,7 +421,11 @@ Markdown 内容规则：
   - `next_action`：任务对象或 `null`
   - `next_action_invalid_reason`：`completed` / `overdue` / `deleted` / `null`
   - `has_legacy_next_action_text`：布尔
-- 进展记录按 `date DESC, id DESC` 返回。
+- 进展记录按 `date DESC, id DESC` 返回，每条附带：
+  - `auto_generated`：0 / 1
+  - `source_task_id`：整数或 `null`
+  - `source_task_title`：自动记录时返回来源任务的**当前**标题（服务端 JOIN 派生），手工记录为 `null`
+  - `display_content`：前端应展示的正文。自动记录时为「完成待办：」+ `source_task_title`；手工记录时等于 `content`。服务端直接返回该字段，前端不再自行拼接
 
 ## 第六部分：架构设计蓝图
 
@@ -405,23 +468,42 @@ sequenceDiagram
     API->>DB: 写入 next_action_task_id
     API-->>UI: 成功
     UI->>UI: 横幅切换到已设置态
+
+    U->>UI: 勾选待办为已完成
+    UI->>API: PATCH /api/tasks/:id { status: "done" }
+    API->>DB: BEGIN
+    API->>DB: 更新任务状态
+    API->>DB: 删除同 source_task_id 的既有自动记录
+    API->>DB: 插入自动进展记录（source_task_id, auto_generated=1）
+    API->>DB: COMMIT
+    API-->>UI: 任务 + 新进展记录
+    UI->>UI: 任务行置为已完成；进展记录列表顶部出现自动记录
+
+    U->>UI: 取消勾选该待办
+    UI->>API: PATCH /api/tasks/:id { status: "todo" }
+    API->>DB: BEGIN
+    API->>DB: 更新任务状态
+    API->>DB: 删除该 source_task_id 的自动记录
+    API->>DB: COMMIT
+    API-->>UI: 成功
+    UI->>UI: 自动记录从列表移除，手工记录保留
 ```
 
 ### 组件交互说明
 
 | 位置 | 新增/修改 | 职责 |
 |---|---|---|
-| `server/db.ts` | 修改 | `projects` 新增 `initiatives` 列；`user_version` 2 → 3 的版本化迁移 |
+| `server/db.ts` | 修改 | `projects` 新增 `initiatives` 列；`progress_logs` 新增 `source_task_id`、`auto_generated` 列；`user_version` 2 → 3 的版本化迁移 |
 | `server/databaseBackup.ts` | 复用 | 迁移前备份与校验，沿用 feat-004 已建立机制 |
 | `server/routes/projects.ts` | 修改 | PATCH 支持 `initiatives`；校验 `next_action_task_id` 同项目、未完成、未逾期；派生 `next_action` 与 `next_action_invalid_reason` |
-| `server/routes/tasks.ts` | 修改 | 删除任务时清空引用它的 `projects.next_action_task_id` |
+| `server/routes/tasks.ts` | 修改 | 状态变更与自动进展记录在同一事务内写入/删除；删除任务时清空 `projects.next_action_task_id` 并删除其自动进展记录 |
 | `shared/types.ts`、`web/src/types.ts` | 修改 | 同步 `Project.initiatives` 与推进摘要类型 |
 | `web/src/api.ts` | 修改 | 复用现有方法，无需新增端点 |
 | `web/src/lib/markdown.ts` | 新增 | 轻量 Markdown 渲染（转义 → 解析），零外部依赖 |
 | `web/src/components/MarkdownEditor.tsx` | 新增 | 内联 contenteditable 编辑器：块级触发、Enter 接管、序列化回 Markdown、IME 处理 |
 | `web/src/components/ProjectOverview.tsx` | 新增 | 概览容器：下一步横幅 + 三个信息区块 + 干系人区块 |
 | `web/src/components/NextActionBanner.tsx` | 新增 | 下一步横幅的空态 / 已设置态与完成操作 |
-| `web/src/components/ProgressLogPanel.tsx` | 新增 | 进展记录 Markdown 录入与列表 |
+| `web/src/components/ProgressLogPanel.tsx` | 新增 | 进展记录 Markdown 录入与列表；自动记录带「自动」标记与来源任务名 |
 | `web/src/views/ProjectDetailView.tsx` | 修改 | 信息区改为「项目概览 / 待办 / 进展记录」三标签，概览默认；原三视图迁入待办 |
 | `web/src/styles.css` | 修改 | 概览区块、横幅、内联编辑器、进展列表样式；不引入红色告警变量 |
 
@@ -430,7 +512,7 @@ sequenceDiagram
 - 前端一律通过 `web/src/api.ts` 调用 Fastify REST API，不直接访问 SQLite（宪章第一条）。
 - Markdown 渲染是纯前端函数，输入 Markdown 原文、输出安全 HTML；所有渲染入口必须先转义。
 - 内联编辑器编辑态以 DOM 为真相，保存时序列化回 Markdown 原文提交，保证存储层始终是标准 Markdown。
-- 三个信息区块、进展记录各自独立请求与失败，一个失败不影响其它区块（R70）。
+- 三个信息区块、进展记录各自独立请求与失败，一个失败不影响其它区块（R71）。
 
 ### 外部系统评估
 
@@ -456,7 +538,8 @@ sequenceDiagram
 | 前端框架 | 沿用 Vite + React 19 + TypeScript | 不引入新框架 |
 | Markdown 渲染 | **手写轻量渲染器**（约 120 行），不引入 `marked` / `markdown-it` | 仅支持标题、粗斜体、列表、行内代码、引用、链接、分隔线；不支持表格与代码块高亮。若后续需要，需经宪章修正案引入依赖 |
 | 内联编辑器 | `contenteditable` + 自管块结构 | contenteditable 在程序化插入时行为不稳定；已用「接管 Enter + 块级触发 + 失焦渲染行内语法」规避。风险：极端粘贴内容可能产生异常结构，处理方式为粘贴只取纯文本 |
-| 数据库 | 沿用 better-sqlite3，`user_version` 2 → 3 | 只新增 1 列，迁移前备份；迁移与版本号写入同一事务 |
+| 数据库 | 沿用 better-sqlite3，`user_version` 2 → 3 | 新增 3 列（`projects.initiatives`、`progress_logs.source_task_id`、`progress_logs.auto_generated`），迁移前备份；迁移与版本号写入同一事务 |
+| 任务完成留痕 | 任务状态变更与自动进展记录在同一 SQLite 事务内完成 | 避免「任务已勾完但记录没写」或反之。`source_task_id` 外键保证精确回滚，不依赖正文匹配 |
 | 下一步有效性 | 服务端派生，不落库 | 避免有效性标记与任务状态不同步；每次读取时计算 |
 | 日期 | 业务日期 `YYYY-MM-DD`；时间戳 ISO 8601 | 沿用 `server/dates.ts` 与 `web/src/localDate.ts` |
 | 演进：多用户 | 现有 `projects.id` 与任务外键可直接扩展 `user_id` 列 | 首版不加 |
@@ -472,6 +555,8 @@ sequenceDiagram
 - Markdown 内联编辑假设用户熟悉基础 Markdown 语法；占位提示中给出 `**加粗**`、`- 列表`、`## 标题` 示例作为引导。
 - 里程碑移出本版是基于「当前 4 个项目均无外部硬截止日」的判断；若用户实际存在跨月交付项目，此假设需重新评估。
 - 「设为下一步」按钮常显而非 hover 显示：隐藏的功能等于不存在，代价是待办行略拥挤。
+- **任务完成自动留痕假设用户希望「进展记录」反映真实的完成动作**，而不只是手工写下的总结。代价是进展列表会被任务完成事件填充；若实测发现噪声过多，可在后续版本加「只看手工记录」筛选。
+- 自动记录正文中的任务标题**不落库快照**，展示时通过 `source_task_id` 关联任务读取当前标题。这样任务改名后历史记录不会显示过时名称；代价是任务删除后自动记录必须一并删除（否则标题丢失）。
 
 ### 已知约束
 
@@ -488,7 +573,9 @@ sequenceDiagram
 | 项 | feat-003 | feat-005（本版） |
 |---|---|---|
 | 新增表 | 7 张 + 扩展 5 张 | **0 张** |
+| 新增列 | — | **3 列**（`initiatives`、`source_task_id`、`auto_generated`） |
 | 新增项目字段 | 9 个 | **1 个**（`initiatives`） |
+| 任务完成留痕 | 事件表 + 时间线（读时聚合） | **进展记录自动追加**（`source_task_id` 绑定） |
 | 领域 | 有 | 无 |
 | 健康度三档 | 有 | 无 |
 | 里程碑 | 有（独立表） | **无** |

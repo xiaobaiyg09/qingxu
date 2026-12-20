@@ -1169,6 +1169,8 @@
     panels.forEach(function (p) {
       p.hidden = p.getAttribute('data-ppanel') !== name;
     });
+    // 切到进展记录时，同步自动记录的任务标题（展示始终用最新标题）
+    if (name === 'progress') refreshAutoLogTitles();
   }
 
   tabs.forEach(function (t) {
@@ -1232,6 +1234,7 @@
           if (use) use.setAttribute('href', '#i-completed');
           var btn = row.querySelector('[data-mark-next]');
           if (btn) { btn.disabled = true; btn.textContent = '设为下一步'; }
+          syncTaskProgressLog(row, true);
         }
         renderNext(null);
       }
@@ -1276,8 +1279,71 @@
         if (btn) btn.textContent = '设为下一步';
         renderNext(null);
       }
+      // 任务完成 → 进展记录自动留痕 / 取消完成 → 移除自动记录
+      syncTaskProgressLog(row, done);
     });
   });
+
+  /* ---------- 任务完成自动写入进展记录 ---------- */
+  function todayLabel() {
+    var d = new Date();
+    return (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function taskIdOf(row) { return row.getAttribute('data-task-id'); }
+
+  function taskTitleOf(row) {
+    var el = row.querySelector('.task-title');
+    return el ? el.textContent.trim() : '';
+  }
+
+  function syncTaskProgressLog(row, done) {
+    var list = document.getElementById('progress-log-list');
+    if (!list) return;
+    var id = taskIdOf(row);
+    if (!id) return;
+
+    // 幂等：先移除该任务的全部既有自动记录，再按当前状态决定是否新建
+    var all = list.querySelectorAll('[data-auto-task-id="' + id + '"]');
+    Array.prototype.forEach.call(all, function (el) { el.remove(); });
+
+    if (!done) return;
+
+    var item = document.createElement('div');
+    item.className = 'progress-log-item auto';
+    item.setAttribute('data-auto-task-id', id);
+
+    var date = document.createElement('div');
+    date.className = 'progress-log-date';
+    date.textContent = todayLabel();
+
+    var body = document.createElement('div');
+    body.className = 'progress-log-body';
+    var badge = document.createElement('span');
+    badge.className = 'auto-badge';
+    badge.textContent = '自动';
+    body.appendChild(badge);
+    // 标题用 span 包住，任务改名时可同步更新
+    var text = document.createElement('span');
+    text.className = 'auto-log-text';
+    text.textContent = '完成待办：' + taskTitleOf(row);
+    body.appendChild(text);
+
+    item.appendChild(date);
+    item.appendChild(body);
+    list.insertBefore(item, list.firstChild);
+  }
+
+  // 任务改名后，同步更新其自动记录的标题（展示始终用最新标题）
+  function refreshAutoLogTitles() {
+    document.querySelectorAll('.progress-log-item.auto').forEach(function (item) {
+      var id = item.getAttribute('data-auto-task-id');
+      var row = document.querySelector('.task-row[data-task-id="' + id + '"]');
+      if (!row) return;
+      var text = item.querySelector('.auto-log-text');
+      if (text) text.textContent = '完成待办：' + taskTitleOf(row);
+    });
+  }
 
   /* ---------- 轻量 Markdown 渲染（无外部依赖） ---------- */
   function escapeHtml(s) {
@@ -1657,11 +1723,6 @@
     var btn = document.querySelector('.progress-add .btn-save');
     var list = document.getElementById('progress-log-list');
     if (!input || !btn || !list) return;
-
-    function todayLabel() {
-      var d = new Date();
-      return (d.getMonth() + 1) + '-' + d.getDate();
-    }
 
     function submit() {
       renderInlineInPlace(input);
