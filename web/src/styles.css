@@ -3324,3 +3324,70 @@ body {
 .project-detail .calendar-quick-create,
 .project-detail .calendar-filter-menu { border-color: var(--pd-border); box-shadow: var(--pd-shadow-strong); }
 @media (prefers-reduced-motion: reduce) { .project-detail { transition: none; } }
+
+/* ===== feat-005 S-02：三标签布局与概览滚动 ===== */
+/* 信息区现在承载主内容：撑满剩余高度，内部滚动 */
+.project-detail .project-info {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.project-detail .project-info-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+/* 项目标识行：名称 + 状态 + 进度 + 卡住 同一行 */
+.project-identity-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.project-identity-title h1 {
+  margin: 0;
+}
+
+.project-identity-title .project-status {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.project-identity-title .meta-text {
+  font-size: 12px;
+}
+
+/* 概览区块堆叠 */
+.overview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.overview-stack .info-panel {
+  padding: 12px 14px;
+}
+
+/* 待办标签内部铺满 */
+.project-info-body-todo {
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px 14px;
+}
+
+.project-info-body-todo .view-tabs {
+  padding: 10px 0 8px;
+}
+
+.project-info-body-todo .project-task-workspace {
+  flex: 1;
+  min-height: 0;
+}
