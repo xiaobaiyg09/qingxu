@@ -5,7 +5,8 @@ import { ProjectCalendarView } from "../web/src/components/calendar/ProjectCalen
 import type { Project } from "../web/src/types";
 
 const projects: Project[] = [
-  { id: 9, name: "项目九", color: "#4772fa", icon: "folder", group_name: null, status: "active", goal: null, notes: null, due_date: null, next_action_task_id: null, next_action_text: null, pinned: 0, created_at: "", updated_at: "" },
+  { id: 9, name: "项目九", color: "#4772fa", icon: "folder", group_name: null, status: "active", goal: null, notes: null, due_date: null, initiatives: null,
+  next_action_task_id: null, next_action_text: null, pinned: 0, created_at: "", updated_at: "" },
 ];
 
 it("S-13：项目日历复用统一 CalendarShell，且不渲染全局项目多选", () => {

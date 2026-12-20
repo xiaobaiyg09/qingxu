@@ -46,7 +46,8 @@ describe("侧栏项目层级", () => {
   it("全部项目是独立入口，关注项目分区位于其后", () => {
     const projects: Project[] = [{
       id: 9, name: "关注的项目", color: "#4772fa", icon: "folder", group_name: null, status: "active",
-      goal: null, notes: null, due_date: null, next_action_task_id: null, next_action_text: null,
+      goal: null, notes: null, due_date: null, initiatives: null,
+  next_action_task_id: null, next_action_text: null,
       pinned: 1, created_at: "", updated_at: "",
     }];
     const html = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(Sidebar, {
