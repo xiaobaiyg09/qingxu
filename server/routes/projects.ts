@@ -3,11 +3,25 @@ import type Database from "better-sqlite3";
 
 const PROJECT_ICONS = new Set(["folder", "flags", "calendar-classic", "people-body", "timeline", "tag"]);
 
+// feat-005：Markdown 信息字段的长度上限（PRD 第五部分）
+const TEXT_FIELD_LIMIT = 20000;
+
+function markdownFieldError(body: Record<string, unknown>): string | null {
+  for (const key of ["initiatives", "goal", "notes"] as const) {
+    if (key in body && body[key] !== null && (typeof body[key] !== "string" || (body[key] as string).length > TEXT_FIELD_LIMIT)) {
+      return `${key} must be a string of at most ${TEXT_FIELD_LIMIT} characters`;
+    }
+  }
+  return null;
+}
+
 function appearanceError(body: unknown): string | null {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return "project body must be an object";
   if ("icon" in body && (typeof body.icon !== "string" || !PROJECT_ICONS.has(body.icon))) return "invalid project icon";
   if ("color" in body && body.color !== null && (typeof body.color !== "string" || !/^#[0-9a-f]{6}$/i.test(body.color))) return "invalid project color";
   if ("name" in body && (typeof body.name !== "string" || !body.name.trim())) return "name is required";
+  const md = markdownFieldError(body as Record<string, unknown>);
+  if (md) return md;
   return null;
 }
 
@@ -95,7 +109,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     if (error) return reply.code(400).send({ error });
     const fields: string[] = [];
     const values: unknown[] = [];
-    const allowed = ["name", "color", "icon", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned"];
+    const allowed = ["name", "color", "icon", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned", "initiatives"];
     for (const key of allowed) {
       if (key in body) {
         fields.push(`${key}=?`);

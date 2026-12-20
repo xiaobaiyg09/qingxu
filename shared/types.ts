@@ -24,6 +24,7 @@ export interface Project {
   goal: string | null;
   notes: string | null;
   due_date: string | null;
+  initiatives: string | null;
   next_action_task_id: number | null;
   next_action_text: string | null;
   pinned: number;
@@ -80,4 +81,6 @@ export interface ProgressLog {
   content: string;
   date: string;
   created_at: string;
+  source_task_id?: number | null;
+  auto_generated?: 0 | 1;
 }
