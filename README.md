@@ -1,0 +1,58 @@
+# AI 原生任务管理工具
+
+一个本机运行的单人项目与任务管理工具。把项目目标、下一步待办和实际进展放在一起，重新打开项目时能快速接上。
+
+**项目概览 · 待办 · 看板 · 日历 · 进展记录**
+
+## 快速启动
+
+需要 Node.js `22.12` 或更新版本。
+
+```bash
+git clone https://github.com/xiaobaiyg09/ai-native-task-manager.git
+cd ai-native-task-manager
+npm install
+npm run dev:all
+```
+
+浏览器打开 <http://localhost:5173>。如果这个端口已被占用，Vite 会提示改用的地址。开发模式启动前端热更新服务和本地 API 服务。
+
+构建后以单个本地服务运行：
+
+```bash
+npm run build
+npm start
+```
+
+然后打开 <http://127.0.0.1:3000>。目前提供的是 npm 本地运行方式；桌面安装包尚未发布。
+
+## 应用结构
+
+```mermaid
+flowchart LR
+  subgraph DEV[开发模式]
+    Browser1[浏览器] --> Vite[React + Vite]
+    Vite -->|本机 REST API| API1[Fastify]
+    API1 --> DB1[(data/dev.sqlite)]
+  end
+  subgraph PROD[npm 正式运行]
+    Browser2[浏览器] --> API2[Fastify + 前端构建文件]
+    API2 --> DB2[(data/prod.sqlite)]
+  end
+```
+
+开发模式使用 `data/dev.sqlite`，正式运行使用独立的 `data/prod.sqlite`。两份数据库都只保存在本机，不进入 Git。测试使用内存库或临时库。
+
+## 能做什么
+
+- 按项目组织目标、背景、关键举措和干系人信息。
+- 在列表、看板和日历中管理待办。
+- 为项目标记一个真实待办作为下一步行动。
+- 手工记录项目进展；完成项目任务时自动留痕。
+- 用 Markdown 编写项目说明和进展记录。
+
+## 数据与升级
+
+项目数据保存在本机 SQLite 文件中。应用会按数据库结构版本执行迁移；升级已有数据库前会创建并校验备份。不要把 `data/` 或数据库备份提交到仓库。
+
+当前 npm 正式运行数据库仍位于项目目录的 `data/prod.sqlite`。未来打包为桌面应用时，用户数据库应迁到操作系统的应用数据目录，避免安装包升级覆盖数据。
