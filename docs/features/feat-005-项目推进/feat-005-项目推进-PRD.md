@@ -516,7 +516,7 @@ sequenceDiagram
 
 ### 外部系统评估
 
-本功能无外部系统依赖、无网络调用、无第三方服务。SQLite 文件位于本机 `data/app.sqlite`。不引入 CDN、在线字体或远程 Markdown 服务。
+本功能无外部系统依赖、无网络调用、无第三方服务。开发模式使用本机 `data/dev.sqlite`；npm 正式运行使用独立的 `data/prod.sqlite`；打包应用的用户数据路径按 feat-001 PRD 第 7.6 节约定。不引入 CDN、在线字体或远程 Markdown 服务。
 
 ### 安全清单
 
@@ -528,7 +528,7 @@ sequenceDiagram
   - 链接只允许 `http://` 与 `https://` 协议；其它协议（含 `javascript:`、`data:`）不生成可点击链接。
   - 不使用 `dangerouslySetInnerHTML` 之外的动态脚本注入；渲染结果不包含 `<script>`、`on*` 事件属性。
 - **输入校验**：所有写入使用参数化 SQL；`initiatives` / `goal` / `notes` 做类型与长度校验（≤ 20000 字符）；`next_action_task_id` 校验归属、状态与逾期。
-- **数据留存**：本地 SQLite，不入 git（`.gitignore` 已覆盖 `*.sqlite`）。不做应用层加密，依赖操作系统全盘加密（宪章第四条）。
+- **数据留存**：各运行模式使用独立本地 SQLite，不入 git（`.gitignore` 已覆盖 `*.sqlite`）。打包应用按 feat-001 PRD 第 7.6 节将用户数据放在操作系统用户数据目录。不做应用层加密，依赖操作系统全盘加密（宪章第四条）。
 - **删除**：删除任务时清空引用它的 `next_action_task_id`，避免悬挂引用；删除项目沿用现有级联规则。
 
 ### 技术选型与风险
