@@ -50,13 +50,15 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
   app.get("/api/projects", async () => {
     const rows = db.prepare("SELECT * FROM projects ORDER BY created_at DESC").all() as {
       id: number;
+      kind: string;
       status: string;
       next_action_task_id: number | null;
       next_action_text: string | null;
     }[];
     return rows.map((row) => ({
       ...row,
-      stuck: row.status === "active" && row.next_action_task_id == null,
+      // feat-006 S-02：卡住仅对项目容器生效（PRD R2 清单语义减法）
+      stuck: row.kind === "project" && row.status === "active" && row.next_action_task_id == null,
     }));
   });
 
@@ -70,8 +72,10 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
   // 项目进度：已完成顶层任务数/顶层任务总数（PRD R5 + 假设4：子任务跟随父任务，不计入顶层）
   app.get("/api/projects/:id/progress", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const row = db.prepare("SELECT * FROM projects WHERE id=?").get(id);
+    const row = db.prepare("SELECT * FROM projects WHERE id=?").get(id) as { kind: string } | undefined;
     if (!row) return reply.code(404).send({ error: "not found" });
+    // feat-006 S-02：清单无进度语义（PRD R2）
+    if (row.kind === "list") return { done: 0, total: 0, percent: 0 };
     const done = (db.prepare("SELECT COUNT(*) c FROM tasks WHERE project_id=? AND parent_id IS NULL AND status='done'").get(id) as { c: number }).c;
     const total = (db.prepare("SELECT COUNT(*) c FROM tasks WHERE project_id=? AND parent_id IS NULL").get(id) as { c: number }).c;
     const percent = total === 0 ? 0 : Math.round((done / total) * 100);
@@ -81,9 +85,10 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
   // 卡住检测：仅活跃项目且无下一步行动时 stuck（PRD R7）
   app.get("/api/projects/:id/stuck", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const row = db.prepare("SELECT * FROM projects WHERE id=?").get(id) as { status: string; next_action_task_id: number | null; next_action_text: string | null };
+    const row = db.prepare("SELECT * FROM projects WHERE id=?").get(id) as { kind: string; status: string; next_action_task_id: number | null };
     if (!row) return reply.code(404).send({ error: "not found" });
-    const stuck = row.status === "active" && row.next_action_task_id == null;
+    // feat-006 S-02：清单恒不卡住（PRD R2）
+    const stuck = row.kind === "project" && row.status === "active" && row.next_action_task_id == null;
     return { stuck };
   });
 
@@ -181,6 +186,13 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     const fields: string[] = [];
     const values: unknown[] = [];
     const allowed = ["name", "color", "icon", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned", "initiatives"];
+    // feat-006 S-02：清单 PATCH 拒绝项目语义字段（PRD R2 + 安全清单越权防护）
+    const listForbidden = new Set(["goal", "initiatives", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned", "status", "group_name"]);
+    if ((existing as { kind: string }).kind === "list") {
+      for (const key of listForbidden) {
+        if (key in body) return reply.code(400).send({ error: `field ${key} is not allowed on a list` });
+      }
+    }
     for (const key of allowed) {
       if (key in body) {
         fields.push(`${key}=?`);

@@ -241,7 +241,11 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     values.push(id);
     const update = db.transaction(() => {
       db.prepare(`UPDATE tasks SET ${fields.join(",")} WHERE id=?`).run(...values);
-      if ("status" in body && existing.project_id != null) {
+      // feat-006 S-02：自动留痕仅对项目容器生效（PRD R2）；清单容器只更新状态
+      const container = existing.project_id != null
+        ? (db.prepare("SELECT kind FROM projects WHERE id=?").get(existing.project_id) as { kind: string } | undefined)
+        : undefined;
+      if ("status" in body && container?.kind === "project") {
         if (body.status === "done") {
           db.prepare("DELETE FROM progress_logs WHERE source_task_id=? AND auto_generated=1").run(id);
           db.prepare(
