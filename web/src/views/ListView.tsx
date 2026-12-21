@@ -18,6 +18,8 @@ export function ListView({
   tags,
   onTagsChanged,
   onChanged,
+  projectId,
+  container,
 }: {
   title: string;
   filter: string;
@@ -25,6 +27,10 @@ export function ListView({
   tags: Tag[];
   onTagsChanged: () => void | Promise<void>;
   onChanged?: () => void;
+  /** feat-006 S-04：清单页归属容器 id——快速添加默认归属本清单（PRD R3） */
+  projectId?: number;
+  /** feat-006 S-04：清单容器对象（标题图标与副标题） */
+  container?: Project;
 }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -41,7 +47,7 @@ export function ListView({
   const load = () => {
     setLoading(true);
     setError(false);
-    const url = tagId ? `/api/tasks?tag_id=${tagId}` : filter ? `/api/tasks?filter=${filter}` : "/api/tasks";
+    const url = tagId ? `/api/tasks?tag_id=${tagId}` : projectId != null ? `/api/tasks?project_id=${projectId}` : filter ? `/api/tasks?filter=${filter}` : "/api/tasks";
     api
       .get<Task[]>(url)
       .then((list) => {
@@ -61,7 +67,7 @@ export function ListView({
   useEffect(() => {
     load();
     api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
-  }, [filter, tagId]);
+  }, [filter, tagId, projectId]);
 
   const notify = () => {
     onChanged?.();
@@ -69,7 +75,8 @@ export function ListView({
 
   const quickAddTask = async () => {
     if (!quickAdd.trim()) return;
-    const task = await api.post<Task>("/api/tasks", { title: quickAdd.trim() });
+    // feat-006 S-04：清单页快速添加默认归属本清单（PRD R3）
+    const task = await api.post<Task>("/api/tasks", { title: quickAdd.trim(), ...(projectId != null ? { project_id: projectId } : {}) });
     if (tagId) await api.put(`/api/tasks/${task.id}/tags`, { tag_ids: [tagId] });
     setQuickAdd("");
     load();
@@ -104,7 +111,7 @@ export function ListView({
         >
           <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
-        <div className="page-title breadcrumb-title"><span>任务</span><span className="breadcrumb-separator">›</span><span>{title}</span></div>
+        <div className="page-title breadcrumb-title"><span>{projectId != null ? "清单" : "任务"}</span><span className="breadcrumb-separator">›</span><span>{title}</span></div>
         <div className="topbar-actions">
           {filter === "all" && tagId == null && (
             <button
@@ -123,14 +130,14 @@ export function ListView({
       <div className="list-detail-wrap">
         <div className="task-scroll">
           <div className="list-page-heading">
-            <div className="list-page-icon"><Icon name={tagId ? "tag" : "all-list"} /></div>
+            <div className="list-page-icon"><Icon name={container ? (container.icon || "folder") : tagId ? "tag" : "all-list"} /></div>
             <div>
               <h1>{title}</h1>
-              <p>{tagId ? "按标签筛选的任务" : filter === "all" ? "所有未完成任务" : filter === "today" ? "今天安排的任务" : filter === "week" ? "本周安排的任务" : "未归属项目的任务"}</p>
+              <p>{projectId != null ? "无终点的事务清单 · 勾选完成不留痕" : tagId ? "按标签筛选的任务" : filter === "all" ? "所有未完成任务" : filter === "today" ? "今天安排的任务" : filter === "week" ? "本周安排的任务" : "未归属项目的任务"}</p>
             </div>
           </div>
           {/* 快速添加栏 */}
-          <div className="quick-add-bar">
+          <div className="quick-add-bar" data-project-id={projectId ?? undefined}>
             <span className="add-icon">
               <Icon name="add-kanban-task" />
             </span>

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { projectDetailTheme, projectTheme } from "../projectTheme";
 import { api } from "../api";
 import type { Project, Task, Tag, ProgressLog, Stakeholder, CommunicationLog } from "../types";
@@ -37,6 +37,7 @@ export function ProjectDetailView({
   onChanged?: () => void;
 }) {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [project, setProject] = useState<Project | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);

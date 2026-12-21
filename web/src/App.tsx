@@ -81,6 +81,7 @@ export function App() {
             <Route path="/all" element={<ListView title="所有" filter="all" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/calendar" element={<GlobalCalendarView projects={projects} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/tag/:id" element={<TagListRoute tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
+            <Route path="/list/:id" element={<ListRoute projects={projects} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/projects" element={<ProjectsView projects={projects} reload={loadProjects} loading={projectsLoading} error={projectsError} />} />
             <Route path="/project/:id" element={<ProjectDetailView key={location.pathname} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
           </Routes>
@@ -108,6 +109,35 @@ function TagListRoute({
       title={tag?.name ?? "标签"}
       filter=""
       tagId={tagId}
+      tags={tags}
+      onTagsChanged={onTagsChanged}
+      onChanged={onChanged}
+    />
+  );
+}
+
+// feat-006 S-04：清单页路由——从 projects 取容器渲染 ListView
+function ListRoute({
+  projects,
+  tags,
+  onTagsChanged,
+  onChanged,
+}: {
+  projects: Project[];
+  tags: Tag[];
+  onTagsChanged: () => void | Promise<void>;
+  onChanged: () => void;
+}) {
+  const { id } = useParams();
+  const listId = Number(id);
+  const container = projects.find((item) => item.id === listId && item.kind === "list");
+
+  return (
+    <ListView
+      title={container?.name ?? "清单"}
+      filter=""
+      projectId={listId}
+      container={container}
       tags={tags}
       onTagsChanged={onTagsChanged}
       onChanged={onChanged}
