@@ -103,7 +103,7 @@ export function CalendarShell({
         const height = Math.max(20, startH + (event.clientY - startY));
         section.style.height = `${height}px`;
         const scroller = cell.querySelector<HTMLElement>(".fc-scroller");
-        if (scroller) scroller.style.height = `${Math.max(0, height - 1)}px`;
+        if (scroller) scroller.style.height = `${height}px`;
       };
       const onUp = () => {
         document.removeEventListener("pointermove", onMove);
