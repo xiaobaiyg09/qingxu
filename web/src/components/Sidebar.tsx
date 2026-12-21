@@ -1,4 +1,5 @@
 import { ProjectCreateForm } from "./ProjectCreateForm";
+import { ListForm } from "./ListForm";
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { api } from "../api";
@@ -28,6 +29,10 @@ export function Sidebar({
   const activeProject = projects.find((project) => String(project.id) === activeId);
   const [addingTag, setAddingTag] = useState(false);
   const [newTag, setNewTag] = useState("");
+  // feat-006 S-03：清单行内表单状态（新建与编辑共用）
+  const [listForm, setListForm] = useState<{ open: boolean; editing: number | null; name: string; icon: Project["icon"]; color: string | null }>({
+    open: false, editing: null, name: "", icon: "folder", color: "#0090FF",
+  });
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -57,9 +62,13 @@ export function Sidebar({
   ];
 
   // 侧栏只展示「需要关注」的项目：手动星标 + 卡住（活跃但无下一步行动）
+  // feat-006 S-03：清单不参与关注筛选（PRD C5）
   const focusedProjects = projects.filter(
-    (p) => p.status === "active" && (p.pinned === 1 || p.stuck === true)
+    (p) => p.kind === "project" && p.status === "active" && (p.pinned === 1 || p.stuck === true)
   );
+
+  // feat-006 S-03：清单分区数据（PRD C5：全显、不折叠）
+  const lists = projects.filter((p) => p.kind === "list");
 
   const addTag = async () => {
     const name = newTag.trim();
@@ -74,6 +83,13 @@ export function Sidebar({
     if (!window.confirm(`删除标签“${tag.name}”？所有任务将解除此标签，任务不会被删除。`)) return;
     await api.delete(`/api/tags/${tag.id}`);
     await onTagsChanged();
+  };
+
+  // feat-006 S-03：删除清单——级联删除其下任务（PRD R4，与项目删除一致）
+  const deleteList = async (list: Project) => {
+    if (!window.confirm(`确定删除清单「${list.name}」？其下任务将一并删除。`)) return;
+    await api.delete(`/api/projects/${list.id}`);
+    onProjectsChanged?.();
   };
 
   return (
@@ -105,6 +121,59 @@ export function Sidebar({
               {item.count != null && item.count > 0 && <span className="item-count">{item.count}</span>}
             </NavLink>
           ))}
+        </div>
+
+        <div className="sidebar-divider" />
+
+        {/* feat-006 S-03：清单分区——无终点的事务容器（PRD C5） */}
+        <div className="sidebar-section">
+          <div className="sidebar-section-title sidebar-list-title">
+            <span className="sidebar-section-label">清单</span>
+            <button className="sidebar-title-add" title="新建清单" aria-label="新建清单" onClick={() => setListForm({ open: true, editing: null, name: "", icon: "folder", color: "#0090FF" })}>
+              <Icon name="add-small" />
+            </button>
+          </div>
+          {listForm.open && (
+            <ListForm
+              initial={listForm}
+              onCancel={() => setListForm((f) => ({ ...f, open: false }))}
+              onSaved={() => { setListForm((f) => ({ ...f, open: false })); onProjectsChanged?.(); }}
+            />
+          )}
+          {lists.map((l) => (
+            <div key={l.id} className="sidebar-list-row">
+              <NavLink
+                aria-label={l.name}
+                to={`/list/${l.id}`}
+                className={({ isActive }) => `sidebar-item sidebar-list-item${isActive ? " active" : ""}`}
+              >
+                <span className="item-icon">
+                  <Icon name={l.icon || "folder"} />
+                </span>
+                <span className="item-label">{l.name}</span>
+                <span className="item-color-dot" style={{ background: l.color || "#4772fa" }} />
+              </NavLink>
+              <div className="list-row-actions">
+                <button
+                  className="sidebar-list-action"
+                  title="编辑清单"
+                  aria-label="编辑清单"
+                  onClick={() => setListForm({ open: true, editing: l.id, name: l.name, icon: l.icon || "folder", color: l.color || "#0090FF" })}
+                >
+                  <Icon name="edit" />
+                </button>
+                <button
+                  className="sidebar-list-action"
+                  title="删除清单"
+                  aria-label="删除清单"
+                  onClick={() => deleteList(l)}
+                >
+                  <Icon name="delete" />
+                </button>
+              </div>
+            </div>
+          ))}
+          {lists.length === 0 && !listForm.open && <div className="sidebar-project-empty">暂无清单</div>}
         </div>
 
         <div className="sidebar-divider" />

@@ -3502,3 +3502,27 @@ body {
 }
 .editable-view a { color: var(--dida-primary, #4772fa); }
 .editable-view hr { margin: 8px 0; border: 0; border-top: 1px solid #e3e8e7; }
+
+/* ===== feat-006 S-03 侧栏清单分区 ===== */
+.sidebar-list-title { display: flex; align-items: center; justify-content: space-between; }
+.sidebar-list-row { position: relative; display: flex; align-items: center; }
+.sidebar-list-row .sidebar-item { flex: 1; min-width: 0; }
+.list-row-actions { display: none; gap: 2px; }
+.sidebar-list-row:hover .list-row-actions,
+.sidebar-list-row:focus-within .list-row-actions { display: flex; }
+.sidebar-list-row:hover .sidebar-list-item .item-label { padding-right: 26px; }
+.sidebar-list-action { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 5px; color: var(--dida-grey-40); background: transparent; }
+.sidebar-list-action svg { width: 12px; height: 12px; }
+.sidebar-list-action:hover { color: var(--dida-dark-red); background: var(--dida-grey-8); }
+.sidebar-list-item .item-color-dot { margin-left: auto; }
+
+/* feat-006 S-03 清单行内表单 */
+.sidebar-list-form fieldset { border: 0; padding: 0; display: grid; gap: 8px; margin: 4px 0 6px; }
+.list-form-name { display: flex; align-items: center; gap: 7px; padding: 6px; border: 1px solid var(--space-border, var(--dida-grey-20)); border-radius: 8px; background: var(--space-surface, #fff); }
+.list-icon-toggle { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 28px; border: 0; border-radius: 7px; color: var(--space-text); background: var(--dida-grey-8); }
+.list-icon-toggle svg { width: 15px; height: 15px; }
+.list-form-name input { flex: 1; min-width: 0; height: 28px; padding: 0 6px; border: 0; background: transparent; color: var(--space-text); font-size: 12px; }
+.list-form-name input:focus { outline: none; }
+.list-theme-toggle { justify-content: flex-start; }
+.list-form-actions { display: flex; gap: 6px; }
+.list-form-actions .btn { min-height: 26px; padding: 0 10px; font-size: 11px; }
