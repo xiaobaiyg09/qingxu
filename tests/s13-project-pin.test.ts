@@ -53,12 +53,13 @@ describe("项目关注标记 pinned", () => {
     expect(row.stuck).toBe(true);
   });
 
-  it("列表接口：设置了下一步行动后 stuck=false", async () => {
+  it("列表接口：设置了任务式下一步行动后 stuck=false（feat-005 起：文本式不计入判据）", async () => {
     const p = await createProject();
+    const t = await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "写 PRD", project_id: p.id } });
     await app.inject({
       method: "PATCH",
       url: `/api/projects/${p.id}`,
-      payload: { next_action_text: "写 PRD" },
+      payload: { next_action_task_id: t.json().id },
     });
     const res = await app.inject({ method: "GET", url: "/api/projects" });
     const row = res.json().find((r: { id: number }) => r.id === p.id);

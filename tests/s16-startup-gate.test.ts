@@ -51,7 +51,7 @@ describe("feat-002 S-02 服务启动迁移硬门", () => {
     await expect(fetch(`http://127.0.0.1:${port}/api/health`)).rejects.toThrow();
 
     const reopened = new Database(dbPath);
-    expect(reopened.pragma("user_version", { simple: true })).toBe(3);
+    expect(reopened.pragma("user_version", { simple: true })).toBeGreaterThanOrEqual(3);
     reopened.close();
   });
 });

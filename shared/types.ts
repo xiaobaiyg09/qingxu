@@ -1,5 +1,7 @@
 // 前后端共享的类型定义（PRD 第五部分数据契约）
 
+export type ContainerKind = "project" | "list";
+
 export type ProjectStatus =
   | "active"
   | "paused"
@@ -16,6 +18,7 @@ export type Influence = "high" | "medium" | "low";
 
 export interface Project {
   id: number;
+  kind: ContainerKind;
   name: string;
   color: string | null;
   icon: "folder" | "flags" | "calendar-classic" | "people-body" | "timeline" | "tag";

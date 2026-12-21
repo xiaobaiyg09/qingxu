@@ -1,5 +1,7 @@
 // 前端类型（与 shared/types.ts 对齐，前端副本避免跨包引用）
 
+export type ContainerKind = "project" | "list";
+
 export type ProjectStatus = "active" | "paused" | "someday" | "completed" | "archived";
 export type TaskStatus = "todo" | "doing" | "done";
 export type TaskPriority = "none" | "low" | "medium" | "high";
@@ -7,6 +9,7 @@ export type ScheduleType = "none" | "all_day" | "timed";
 
 export interface Project {
   id: number;
+  kind: ContainerKind;
   name: string;
   color: string | null;
   icon: "folder" | "flags" | "calendar-classic" | "people-body" | "timeline" | "tag";

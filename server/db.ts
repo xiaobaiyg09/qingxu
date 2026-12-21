@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS projects (
   pinned INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  initiatives TEXT
+  initiatives TEXT,
+  kind TEXT NOT NULL DEFAULT 'project'
 );
 
 CREATE TABLE IF NOT EXISTS tasks (
@@ -83,7 +84,7 @@ CREATE TABLE IF NOT EXISTS progress_logs (
 
 export function initDb(db: Database.Database): void {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version >= 3) return;
+  if (version >= 4) return;
   migrateToLatest(db);
 }
 
@@ -167,6 +168,14 @@ function migrateProgressLogSource(db: Database.Database): void {
   }
 }
 
+// feat-006 S-01：projects.kind 列（容器类型判别），幂等迁移
+function migrateProjectKind(db: Database.Database): void {
+  const columns = db.prepare("PRAGMA table_info(projects)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "kind")) {
+    db.exec("ALTER TABLE projects ADD COLUMN kind TEXT NOT NULL DEFAULT 'project'");
+  }
+}
+
 function migrateToLatest(db: Database.Database): void {
   db.transaction(() => {
     if ((db.pragma("user_version", { simple: true }) as number) < 1) migrateToScheduleV1(db);
@@ -176,7 +185,8 @@ function migrateToLatest(db: Database.Database): void {
     }
     migrateProjectInitiatives(db);
     migrateProgressLogSource(db);
-    db.pragma("user_version = 3");
+    migrateProjectKind(db);
+    db.pragma("user_version = 4");
   })();
 }
 
@@ -187,7 +197,7 @@ export async function initializeDatabase(
   now = new Date()
 ): Promise<void> {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version >= 3) return;
+  if (version >= 4) return;
 
   if (!existedBeforeOpen || dbPath === ":memory:") {
     migrateToLatest(db);

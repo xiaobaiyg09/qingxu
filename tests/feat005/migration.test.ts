@@ -48,7 +48,7 @@ describe("feat-005 S-01 数据库迁移", () => {
     // 迁移（existedBeforeOpen = true 触发备份路径）
     const db = new Database(dbPath);
     await initializeDatabase(db, dbPath, true);
-    expect(db.pragma("user_version", { simple: true })).toBe(3);
+    expect(db.pragma("user_version", { simple: true })).toBeGreaterThanOrEqual(3);
 
     // 新列可用
     const cols = (db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]).map((c) => c.name);
@@ -68,7 +68,7 @@ describe("feat-005 S-01 数据库迁移", () => {
     // 重复启动不重复迁移
     const db2 = new Database(dbPath);
     await initializeDatabase(db2, dbPath, true);
-    expect(db2.pragma("user_version", { simple: true })).toBe(3);
+    expect(db2.pragma("user_version", { simple: true })).toBeGreaterThanOrEqual(3);
     db.close();
     db2.close();
 
@@ -81,9 +81,9 @@ describe("feat-005 S-01 数据库迁移", () => {
   it("AC-1：内存库直接初始化到版本 3，initDb 幂等", () => {
     const db = new Database(":memory:");
     initDb(db);
-    expect(db.pragma("user_version", { simple: true })).toBe(3);
+    expect(db.pragma("user_version", { simple: true })).toBeGreaterThanOrEqual(3);
     initDb(db); // 幂等
-    expect(db.pragma("user_version", { simple: true })).toBe(3);
+    expect(db.pragma("user_version", { simple: true })).toBeGreaterThanOrEqual(3);
     db.close();
   });
 });

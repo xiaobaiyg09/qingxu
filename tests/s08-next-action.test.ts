@@ -24,12 +24,13 @@ describe("S-08 下一步行动 + 卡住检测", () => {
     expect(res.json()).toEqual({ stuck: true });
   });
 
-  it("AC-2：设置下一步行动后 stuck=false", async () => {
+  it("AC-2：设置任务式下一步行动后 stuck=false（feat-005 起：文本式不计入判据）", async () => {
     const p = await createProject("active");
+    const t = await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "写 PRD", project_id: p.id } });
     await app.inject({
       method: "PATCH",
       url: `/api/projects/${p.id}`,
-      payload: { next_action_text: "写 PRD" },
+      payload: { next_action_task_id: t.json().id },
     });
     const res = await app.inject({ method: "GET", url: `/api/projects/${p.id}/stuck` });
     expect(res.json()).toEqual({ stuck: false });

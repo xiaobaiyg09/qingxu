@@ -26,6 +26,22 @@ function appearanceError(body: unknown): string | null {
   return null;
 }
 
+// feat-006 S-01：kind 白名单与 group_name 校验（PRD 第五部分输入校验规则）
+const PROJECT_KINDS = new Set(["project", "list"]);
+const GROUP_NAME_LIMIT = 30;
+
+function containerBodyError(body: unknown): string | null {
+  const appearance = appearanceError(body);
+  if (appearance) return appearance;
+  const record = body as Record<string, unknown>;
+  if ("kind" in record && (typeof record.kind !== "string" || !PROJECT_KINDS.has(record.kind))) return "invalid kind";
+  if ("group_name" in record && record.group_name !== null) {
+    if (typeof record.group_name !== "string") return "group_name must be a string";
+    if (record.group_name.trim().length > GROUP_NAME_LIMIT) return "group_name too long";
+  }
+  return null;
+}
+
 // 项目 CRUD。删除级联删除其下任务/干系人/进展/沟通记录（PRD R17）。
 export function registerProjectRoutes(app: FastifyInstance, db: Database.Database): void {
   const now = () => new Date().toISOString();
@@ -72,9 +88,9 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
   });
 
   app.post("/api/projects", async (req, reply) => {
-    const error = appearanceError(req.body);
+    const error = containerBodyError(req.body);
     if (error) return reply.code(400).send({ error });
-    const { name, color, icon, group_name, goal, notes, due_date, status } = req.body as {
+    const { name, color, icon, group_name, goal, notes, due_date, status, kind } = req.body as {
       icon?: string;
       name?: string;
       color?: string;
@@ -83,15 +99,30 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
       notes?: string;
       due_date?: string;
       status?: string;
+      kind?: string;
     };
     if (!name) return reply.code(400).send({ error: "name is required" });
     const ts = now();
-    const info = db
+    const isList = kind === "list";
+    // feat-006 S-01：清单只写基础字段，项目语义字段恒空（PRD R2 清单语义减法）
+    const insert = db
       .prepare(
-        `INSERT INTO projects(name, color, group_name, status, goal, notes, due_date, created_at, updated_at, icon)
-         VALUES(?,?,?,?,?,?,?,?,?,?)`
-      )
-      .run(name, color === undefined ? "#0090FF" : color, group_name ?? null, status ?? "active", goal ?? null, notes ?? null, due_date ?? null, ts, ts, icon ?? "folder");
+        `INSERT INTO projects(name, color, group_name, status, goal, notes, due_date, created_at, updated_at, icon, kind)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?)`
+      );
+    const info = insert.run(
+      name,
+      color === undefined ? "#0090FF" : color,
+      isList ? null : (group_name?.trim() || null),
+      isList ? "active" : (status ?? "active"),
+      isList ? null : (goal ?? null),
+      isList ? null : (notes ?? null),
+      isList ? null : (due_date ?? null),
+      ts,
+      ts,
+      icon ?? "folder",
+      isList ? "list" : "project"
+    );
     const row = db.prepare("SELECT * FROM projects WHERE id=?").get(info.lastInsertRowid);
     return reply.code(201).send(row);
   });

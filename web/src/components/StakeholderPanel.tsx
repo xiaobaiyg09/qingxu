@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { CommunicationLog } from "../types";
+import type { CommunicationLog, Stakeholder } from "../types";
 import { Icon } from "../icons/Icon";
 
 export function StakeholderPanel({

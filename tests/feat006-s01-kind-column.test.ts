@@ -22,8 +22,8 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     return { db, app: buildApp(db) };
   }
 
-  function inject(app: ReturnType<typeof buildApp>, method: string, url: string, body?: unknown) {
-    return app.inject({ method, url, ...(body === undefined ? {} : { payload: body }) });
+  function inject(app: ReturnType<typeof buildApp>, method: string, url: string, body?: Record<string, unknown>) {
+    return app.inject(body === undefined ? { method, url } : { method, url, payload: body });
   }
 
   it("AC-1：版本3库迁移到版本4，存量项目 kind='project' 且数据保留", async () => {
@@ -64,7 +64,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
   it("AC-3：创建清单仅写入基础字段，语义字段全部为空", async () => {
     const { db, app } = await tempDb();
     const res = await inject(app, "POST", "/api/projects", { name: "工作事务", kind: "list", icon: "folder", color: "#8E4EC6" });
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(201);
     const row = db.prepare("SELECT * FROM projects WHERE name='工作事务'").get() as Record<string, unknown>;
     expect(row.kind).toBe("list");
     expect(row.status).toBe("active");
@@ -85,7 +85,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     expect(tooLong.json().error).toMatch(/group_name/);
 
     const ok = await inject(app, "POST", "/api/projects", { name: "P2", group_name: "   " });
-    expect(ok.statusCode).toBe(200);
+    expect(ok.statusCode).toBe(201);
     const row = db.prepare("SELECT group_name FROM projects WHERE name='P2'").get() as { group_name: string | null };
     expect(row.group_name).toBeNull();
     db.close();
@@ -98,7 +98,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     expect(bad.json().error).toBe("invalid kind");
 
     const dflt = await inject(app, "POST", "/api/projects", { name: "默认" });
-    expect(dflt.statusCode).toBe(200);
+    expect(dflt.statusCode).toBe(201);
     expect((db.prepare("SELECT kind FROM projects WHERE name='默认'").get() as { kind: string }).kind).toBe("project");
     db.close();
   });

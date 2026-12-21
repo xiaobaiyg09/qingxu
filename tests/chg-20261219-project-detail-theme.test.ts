@@ -115,7 +115,7 @@ describe("chg-20261219-001 项目日历事件文字对比度", () => {
 
   it("浅色项目事件使用深色文字，深色项目事件使用浅色文字", () => {
     const project = (color: string | null): Project => ({
-      id: 1, name: "项目", color, icon: "folder", group_name: null, status: "active",
+      id: 1, kind: "project", name: "项目", color, icon: "folder", group_name: null, status: "active",
       goal: null, notes: null, due_date: null, initiatives: null,
   next_action_task_id: null,
       next_action_text: null, pinned: 0, created_at: "", updated_at: "",
@@ -133,7 +133,7 @@ describe("chg-20261219-001 项目日历事件文字对比度", () => {
   it("全部内置主题色的事件文字与底色保持可读对比，无颜色回退薄荷色", () => {
     for (const color of PALETTE) {
       const project: Project = {
-        id: 1, name: "项目", color, icon: "folder", group_name: null, status: "active",
+        id: 1, kind: "project", name: "项目", color, icon: "folder", group_name: null, status: "active",
         goal: null, notes: null, due_date: null, initiatives: null,
   next_action_task_id: null,
         next_action_text: null, pinned: 0, created_at: "", updated_at: "",
