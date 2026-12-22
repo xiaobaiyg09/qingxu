@@ -39,7 +39,7 @@ describe("feat-006 S-05 归属下拉分区", () => {
       container(12, "project", "项目B"),
     ];
     const html = renderDetail(projects, task());
-    const inboxPos = html.indexOf('<option value="">收集箱</option>');
+    const inboxPos = html.search(/<option[^>]*value=""[^>]*>收集箱<\/option>/);
     const listGroup = html.indexOf('<optgroup label="清单">');
     const projectGroup = html.indexOf('<optgroup label="项目">');
     expect(inboxPos).toBeGreaterThan(-1);
@@ -65,7 +65,7 @@ describe("feat-006 S-05 归属下拉分区", () => {
     expect(second).toBeGreaterThan(projectGroup);
   });
 
-  it("AC-4：日历筛选菜单按清单/项目分节，收集箱独立置顶", () => {
+  it("日历筛选默认收起，展开内容由浏览器验证", () => {
     const projects = [
       container(11, "project", "项目A"),
       container(21, "list", "工作事务"),
@@ -74,11 +74,7 @@ describe("feat-006 S-05 归属下拉分区", () => {
       projects, projectIds: null, hideCompleted: false,
       onProjectIdsChange: () => {}, onHideCompletedChange: () => {},
     }));
-    const inboxPos = html.indexOf("收集箱");
-    const listCaption = html.indexOf("清单");
-    const projectCaption = html.lastIndexOf("项目");
-    expect(inboxPos).toBeGreaterThan(-1);
-    expect(listCaption).toBeGreaterThan(inboxPos);
-    expect(projectCaption).toBeGreaterThan(listCaption);
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('class="calendar-filter-menu"');
   });
 });

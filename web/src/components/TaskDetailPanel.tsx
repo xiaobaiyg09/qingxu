@@ -324,9 +324,17 @@ export function TaskDetailPanel({
               }}
             >
               <option value="">收集箱</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
+              {/* feat-006 S-05：清单区在前、项目区在后（PRD C3） */}
+              <optgroup label="清单">
+                {projects.filter((p) => p.kind === "list").map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </optgroup>
+              <optgroup label="项目">
+                {projects.filter((p) => p.kind === "project").map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </optgroup>
             </select>
           </label>
 

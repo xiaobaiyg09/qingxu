@@ -3526,3 +3526,5 @@ body {
 .list-theme-toggle { justify-content: flex-start; }
 .list-form-actions { display: flex; gap: 6px; }
 .list-form-actions .btn { min-height: 26px; padding: 0 10px; font-size: 11px; }
+
+.calendar-filter-caption { padding: 8px 8px 4px; font-size: 12px; font-weight: 600; color: var(--dida-grey-60); }

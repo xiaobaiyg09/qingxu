@@ -46,7 +46,17 @@ export function CalendarFilters({
           <button type="button" onClick={() => onProjectIdsChange([])}>清空</button>
         </div>
         <label><input type="checkbox" checked={isSelected("inbox")} onChange={() => toggle("inbox")} />收集箱</label>
-        {projects.map((project) => (
+        {/* feat-006 S-05：按 kind 分节显示（页面文件 calendar-filters.md） */}
+        {projects.some((p) => p.kind === "list") && <div className="calendar-filter-caption">清单</div>}
+        {projects.filter((p) => p.kind === "list").map((project) => (
+          <label key={project.id}>
+            <input type="checkbox" checked={isSelected(project.id)} onChange={() => toggle(project.id)} />
+            <span className="calendar-project-swatch" style={{ background: project.color || "#90C9C2" }} />
+            {project.name}
+          </label>
+        ))}
+        {projects.some((p) => p.kind === "project") && <div className="calendar-filter-caption">项目</div>}
+        {projects.filter((p) => p.kind === "project").map((project) => (
           <label key={project.id}>
             <input type="checkbox" checked={isSelected(project.id)} onChange={() => toggle(project.id)} />
             <span className="calendar-project-swatch" style={{ background: project.color || "#90C9C2" }} />
