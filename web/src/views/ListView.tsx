@@ -7,7 +7,7 @@ import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { EmptyState } from "../components/EmptyState";
 import { useLayout } from "../components/LayoutContext";
 import { sortTasksBySchedule } from "../taskSort";
-import { getWeekRange, shiftWeekRange } from "../../../shared/weekRange";
+import { WeekTimelineView } from "./WeekTimelineView";
 
 const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
@@ -49,11 +49,6 @@ export function ListView({
   const { sidebarCollapsed, toggleSidebar } = useLayout();
 
   const projectNameMap = new Map(projects.map((p) => [p.id, p.name]));
-  const now = new Date();
-  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-  const weekStart = getWeekRange(today).start;
-  const selectedWeek = shiftWeekRange(getWeekRange(weekStart), weekOffset);
-
   useEffect(() => {
     if (filter === "week") window.localStorage.setItem("feat007-week-view", weekView);
   }, [filter, weekView]);
@@ -148,15 +143,7 @@ export function ListView({
       </div>
 
       {filter === "week" && weekView === "timeline" ? (
-        <section className="week-timeline-placeholder">
-          <div className="week-timeline-nav">
-            <button className="btn" aria-label="前一周" onClick={() => setWeekOffset((value) => value - 1)}>‹</button>
-            <span>{selectedWeek.start} — {selectedWeek.end}</span>
-            <button className="btn" aria-label="后一周" onClick={() => setWeekOffset((value) => value + 1)}>›</button>
-            <button className="btn" onClick={() => setWeekOffset(0)}>今天</button>
-          </div>
-          <div className="week-timeline-empty">时间线网格</div>
-        </section>
+        <WeekTimelineView weekOffset={weekOffset} onWeekOffsetChange={setWeekOffset} />
       ) : (
 
       <div className="list-detail-wrap">
