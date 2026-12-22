@@ -4,7 +4,7 @@ import { api } from "../api";
 import type { Task } from "../types";
 import type { Project, Tag } from "../types";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
-import { buildWeekTimelineGroups } from "./weekTimelineGroups";
+import { buildWeekDatePatch, buildWeekTimelineGroups } from "./weekTimelineGroups";
 
 export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsChanged }: {
   weekOffset: number;
@@ -22,6 +22,7 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
   const [containersError, setContainersError] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [operationError, setOperationError] = useState(false);
 
   const loadContainers = () => {
     setContainersError(false);
@@ -51,6 +52,17 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
     await api.patch(`/api/tasks/${task.id}`, { status: task.status === "done" ? "todo" : "done" });
     load();
   };
+  const moveTask = async (task: Task, targetDate: string) => {
+    const patch = buildWeekDatePatch(task, targetDate);
+    if (!patch) return;
+    setOperationError(false);
+    try {
+      await api.patch(`/api/tasks/${task.id}`, patch);
+      load();
+    } catch {
+      setOperationError(true);
+    }
+  };
 
   return (
     <section className="week-timeline-placeholder">
@@ -61,6 +73,7 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
         <button className="btn" onClick={() => onWeekOffsetChange(0)}>今天</button>
       </div>
       {containersError && <div className="week-timeline-warning">清单／项目暂时无法加载，部分任务按容器编号显示。<button className="btn" onClick={loadContainers}>重试</button></div>}
+      {operationError && <div className="week-timeline-warning" role="alert">日期更新失败，请重试。</div>}
       {error ? (
         <div className="week-timeline-empty"><span>加载失败 <button className="btn" onClick={load}>重试</button></span></div>
       ) : loading ? (
@@ -80,8 +93,12 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
                 </small>
               </button>
               {!collapsed[group.key] && <div className="week-timeline-dates">
-                {weekDays.map((day) => <div className="week-timeline-date" key={day}>
-                  {group.tasks.filter((task) => task.start_date === day).map((task) => <div className={"week-timeline-task" + (task.status === "done" ? " done" : "")} key={task.id}>
+                {weekDays.map((day) => <div className="week-timeline-date" key={day} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+                  event.preventDefault();
+                  const task = tasks.find((candidate) => candidate.id === Number(event.dataTransfer.getData("text/plain")));
+                  if (task) moveTask(task, day);
+                }}>
+                  {group.tasks.filter((task) => task.start_date === day).map((task) => <div className={"week-timeline-task" + (task.status === "done" ? " done" : "")} key={task.id} draggable={task.schedule_type === "all_day" && task.start_date === task.end_date} onDragStart={(event) => event.dataTransfer.setData("text/plain", String(task.id))}>
                     <button className="week-timeline-check" aria-label={task.status === "done" ? "标记未完成" : "标记完成"} onClick={() => toggleTask(task)}>{task.status === "done" ? "✓" : ""}</button>
                     <button className="week-timeline-task-title" onClick={() => setSelectedId(task.id)}>
                       {task.title}

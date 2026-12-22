@@ -1,5 +1,10 @@
 import type { Project, Task } from "../types";
 
+export function buildWeekDatePatch(task: Task, targetDate: string) {
+  if (task.schedule_type !== "all_day" || !task.start_date || task.end_date !== task.start_date || targetDate === task.start_date) return null;
+  return { schedule_type: "all_day" as const, start_date: targetDate, end_date: targetDate, due_date: targetDate, start_time: null, end_time: null };
+}
+
 export interface WeekTimelineGroup {
   key: string;
   label: string;
