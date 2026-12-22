@@ -19,10 +19,15 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [containers, setContainers] = useState<Project[]>([]);
+  const [containersError, setContainersError] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
-  useEffect(() => { api.get<Project[]>("/api/projects").then(setContainers).catch(() => {}); }, []);
+  const loadContainers = () => {
+    setContainersError(false);
+    api.get<Project[]>("/api/projects").then(setContainers).catch(() => setContainersError(true));
+  };
+  useEffect(loadContainers, []);
 
   const load = () => {
     setLoading(true);
@@ -55,6 +60,7 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
         <button className="btn" aria-label="后一周" onClick={() => onWeekOffsetChange(weekOffset + 1)}>›</button>
         <button className="btn" onClick={() => onWeekOffsetChange(0)}>今天</button>
       </div>
+      {containersError && <div className="week-timeline-warning">清单／项目暂时无法加载，部分任务按容器编号显示。<button className="btn" onClick={loadContainers}>重试</button></div>}
       {error ? (
         <div className="week-timeline-empty"><span>加载失败 <button className="btn" onClick={load}>重试</button></span></div>
       ) : loading ? (
