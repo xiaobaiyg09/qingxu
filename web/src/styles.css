@@ -3665,22 +3665,16 @@ body {
 .calendar-toolbar .calendar-title-block > strong { font-size: 22px; font-weight: 650; letter-spacing: -.035em; line-height: 1.35; color: var(--pd-text, #263f34); font-variant-numeric: tabular-nums; }
 .calendar-toolbar-actions { gap: 12px; }
 .calendar-date-nav, .calendar-view-switch { display: flex; align-items: center; gap: 2px; }
-.calendar-date-nav { padding: 3px; border: 1px solid #dce6e0; border-radius: 10px; background: #fff; }
-.calendar-toolbar-actions .calendar-date-nav button { height: 30px; color: #536a60; }
+.calendar-date-nav { height: 36px; padding: 3px; border: 1px solid #dce6e0; border-radius: 10px; background: #fff; }
+.calendar-toolbar-actions .calendar-date-nav button { height: 28px; color: #536a60; }
 .calendar-date-nav svg { display: block; width: 13px; height: 13px; }
-.calendar-view-switch { padding: 4px; border-radius: 10px; background: #edf2ee; }
-.calendar-toolbar-actions .calendar-view-switch button { min-width: 33px; height: 28px; color: #708176; }
+.calendar-view-switch { height: 36px; padding: 4px; border-radius: 10px; background: #edf2ee; }
+.calendar-toolbar-actions .calendar-view-switch button { min-width: 33px; color: #708176; }
 .calendar-toolbar-actions .calendar-view-switch button[aria-pressed="true"] { background: #fff; color: #365e4a; box-shadow: 0 1px 4px #203d331a; }
-.calendar-toolbar-actions .calendar-filters { margin-left: 4px; }
+.calendar-toolbar-actions .calendar-filters { height: 36px; margin-left: 4px; }
 .global-calendar-page { background: #fbfcfa; }
 .global-calendar-page .calendar-toolbar { flex: none; margin: 0; padding: 24px 24px 14px; gap: 18px 16px; border: 0; border-radius: 0; background: transparent; }
-.global-calendar-page .calendar-date-nav,
-.global-calendar-page .calendar-view-switch,
-.global-calendar-page .calendar-filters,
-.global-calendar-page .calendar-filters-summary { height: 36px; }
-.global-calendar-page .calendar-toolbar-actions .calendar-date-nav button { height: 28px; }
-.global-calendar-page .calendar-toolbar-actions .calendar-view-trigger { height: 36px; }
-.global-calendar-page .calendar-filters-summary { display: inline-flex; align-items: center; padding: 0 11px; border: 1px solid #dce6e0; border-radius: 9px; background: #fff; color: #60756a; font-size: 11px; }
+.global-calendar-page .calendar-filters-summary { display: inline-flex; align-items: center; height: 36px; padding: 0 11px; border: 1px solid #dce6e0; border-radius: 9px; background: #fff; color: #60756a; font-size: 11px; }
 .global-calendar-page .calendar-filter-menu { top: 34px; border-color: #dce6e0; border-radius: 12px; background: #fff; box-shadow: 0 8px 28px #203d331a; }
 .calendar-canvas { position: relative; --calendar-all-day-height: 56px; }
 .calendar-canvas .fc-timegrid .fc-scroller-harness:has(> .fc-scroller > .fc-daygrid-body),
@@ -3774,17 +3768,16 @@ body {
 .project-detail.calendar-focused .project-task-workspace { border: 0; border-radius: 0; }
 .project-calendar .calendar-toolbar { min-height: 0; padding: 10px 10px 8px; gap: 8px 12px; }
 .project-calendar .calendar-eyebrow { display: none; }
-.project-calendar .calendar-title-block > strong { font-size: 20px; }
+.project-calendar .calendar-title-block > strong { font-size: 22px; }
 .project-calendar .calendar-canvas { padding: 0; }
 
-/* 全局日历保持明亮纸面，项目日历的纸面、今天列与细线跟随项目主题。 */
+/* 日历共用明亮纸面；项目只用今天列与外层界面保留主题识别。 */
 .calendar-canvas { --calendar-grid-surface: #fff; --calendar-grid-today: #f4f8f3; --calendar-grid-line: #e7ece7; }
 .project-detail .project-calendar,
 .project-detail .project-calendar .calendar-canvas {
-  --calendar-grid-surface: color-mix(in srgb, var(--pd-accent) 6%, white);
-  --calendar-grid-today: color-mix(in srgb, var(--pd-accent) 13%, white);
-  --calendar-grid-line: color-mix(in srgb, var(--pd-accent) 12%, transparent);
-  background: var(--calendar-grid-surface);
+  --calendar-grid-surface: #fff;
+  --calendar-grid-today: color-mix(in srgb, var(--pd-accent) 7%, white);
+  --calendar-grid-line: #e7ece7;
 }
 .project-detail .project-calendar .calendar-shell,
 .project-detail .project-calendar .calendar-toolbar { background: var(--calendar-grid-surface); }
@@ -3822,7 +3815,7 @@ body {
 
 /* ===== 日历日/周/月交互复刻：视图菜单、选区反馈与拖拽状态 ===== */
 .calendar-view-switch { position: relative; padding: 0; border-radius: 10px; background: transparent; }
-.calendar-toolbar-actions .calendar-view-trigger { display: inline-flex; align-items: center; gap: 5px; min-width: 48px; height: 32px; padding: 0 9px 0 11px; border: 1px solid #dce6e0; border-radius: 10px; background: #fff; color: #365e4a; font-size: 13px; font-weight: 650; cursor: pointer; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+.calendar-toolbar-actions .calendar-view-trigger { display: inline-flex; align-items: center; gap: 5px; min-width: 48px; height: 36px; padding: 0 9px 0 11px; border: 1px solid #dce6e0; border-radius: 10px; background: #fff; color: #365e4a; font-size: 13px; font-weight: 650; cursor: pointer; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
 .calendar-toolbar-actions .calendar-view-trigger:hover,
 .calendar-toolbar-actions .calendar-view-trigger[aria-expanded="true"] { border-color: color-mix(in srgb, var(--pd-accent, #587d6d) 42%, #dce6e0); box-shadow: 0 3px 10px #203d3318; }
 .calendar-toolbar-actions .calendar-view-trigger:active { transform: scale(.97); }
