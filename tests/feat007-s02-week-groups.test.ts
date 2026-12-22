@@ -25,4 +25,10 @@ describe("feat-007 S-02 清单与项目分组", () => {
     ]);
     expect(groups.flatMap((group) => group.tasks.map((entry) => entry.id)).sort()).toEqual([1, 2, 3]);
   });
+
+  it("接口暂时缺少容器信息时，有归属任务仍进入可见兜底组", () => {
+    const groups = buildWeekTimelineGroups([task(5, 99, "2026-12-24")], []);
+    expect(groups[0]).toMatchObject({ label: "容器 #99", containerId: 99 });
+    expect(groups[0].tasks.map((entry) => entry.id)).toEqual([5]);
+  });
 });
