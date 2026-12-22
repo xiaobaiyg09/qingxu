@@ -4,13 +4,14 @@ import { api } from "../api";
 import type { Task } from "../types";
 import type { Project, Tag } from "../types";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
-import { buildWeekDatePatch, buildWeekTimelineGroups } from "./weekTimelineGroups";
+import { buildWeekDatePatch, buildWeekStatusPatch, buildWeekTimelineGroups } from "./weekTimelineGroups";
 
-export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsChanged }: {
+export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsChanged, onChanged }: {
   weekOffset: number;
   onWeekOffsetChange: (offset: number) => void;
   tags: Tag[];
   onTagsChanged: () => void | Promise<void>;
+  onChanged: () => void;
 }) {
   const now = new Date();
   const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
@@ -38,6 +39,7 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   };
+  const refreshTasks = () => { load(); onChanged(); };
 
   useEffect(load, [selectedWeek.start, selectedWeek.end]);
 
@@ -49,8 +51,8 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
   const groups = buildWeekTimelineGroups(tasks, containers);
   const selectedTask = tasks.find((task) => task.id === selectedId) ?? null;
   const toggleTask = async (task: Task) => {
-    await api.patch(`/api/tasks/${task.id}`, { status: task.status === "done" ? "todo" : "done" });
-    load();
+    await api.patch(`/api/tasks/${task.id}`, buildWeekStatusPatch(task));
+    refreshTasks();
   };
   const moveTask = async (task: Task, targetDate: string) => {
     const patch = buildWeekDatePatch(task, targetDate);
@@ -58,7 +60,7 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
     setOperationError(false);
     try {
       await api.patch(`/api/tasks/${task.id}`, patch);
-      load();
+      refreshTasks();
     } catch {
       setOperationError(true);
     }
@@ -73,9 +75,9 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
         <button className="btn" onClick={() => onWeekOffsetChange(0)}>今天</button>
       </div>
       {containersError && <div className="week-timeline-warning">清单／项目暂时无法加载，部分任务按容器编号显示。<button className="btn" onClick={loadContainers}>重试</button></div>}
-      {operationError && <div className="week-timeline-warning" role="alert">日期更新失败，请重试。</div>}
+      {operationError && <div className="week-timeline-warning" role="alert" aria-live="polite">日期更新失败，请重试。</div>}
       {error ? (
-        <div className="week-timeline-empty"><span>加载失败 <button className="btn" onClick={load}>重试</button></span></div>
+        <div className="week-timeline-empty" role="alert" aria-live="polite"><span>加载失败 <button className="btn" onClick={load}>重试</button></span></div>
       ) : loading ? (
         <div className="week-timeline-empty">加载中…</div>
       ) : tasks.every((task) => task.start_date == null) ? (
@@ -112,7 +114,7 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
           </div>
         </div>
       )}
-      {selectedTask && <TaskDetailPanel key={selectedTask.id} task={selectedTask} projects={containers} tags={tags} onTagsChanged={onTagsChanged} onChanged={load} onClose={() => setSelectedId(null)} docked />}
+      {selectedTask && <TaskDetailPanel key={selectedTask.id} task={selectedTask} projects={containers} tags={tags} onTagsChanged={onTagsChanged} onChanged={refreshTasks} onClose={() => setSelectedId(null)} docked />}
     </section>
   );
 }
