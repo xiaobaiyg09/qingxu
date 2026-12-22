@@ -152,6 +152,7 @@ export function CalendarShell({
   useEffect(() => {
     const removeBoundary = () => {
       canvasRef.current?.style.removeProperty("--calendar-all-day-boundary");
+      canvasRef.current?.style.removeProperty("--calendar-timegrid-left");
       canvasRef.current?.style.removeProperty("--calendar-timegrid-bottom");
     };
     if (view === "dayGridMonth") {
@@ -168,11 +169,15 @@ export function CalendarShell({
         return;
       }
       const updateBoundary = () => {
-        const canvasTop = canvas.getBoundingClientRect().top;
-        const boundary = Math.round(body.getBoundingClientRect().bottom - canvasTop);
+        const canvasRect = canvas.getBoundingClientRect();
+        const boundary = Math.round(body.getBoundingClientRect().bottom - canvasRect.top);
         canvas.style.setProperty("--calendar-all-day-boundary", `${boundary}px`);
         const timegrid = canvas.querySelector<HTMLElement>(".fc-timegrid .fc-scroller-harness-liquid");
-        if (timegrid) canvas.style.setProperty("--calendar-timegrid-bottom", `${Math.round(timegrid.getBoundingClientRect().bottom - canvasTop)}px`);
+        if (timegrid) {
+          const timegridRect = timegrid.getBoundingClientRect();
+          canvas.style.setProperty("--calendar-timegrid-left", `${Math.round(timegridRect.left - canvasRect.left)}px`);
+          canvas.style.setProperty("--calendar-timegrid-bottom", `${Math.round(timegridRect.bottom - canvasRect.top)}px`);
+        }
       };
       updateBoundary();
       observer = new ResizeObserver(updateBoundary);
@@ -529,12 +534,6 @@ export function CalendarShell({
             {hiddenHandle("top")}
             {hiddenHandle("bottom")}
           </>
-        )}
-        {view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 && (
-          <div className="calendar-hidden-band calendar-hidden-band-top" aria-hidden="true" />
-        )}
-        {view !== "dayGridMonth" && !adjustingHidden && hiddenAfter < 24 && (
-          <div className="calendar-hidden-band calendar-hidden-band-bottom" aria-hidden="true" />
         )}
         {view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 && (
           <button
