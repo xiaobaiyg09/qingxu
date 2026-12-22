@@ -37,6 +37,7 @@ describe("feat-002 S-14 隐藏时段与新建优先级", () => {
     const week = renderToStaticMarkup(React.createElement(CalendarShell, { ...common, view: "timeGridWeek" }));
     expect(week).toContain("calendar-hidden-summary-top");
     expect(week).toContain("calendar-hidden-summary-bottom");
+    expect(week).toContain("calendar-hidden-layer");
     expect(week).toContain("calendar-hidden-continuation-top");
     expect(week).toContain("calendar-hidden-continuation-bottom");
     expect(week).not.toContain("calendar-hidden-band");
