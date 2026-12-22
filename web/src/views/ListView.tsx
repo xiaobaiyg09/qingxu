@@ -124,7 +124,7 @@ export function ListView({
         <div className="topbar-actions">
           {filter === "week" && (
             <div className="week-view-switch" role="group" aria-label="本周视图">
-              <button className={weekView === "list" ? "active" : ""} aria-pressed={weekView === "list"} onClick={() => setWeekView("list")}>列表</button>
+              <button className={weekView === "list" ? "active" : ""} aria-pressed={weekView === "list"} onClick={() => { setWeekOffset(0); setWeekView("list"); }}>列表</button>
               <button className={weekView === "timeline" ? "active" : ""} aria-pressed={weekView === "timeline"} onClick={() => setWeekView("timeline")}>时间线</button>
             </div>
           )}

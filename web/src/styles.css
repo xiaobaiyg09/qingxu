@@ -509,6 +509,10 @@ svg {
 .week-timeline-placeholder { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .week-timeline-nav { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-bottom: 1px solid var(--dida-grey-5); }
 .week-timeline-empty { display: grid; flex: 1; place-items: center; color: var(--dida-grey); }
+.week-timeline-days { display: grid; flex: 1; grid-template-columns: repeat(7, minmax(120px, 1fr)); overflow: auto; }
+.week-timeline-day { min-width: 0; padding: 12px; border-right: 1px solid var(--dida-grey-5); }
+.week-timeline-day strong { display: block; margin-bottom: 12px; font-size: 13px; }
+.week-timeline-task { margin-bottom: 6px; padding: 8px; border-radius: 6px; background: var(--dida-grey-5); overflow-wrap: anywhere; }
 
 /* 任务滚动区 */
 .task-scroll {
