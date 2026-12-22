@@ -4,6 +4,7 @@ import { api } from "../api";
 import { renderMarkdown } from "../lib/markdown";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { StakeholderPanel } from "./StakeholderPanel";
+import { Icon } from "../icons/Icon";
 
 // feat-005：项目概览、下一步行动和干系人。
 // 字段映射（PRD 第五部分）：项目背景 → notes，目标 → goal，关键举措 → initiatives。
@@ -109,15 +110,19 @@ export function ProjectOverview({
   };
   return (
     <div className="overview-stack">
-      <div className={`info-panel overview-next-action${nextAction ? " has-next-action" : ""}`}>
-        <div className="info-panel-head">
-          <span className="info-panel-hint">下一步行动</span>
-          {nextAction
-            ? <button type="button" className="btn" disabled={completing} onClick={() => void completeNextAction()}>{completing ? "完成中…" : "完成"}</button>
-            : <button type="button" className="btn" onClick={onGoToTodo}>去待办标记</button>}
+      <div className={`info-panel overview-next-action${nextAction ? " has-next-action" : ""}`} aria-busy={completing}>
+        <span className="next-action-mark" aria-hidden="true"><Icon name="flags" /></span>
+        <div className="next-action-copy" key={nextAction?.id ?? "empty"}>
+          <span className="next-action-eyebrow">下一步行动</span>
+          {nextAction ? <>
+            <h3>{nextAction.title}</h3>
+            {nextAction.due_date && <span className="next-action-date"><Icon name="calendar-classic" />{nextAction.due_date}</span>}
+          </> : <p className="muted">{project.next_action_text ? `旧文本：${project.next_action_text}` : "尚未指定下一步 · 在待办中标记"}</p>}
         </div>
-        {nextAction ? <p><strong>{nextAction.title}</strong>{nextAction.due_date && <span className="next-action-date">{nextAction.due_date}</span>}</p> : <p className="muted">{project.next_action_text ? `旧文本：${project.next_action_text}` : "尚未指定下一步 · 在待办中标记"}</p>}
-        {completeError && <p role="alert">{completeError}</p>}
+        {nextAction
+          ? <button type="button" className="btn next-action-complete" disabled={completing} onClick={() => void completeNextAction()}><Icon name="completed" /><span>{completing ? "完成中…" : "完成"}</span></button>
+          : <button type="button" className="btn next-action-start" onClick={onGoToTodo}>去待办标记<span aria-hidden="true">↗</span></button>}
+        {completeError && <p className="next-action-error" role="alert">{completeError}</p>}
       </div>
 
       {(Object.keys(FIELD_META) as FieldKey[]).map((key) => (

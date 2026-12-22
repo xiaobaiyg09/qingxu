@@ -117,6 +117,8 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
                   >
                     {editingId === p.id ? (
                       <fieldset disabled={saving} className="project-edit-row" onClick={(e) => e.stopPropagation()}>
+                        <span className="project-card-emblem" style={{ color: projectTheme(p.color)["--space-text"], background: projectTheme(p.color)["--space-color"] }}><Icon name={p.icon || "folder"} /></span>
+                        <label className="project-edit-field"><span>项目名称</span>
                         <input
                           className="detail-input"
                           aria-label="项目名称"
@@ -129,10 +131,15 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
                             if (e.key === "Escape" && !saving) setEditingId(null);
                           }}
                         />
+                        </label>
+                        <label className="project-edit-field"><span>所属分组</span>
                         <input className="detail-input" aria-label="分组" placeholder="分组（可选）" value={editGroup} onChange={(e) => setEditGroup(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void saveEdit(p); if (e.key === "Escape" && !saving) setEditingId(null); }} />
-                        {editGroup.trim().length > 30 && <p className="project-form-error" role="alert">分组名称不能超过 30 个字符</p>}
-                        <button className="btn btn-primary" disabled={!editName.trim() || editGroup.trim().length > 30 || saving} onClick={() => saveEdit(p)}>{saving ? "保存中…" : "保存"}</button>
+                        </label>
+                        <div className="project-edit-actions">
                         <button className="btn" disabled={saving} onClick={() => setEditingId(null)}>取消</button>
+                        <button className="btn btn-primary" disabled={!editName.trim() || editGroup.trim().length > 30 || saving} onClick={() => saveEdit(p)}>{saving ? "保存中…" : "保存"}</button>
+                        </div>
+                        {editGroup.trim().length > 30 && <p className="project-form-error" role="alert">分组名称不能超过 30 个字符</p>}
                         {editError && <p className="project-form-error" role="alert">{editError}</p>}
                       </fieldset>
                     ) : (
