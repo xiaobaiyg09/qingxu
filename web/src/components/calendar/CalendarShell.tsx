@@ -6,12 +6,12 @@ import interactionPlugin from "@fullcalendar/interaction";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import zhCnLocale from "@fullcalendar/core/locales/zh-cn";
 import type {
-  DateSelectArg, DatesSetArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg,
+  DateSelectArg, DatesSetArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg, SlotLabelContentArg,
 } from "@fullcalendar/core";
 import type { Project, Task } from "../../types";
 import {
   DRAFT_EVENT_ID, buildCalendarEvents, calendarViewOptions, draftToCalendarEvent, eventAriaLabel,
-  needsExpandedTimeRangeParts, type CalendarViewName,
+  calendarTimeRangeControlAt, needsExpandedTimeRangeParts, type CalendarViewName,
 } from "../../calendar/calendarConfig";
 import { CalendarEventContent } from "./CalendarEventContent";
 import { CalendarToolbar } from "./CalendarToolbar";
@@ -85,45 +85,6 @@ export function CalendarShell({
     if (api && api.view.type !== view) api.changeView(view);
   }, [view]);
 
-  // 全天区底部把手：拖动调整全天区高度。
-  useEffect(() => {
-    const api = calendarRef.current?.getApi();
-    const el = api ? (api as unknown as { el: HTMLElement }).el : null;
-    if (!el) return;
-    const bind = () => {
-      const section = el.querySelector<HTMLElement>(".fc-scrollgrid-section-body:not(.fc-scrollgrid-section-liquid)");
-      const cell = section?.querySelector<HTMLElement>(":scope > td");
-      if (!section || !cell || cell.dataset.alldayResizerBound) return;
-      cell.dataset.alldayResizerBound = "1";
-      const handle = document.createElement("div");
-      handle.className = "calendar-allday-resizer";
-      handle.setAttribute("aria-hidden", "true");
-      cell.appendChild(handle);
-      let startY = 0;
-      let startH = 0;
-      const onMove = (event: PointerEvent) => {
-        const height = Math.max(20, startH + (event.clientY - startY));
-        section.style.height = `${height}px`;
-        const scroller = cell.querySelector<HTMLElement>(".fc-scroller");
-        if (scroller) scroller.style.height = `${height}px`;
-      };
-      const onUp = () => {
-        document.removeEventListener("pointermove", onMove);
-        document.removeEventListener("pointerup", onUp);
-      };
-      handle.addEventListener("pointerdown", (event) => {
-        startY = event.clientY;
-        startH = section.getBoundingClientRect().height;
-        document.addEventListener("pointermove", onMove);
-        document.addEventListener("pointerup", onUp);
-        event.preventDefault();
-      });
-    };
-    bind();
-    const timer = window.setTimeout(bind, 120);
-    return () => window.clearTimeout(timer);
-  }, [view, tasks]);
-
   const datesSet = (arg: DatesSetArg) => {
     setRangeLabel(arg.view.title);
     const anchor = arg.view.calendar.getDate();
@@ -176,6 +137,26 @@ export function CalendarShell({
     calendarRef.current?.getApi().changeView("timeGridDay", arg.date);
     onViewChange("timeGridDay");
     return "timeGridDay";
+  };
+
+  const slotLabelContent = (arg: SlotLabelContentArg) => {
+    const control = calendarTimeRangeControlAt(view, arg.date.getHours(), showEarly, showLate);
+    if (!control) return arg.text;
+    const label = control.kind === "early" ? "早间" : "晚间";
+    const action = control.expanded ? "收起" : "展开";
+    return (
+      <button
+        type="button"
+        className={`calendar-axis-range calendar-axis-range-${control.kind}`}
+        aria-label={`${action}${label}时段`}
+        aria-pressed={control.expanded}
+        title={`${action}${label}时段 ${control.rangeLabel}`}
+        onClick={() => control.kind === "early" ? setEarlyExpanded((value) => !value) : setLateExpanded((value) => !value)}
+      >
+        <span>{label}</span>
+        <small>{control.expanded ? action : control.rangeLabel}</small>
+      </button>
+    );
   };
 
   const commit = async (taskId: number, patch: ScheduleDraft | null, revert: () => void) => {
@@ -278,13 +259,11 @@ export function CalendarShell({
     <div className="calendar-shell">
       <CalendarToolbar
         leading={toolbarLeading} filters={toolbarFilters}
-        rangeLabel={rangeLabel} view={view} earlyExpanded={showEarly} lateExpanded={showLate}
+        rangeLabel={rangeLabel} view={view}
         onPrevious={() => calendarRef.current?.getApi().prev()}
         onToday={() => calendarRef.current?.getApi().today()}
         onNext={() => calendarRef.current?.getApi().next()}
         onViewChange={changeView}
-        onToggleEarly={() => setEarlyExpanded((value) => !value)}
-        onToggleLate={() => setLateExpanded((value) => !value)}
         onCreateNew={onCreateNew}
       />
       <div className="calendar-canvas">
@@ -313,7 +292,8 @@ export function CalendarShell({
           moreLinkClick={moreLinkClick}
           dayMaxEvents={4}
           nowIndicator
-          dayHeaderContent={(arg) => view === "dayGridMonth" ? arg.text : <span className="calendar-column-heading"><span>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][arg.date.getDay()]}</span><strong>{arg.date.getDate()}</strong></span>}
+          dayHeaderContent={(arg) => arg.view.type === "dayGridMonth" ? arg.text : <span className="calendar-column-heading"><span>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][arg.date.getDay()]}</span><strong>{arg.date.getDate()}</strong></span>}
+          slotLabelContent={slotLabelContent}
           slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
           allDayText="全天"
           {...options}

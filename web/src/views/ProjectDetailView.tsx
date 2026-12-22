@@ -130,7 +130,7 @@ export function ProjectDetailView({
   }
 
   return (
-    <div className="project-detail" style={projectDetailTheme(project.color) as CSSProperties}>
+    <div className={`project-detail${infoTab === "todo" && view === "calendar" ? " calendar-focused" : ""}`} style={projectDetailTheme(project.color) as CSSProperties}>
       {/* 顶部工具栏（滴答 tl-bar） */}
       <div className="topbar">
         <button

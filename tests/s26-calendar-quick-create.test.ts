@@ -3,10 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { selectionToSchedule } from "../web/src/calendar/quickCreate";
 import { CalendarDraftPanel } from "../web/src/components/calendar/CalendarDraftPanel";
+import { CalendarToolbar } from "../web/src/components/calendar/CalendarToolbar";
 import type { Project } from "../web/src/types";
 
 const projects: Project[] = [
   { id: 3, kind: "project", name: "项目三", color: "#4772fa", icon: "folder", group_name: null, status: "active", goal: null, notes: null, due_date: null, initiatives: null,
+  next_action_task_id: null, next_action_text: null, pinned: 0, created_at: "", updated_at: "" },
+  { id: 4, kind: "list", name: "工作事务", color: "#5b7b61", icon: "folder", group_name: null, status: "active", goal: null, notes: null, due_date: null, initiatives: null,
   next_action_task_id: null, next_action_text: null, pinned: 0, created_at: "", updated_at: "" },
 ];
 
@@ -49,6 +52,40 @@ describe("feat-002 S-12 空白时间轴快速创建", () => {
     }));
     expect(html).toContain("<select");
     expect(html).toContain("收集箱");
+  });
+
+  it("归属与任务详情一致：收集箱、清单、项目分组显示", () => {
+    const html = renderToStaticMarkup(React.createElement(CalendarDraftPanel, {
+      initialSchedule: selectionToSchedule({ start: "2026-12-20T14:00", end: "2026-12-20T15:30" }), projects,
+      onCreate: async () => true, onClose: () => {},
+    }));
+    expect(html).toContain('<optgroup label="清单">');
+    expect(html).toContain('<optgroup label="项目">');
+    expect(html.indexOf("工作事务")).toBeLessThan(html.indexOf("项目三"));
+  });
+
+  it("新建草稿不显示旧的取消与创建按钮，标题回车即可提交", () => {
+    const html = renderToStaticMarkup(React.createElement(CalendarDraftPanel, {
+      initialSchedule: selectionToSchedule({ start: "2026-12-20T14:00", end: "2026-12-20T15:30" }), projects,
+      onCreate: async () => true, onClose: () => {},
+    }));
+    expect(html).not.toContain("calendar-draft-actions");
+    expect(html).not.toContain(">取消</button>");
+    expect(html).not.toContain(">创建</button>");
+    expect(html).toContain('aria-label="新任务标题"');
+  });
+
+  it("项目筛选放在工具栏主操作区，不再占用第二行", () => {
+    const html = renderToStaticMarkup(React.createElement(CalendarToolbar, {
+      filters: React.createElement("span", null, "筛选位置"),
+      rangeLabel: "2026年12月21日–27日", view: "timeGridWeek",
+      onPrevious: () => {}, onToday: () => {}, onNext: () => {}, onViewChange: () => {},
+      onCreateNew: () => {},
+    }));
+    const viewSwitch = html.indexOf("calendar-view-switch");
+    const filter = html.indexOf("筛选位置");
+    expect(filter).toBeGreaterThan(viewSwitch);
+    expect(filter).toBeLessThan(html.indexOf("calendar-create-button"));
   });
 
   it("AC-1：摘要显示所选范围", () => {

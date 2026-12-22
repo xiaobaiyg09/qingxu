@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TaskDetailPanel } from "../web/src/components/TaskDetailPanel";
 import { CalendarFilters } from "../web/src/components/calendar/CalendarFilters";
+import { CalendarDraftPanel } from "../web/src/components/calendar/CalendarDraftPanel";
+import { selectionToSchedule } from "../web/src/calendar/quickCreate";
 import type { Project, Tag, Task } from "../web/src/types";
 
 // feat-006 S-05：归属下拉 optgroup 分区 + 日历筛选分节（PRD C3 + 页面文件）
@@ -76,5 +78,23 @@ describe("feat-006 S-05 归属下拉分区", () => {
     }));
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain('class="calendar-filter-menu"');
+  });
+
+  it("日历新建任务下拉也按收集箱、清单、项目分组", () => {
+    const projects = [
+      container(11, "project", "同名"),
+      container(21, "list", "同名"),
+    ];
+    const html = renderToStaticMarkup(React.createElement(CalendarDraftPanel, {
+      initialSchedule: selectionToSchedule({ start: "2026-12-20T14:00", end: "2026-12-20T15:30" }),
+      projects, onCreate: async () => true, onClose: () => {},
+    }));
+    const listGroup = html.indexOf('<optgroup label="清单">');
+    const projectGroup = html.indexOf('<optgroup label="项目">');
+    expect(html).toMatch(/<option[^>]*value=""[^>]*>收集箱<\/option>/);
+    expect(listGroup).toBeGreaterThan(-1);
+    expect(projectGroup).toBeGreaterThan(listGroup);
+    expect(html.indexOf("同名")).toBeGreaterThan(listGroup);
+    expect(html.indexOf("同名", html.indexOf("同名") + 1)).toBeGreaterThan(projectGroup);
   });
 });

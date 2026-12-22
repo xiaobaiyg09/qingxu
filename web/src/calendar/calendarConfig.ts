@@ -5,6 +5,13 @@ import type { ScheduleDraft } from "./scheduleRules";
 import { addDays } from "./scheduleRules";
 
 export type CalendarViewName = "timeGridDay" | "timeGridWeek" | "dayGridMonth";
+export type CalendarTimeRangeKind = "early" | "late";
+
+export interface CalendarTimeRangeControl {
+  kind: CalendarTimeRangeKind;
+  expanded: boolean;
+  rangeLabel: string;
+}
 
 export interface CalendarDisplayEvent {
   id: string;
@@ -90,12 +97,30 @@ export function calendarViewOptions(
     slotMinTime: expansion.early ? "00:00:00" : "08:00:00",
     slotMaxTime: expansion.late ? "24:00:00" : "21:00:00",
     slotDuration: "00:15:00",
+    defaultTimedEventDuration: "00:15:00",
     snapDuration: "00:15:00",
     slotLabelInterval: { hours: 1 },
     editable: false,
     selectable,
     slotEventOverlap: false,
   } as const;
+}
+
+// 早间/晚间折叠入口附着在对应时间轴边界，不占用工具栏。
+export function calendarTimeRangeControlAt(
+  view: CalendarViewName,
+  hour: number,
+  earlyExpanded: boolean,
+  lateExpanded: boolean,
+): CalendarTimeRangeControl | null {
+  if (view === "dayGridMonth") return null;
+  if ((earlyExpanded && hour === 0) || (!earlyExpanded && hour === 8)) {
+    return { kind: "early", expanded: earlyExpanded, rangeLabel: "00–08" };
+  }
+  if ((lateExpanded && hour === 23) || (!lateExpanded && hour === 20)) {
+    return { kind: "late", expanded: lateExpanded, rangeLabel: "21–24" };
+  }
+  return null;
 }
 
 export function eventAriaLabel(event: CalendarDisplayEvent): string {

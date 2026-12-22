@@ -96,6 +96,11 @@ export function CalendarDraftPanel({
     if (!ok) setError("任务创建失败，请重试");
   };
 
+  const submitTitle = () => {
+    if (saving) return;
+    void create();
+  };
+
   return (
     <div
       ref={panelRef}
@@ -137,6 +142,12 @@ export function CalendarDraftPanel({
           className="td-title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              submitTitle();
+            }
+          }}
           placeholder="准备做什么？"
           aria-label="新任务标题"
         />
@@ -160,7 +171,12 @@ export function CalendarDraftPanel({
             {lockedProjectId == null ? (
               <select aria-label="所属项目" value={projectId ?? ""} onChange={(event) => setProjectId(event.target.value ? Number(event.target.value) : null)}>
                 <option value="">收集箱</option>
-                {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+                <optgroup label="清单">
+                  {projects.filter((project) => project.kind === "list").map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+                </optgroup>
+                <optgroup label="项目">
+                  {projects.filter((project) => project.kind === "project").map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+                </optgroup>
               </select>
             ) : (
               <span>{projects.find((project) => project.id === lockedProjectId)?.name ?? "当前项目"}</span>
@@ -170,10 +186,6 @@ export function CalendarDraftPanel({
       </div>
 
       {error && <div className="calendar-quick-error" role="alert">{error}</div>}
-      <div className="calendar-quick-actions calendar-draft-actions">
-        <button type="button" onClick={onClose}>取消</button>
-        <button type="button" onClick={() => void create()} disabled={saving || !title.trim()}>{saving ? "创建中" : "创建"}</button>
-      </div>
     </div>
   );
 }
