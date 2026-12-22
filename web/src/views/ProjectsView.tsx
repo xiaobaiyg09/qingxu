@@ -25,6 +25,7 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
   // 行内编辑的项目 id
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
+  const [editGroup, setEditGroup] = useState("");
   const [editColor, setEditColor] = useState<string | null>("#0090FF");
   const [editIcon, setEditIcon] = useState<Project["icon"]>("folder");
   const [saving, setSaving] = useState(false);
@@ -32,7 +33,7 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
   const submitting = useRef(false);
 
   useEffect(() => {
-    projects.forEach((p) => {
+    projects.filter((p) => p.kind === "project").forEach((p) => {
       api.get<{ percent: number }>(`/api/projects/${p.id}/progress`).then((r) =>
         setProgressMap((m) => ({ ...m, [p.id]: r.percent }))
       ).catch(() => {});
@@ -42,13 +43,14 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
     });
   }, [projects]);
 
-  const visible = projects.filter((p) => (filter === "all" ? true : p.status === filter));
+  const visible = projects.filter((p) => p.kind === "project" && (filter === "all" || p.status === filter));
+  const groups = [...new Set(visible.map((p) => p.group_name))].sort((a, b) => a === null ? 1 : b === null ? -1 : a.localeCompare(b, "zh-CN"));
 
   const saveEdit = async (p: Project) => {
-    if (!editName.trim() || submitting.current) return;
+    if (!editName.trim() || editGroup.trim().length > 30 || submitting.current) return;
     submitting.current = true; setSaving(true); setEditError("");
     try {
-      await api.patch(`/api/projects/${p.id}`, { name: editName.trim(), color: editColor, icon: editIcon });
+      await api.patch(`/api/projects/${p.id}`, { name: editName.trim(), color: editColor, icon: editIcon, group_name: editGroup.trim() || null });
       setEditingId(null); reload();
     } catch { setEditError("保存失败，请重试。已保留你的输入。"); }
     finally { submitting.current = false; setSaving(false); }
@@ -108,82 +110,82 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
             onAction={startCreateProject}
           />
         ) : (
-          <div className="project-grid">
-            {visible.map((p) => (
-              <div
-                key={p.id}
-                className={`project-card${stuckMap[p.id] ? " stuck" : ""}`}
-                role={editingId === p.id ? undefined : "link"}
-                tabIndex={editingId === p.id ? undefined : 0}
-                onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate(`/project/${p.id}`); } }}
-                onClick={() => (editingId === p.id ? undefined : navigate(`/project/${p.id}`))}
-              >
-                {editingId === p.id ? (
-                  <fieldset disabled={saving} className="project-edit-row" onClick={(e) => e.stopPropagation()}>
-                    <input
-                      className="detail-input"
-                      aria-label="项目名称"
-                      disabled={saving}
-                      autoFocus
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") saveEdit(p);
-                        if (e.key === "Escape" && !saving) setEditingId(null);
-                      }}
-                    />
-                    <ProjectIconPicker value={editIcon} onChange={setEditIcon} />
-                    <ProjectThemePicker value={editColor} onChange={setEditColor} />
-                    <button className="btn btn-primary" disabled={!editName.trim() || saving} onClick={() => saveEdit(p)}>{saving ? "保存中…" : "保存"}</button>
-                    <button className="btn" disabled={saving} onClick={() => setEditingId(null)}>取消</button>
-                    {editError && <p className="project-form-error" role="alert">{editError}</p>}
-                  </fieldset>
-                ) : (
-                  <>
-                    <div className="project-card-head">
-                      <div className="project-card-title">
-                        <span className="project-card-emblem" style={{ color: projectTheme(p.color)["--space-text"], background: projectTheme(p.color)["--space-color"] }}><Icon name={p.icon || "folder"} /></span>
-                        <strong>{p.name}</strong>
-                      </div>
-                      <div className="project-card-actions" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          className={`icon-action${p.pinned === 1 ? " on" : ""}`}
-                          title={p.pinned === 1 ? "取消关注标记" : "标记关注（显示在侧栏）"}
-                          onClick={() => togglePin(p)}
-                        >
-                          <Icon name="think-star" />
-                        </button>
-                        <button
-                          className="icon-action"
-                          title="编辑"
-                          onClick={() => { setEditingId(p.id); setEditName(p.name); setEditColor(p.color); setEditIcon(p.icon || "folder"); setEditError(""); }}
-                        >
-                          <Icon name="edit" />
-                        </button>
-                        <button
-                          className="icon-action danger"
-                          title="删除"
-                          onClick={() => deleteProject(p)}
-                        >
-                          <Icon name="delete" />
-                        </button>
-                      </div>
-                    </div>
-                    {p.group_name && <div className="project-sub">{p.group_name}</div>}
-                    <div className="progress-bar">
-                      <div className="progress-fill" style={{ width: `${progressMap[p.id] ?? 0}%` }} />
-                    </div>
-                    <div className="project-card-foot">
-                      <span>进度 {progressMap[p.id] ?? 0}%</span>
-                      {stuckMap[p.id] && (
-                        <span className="stuck-badge">
-                          <Icon name="warning" /> 卡住
-                        </span>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
+          <div className="project-groups">
+            {groups.map((group) => (
+              <details className="group-section" key={group ?? ""} open>
+                <summary>{group ?? "未分组"}</summary>
+                {visible.filter((p) => p.group_name === group).sort((a, b) => b.pinned - a.pinned || b.created_at.localeCompare(a.created_at) || b.id - a.id).map((p) => (
+                  <div
+                    key={p.id}
+                    className={`project-row${stuckMap[p.id] ? " stuck" : ""}`}
+                    role={editingId === p.id ? undefined : "link"}
+                    tabIndex={editingId === p.id ? undefined : 0}
+                    onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate(`/project/${p.id}`); } }}
+                    onClick={() => (editingId === p.id ? undefined : navigate(`/project/${p.id}`))}
+                  >
+                    {editingId === p.id ? (
+                      <fieldset disabled={saving} className="project-edit-row" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          className="detail-input"
+                          aria-label="项目名称"
+                          disabled={saving}
+                          autoFocus
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveEdit(p);
+                            if (e.key === "Escape" && !saving) setEditingId(null);
+                          }}
+                        />
+                        <input className="detail-input" aria-label="分组" placeholder="分组（可选）" value={editGroup} onChange={(e) => setEditGroup(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void saveEdit(p); if (e.key === "Escape" && !saving) setEditingId(null); }} />
+                        {editGroup.trim().length > 30 && <p className="project-form-error" role="alert">分组名称不能超过 30 个字符</p>}
+                        <ProjectIconPicker value={editIcon} onChange={setEditIcon} />
+                        <ProjectThemePicker value={editColor} onChange={setEditColor} />
+                        <button className="btn btn-primary" disabled={!editName.trim() || editGroup.trim().length > 30 || saving} onClick={() => saveEdit(p)}>{saving ? "保存中…" : "保存"}</button>
+                        <button className="btn" disabled={saving} onClick={() => setEditingId(null)}>取消</button>
+                        {editError && <p className="project-form-error" role="alert">{editError}</p>}
+                      </fieldset>
+                    ) : (
+                      <>
+                        <div className="project-row-main">
+                          <div className="project-row-title">
+                            <span className="project-card-emblem" style={{ color: projectTheme(p.color)["--space-text"], background: projectTheme(p.color)["--space-color"] }}><Icon name={p.icon || "folder"} /></span>
+                            <strong>{p.name}</strong>
+                          </div>
+                          <div className="project-row-info">
+                            <span>进度 {progressMap[p.id] ?? 0}%</span>
+                            {stuckMap[p.id] && <span className="stuck-badge"><Icon name="warning" /> 卡住</span>}
+                            {p.status !== "active" && <span className="project-row-status">{STATUS_LABEL[p.status]}</span>}
+                          </div>
+                          <div className="project-card-actions" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              className={`icon-action${p.pinned === 1 ? " on" : ""}`}
+                              title={p.pinned === 1 ? "取消关注标记" : "标记关注（显示在侧栏）"}
+                              onClick={() => togglePin(p)}
+                            >
+                              <Icon name="think-star" />
+                            </button>
+                            <button
+                              className="icon-action"
+                              title="编辑"
+                              onClick={() => { setEditingId(p.id); setEditName(p.name); setEditGroup(p.group_name ?? ""); setEditColor(p.color); setEditIcon(p.icon || "folder"); setEditError(""); }}
+                            >
+                              <Icon name="edit" />
+                            </button>
+                            <button
+                              className="icon-action danger"
+                              title="删除"
+                              onClick={() => deleteProject(p)}
+                            >
+                              <Icon name="delete" />
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </details>
             ))}
           </div>
         )}
