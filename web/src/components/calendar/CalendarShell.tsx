@@ -23,7 +23,7 @@ import { calendarScrollAnchor, calendarViewFromShortcut } from "../../calendar/c
 import { ALL_DAY_HEIGHT_DEFAULT, allDayHeightAfterDrag, clampAllDayHeight } from "../../calendar/allDayResize";
 import {
   DEFAULT_HIDDEN_AFTER_HOUR, DEFAULT_HIDDEN_BEFORE_HOUR, HIDDEN_HOUR_HEIGHT,
-  hiddenHourAfterDrag, hiddenTimeGridRange, type HiddenTimeEdge,
+  hiddenHourAfterDrag, hiddenTimeGridRange, hourAlignedScrollTime, type HiddenTimeEdge,
 } from "../../calendar/hiddenTimeRange";
 
 function toLocalDateTime(value: Date): string {
@@ -150,7 +150,10 @@ export function CalendarShell({
   }, [adjustingHidden, hiddenBefore, hiddenAfter, view, allDayHeight]);
 
   useEffect(() => {
-    const removeBoundary = () => canvasRef.current?.style.removeProperty("--calendar-all-day-boundary");
+    const removeBoundary = () => {
+      canvasRef.current?.style.removeProperty("--calendar-all-day-boundary");
+      canvasRef.current?.style.removeProperty("--calendar-timegrid-bottom");
+    };
     if (view === "dayGridMonth") {
       removeBoundary();
       return;
@@ -165,8 +168,11 @@ export function CalendarShell({
         return;
       }
       const updateBoundary = () => {
-        const boundary = Math.round(body.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top);
+        const canvasTop = canvas.getBoundingClientRect().top;
+        const boundary = Math.round(body.getBoundingClientRect().bottom - canvasTop);
         canvas.style.setProperty("--calendar-all-day-boundary", `${boundary}px`);
+        const timegrid = canvas.querySelector<HTMLElement>(".fc-timegrid .fc-scroller-harness-liquid");
+        if (timegrid) canvas.style.setProperty("--calendar-timegrid-bottom", `${Math.round(timegrid.getBoundingClientRect().bottom - canvasTop)}px`);
       };
       updateBoundary();
       observer = new ResizeObserver(updateBoundary);
@@ -251,8 +257,10 @@ export function CalendarShell({
     setAllDayHeight((height) => clampAllDayHeight(height + (event.key === "ArrowDown" ? step : -step)));
   };
 
+  const collapsedScrollTime = () => hourAlignedScrollTime(calendarScrollAnchor(new Date()));
+
   const scrollToTimeAfterHiddenAdjust = () => {
-    requestAnimationFrame(() => calendarRef.current?.getApi().scrollToTime(calendarScrollAnchor(new Date())));
+    requestAnimationFrame(() => calendarRef.current?.getApi().scrollToTime(collapsedScrollTime()));
   };
 
   const startHiddenAdjust = (edge: HiddenTimeEdge) => {
@@ -306,7 +314,7 @@ export function CalendarShell({
     api?.changeView(next);
     onViewChange(next);
     if (next !== "dayGridMonth") {
-      requestAnimationFrame(() => api?.scrollToTime(calendarScrollAnchor(new Date())));
+      requestAnimationFrame(() => api?.scrollToTime(collapsedScrollTime()));
     }
   };
 
@@ -511,7 +519,7 @@ export function CalendarShell({
           dayHeaderContent={(arg) => arg.view.type === "dayGridMonth" ? arg.text : <span className="calendar-column-heading"><span>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][arg.date.getDay()]}</span><strong>{arg.date.getDate()}</strong></span>}
           slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
           allDayText="全天"
-          scrollTime={calendarScrollAnchor(new Date())}
+          scrollTime={collapsedScrollTime()}
           {...options}
         />
         {view !== "dayGridMonth" && adjustingHidden && (
@@ -521,6 +529,12 @@ export function CalendarShell({
             {hiddenHandle("top")}
             {hiddenHandle("bottom")}
           </>
+        )}
+        {view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 && (
+          <div className="calendar-hidden-band calendar-hidden-band-top" aria-hidden="true" />
+        )}
+        {view !== "dayGridMonth" && !adjustingHidden && hiddenAfter < 24 && (
+          <div className="calendar-hidden-band calendar-hidden-band-bottom" aria-hidden="true" />
         )}
         {view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 && (
           <button

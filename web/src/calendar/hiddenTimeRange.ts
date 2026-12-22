@@ -11,6 +11,10 @@ export function hiddenTimeGridRange(expanded: boolean, beforeHour: number, after
     : { slotMinTime: hour(beforeHour), slotMaxTime: hour(afterHour) };
 }
 
+export function hourAlignedScrollTime(scrollTime: string): string {
+  return `${scrollTime.slice(0, 2)}:00:00`;
+}
+
 export function hiddenHourAfterDrag(
   edge: HiddenTimeEdge,
   startHour: number,
