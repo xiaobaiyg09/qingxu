@@ -8,3 +8,4 @@
 | feat-004 | 项目即空间 | completed | 2026-12-18 | 2026-12-18 | feat-004-001 ~ feat-004-005；feat-004-complete；chg-20261219-001 | `docs/features/feat-004-项目即空间/` |
 | feat-005 | 项目推进 | developing | 2026-12-19 | | | `docs/features/feat-005-项目推进/` |
 | feat-006 | 清单与项目分组 | developing | 2026-12-21 | | | `docs/features/feat-006-清单与项目分组/` |
+| feat-007 | 本周时间线 | developing | 2026-12-22 | | | `docs/features/feat-007-本周时间线/` |
