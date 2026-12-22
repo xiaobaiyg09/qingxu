@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { placeTaskDatePicker } from "../../calendar/popoverPosition";
 import type { Task } from "../../types";
 import { setEndClock, type ScheduleDraft } from "../../calendar/scheduleRules";
 import { Icon } from "../../icons/Icon";
@@ -42,6 +43,39 @@ export function TaskDatePicker({
   const [saving, setSaving] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstTabRef = useRef<HTMLButtonElement>(null);
+  const [position, setPosition] = useState({ top: 12, left: 12 });
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const anchor = anchorRef.current;
+    if (!dialog || !anchor) return;
+    const update = () => {
+      const viewport = window.visualViewport;
+      const bounds = { width: Math.min(viewport?.width ?? window.innerWidth, window.innerWidth), height: Math.min(viewport?.height ?? window.innerHeight, window.innerHeight) };
+      const offset = { left: viewport?.offsetLeft ?? 0, top: viewport?.offsetTop ?? 0 };
+      const trigger = anchor.getBoundingClientRect();
+      const size = dialog.getBoundingClientRect();
+      dialog.style.maxHeight = `${Math.max(0, bounds.height - 24)}px`;
+      dialog.style.width = `${Math.min(320, bounds.width - 24)}px`;
+      const next = placeTaskDatePicker({ left: trigger.left - offset.left, top: trigger.top - offset.top, width: trigger.width, height: trigger.height }, bounds, { width: Math.min(320, bounds.width - 24), height: Math.min(size.height, bounds.height - 24) });
+      setPosition({ left: next.left + offset.left, top: next.top + offset.top });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(dialog);
+    observer.observe(document.documentElement);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    window.visualViewport?.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("scroll", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      window.visualViewport?.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("scroll", update);
+    };
+  }, [anchorRef]);
 
   useEffect(() => {
     firstTabRef.current?.focus();
@@ -117,13 +151,14 @@ export function TaskDatePicker({
   return (
     <div
       className="task-date-picker" role="dialog" aria-modal="true"
-      aria-label="设置任务日期和时间" tabIndex={-1} ref={dialogRef} onKeyDown={onKeyDown}
+      aria-label="设置任务日期和时间" style={position} tabIndex={-1} ref={dialogRef} onKeyDown={onKeyDown}
     >
       <div className="date-picker-tabs" role="tablist">
         <button ref={firstTabRef} data-autofocus="true" role="tab" aria-selected={draft.mode === "date"} onClick={() => updateMode("date")}>日期</button>
         <button role="tab" aria-selected={draft.mode === "range"} onClick={() => updateMode("range")}>时间段</button>
       </div>
 
+      <div className="date-picker-body">
       <div className="date-picker-fields">
         <label>开始日期<input type="date" value={draft.start_date ?? ""} onChange={(e) => {
           if (draft.mode === "range" && draft.start_time) {
@@ -167,6 +202,7 @@ export function TaskDatePicker({
         catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
       }} /></label>
       <div className="date-picker-error" role="alert">{error}</div>
+      </div>
       <div className="date-picker-actions">
         <button onClick={() => setDraft(clearDraft())} disabled={saving}>清除</button>
         <button className="primary" onClick={save} disabled={saving}>{saving ? "保存中…" : "确定"}</button>

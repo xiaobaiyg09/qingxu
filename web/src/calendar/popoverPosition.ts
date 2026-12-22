@@ -48,3 +48,16 @@ export function placeCalendarPopover(
   top = Math.max(padding, Math.min(top, bounds.height - size.height - padding));
   return { top, left };
 }
+
+export function placeTaskDatePicker(
+  anchor: CalendarAnchor,
+  bounds: { width: number; height: number },
+  size: { width: number; height: number },
+): { top: number; left: number } {
+  const below = anchor.top + anchor.height + 8;
+  const top = below + size.height <= bounds.height - 12 ? below : anchor.top - size.height - 8;
+  return {
+    left: Math.max(12, Math.min(anchor.left, bounds.width - size.width - 12)),
+    top: Math.max(12, Math.min(top, bounds.height - size.height - 12)),
+  };
+}

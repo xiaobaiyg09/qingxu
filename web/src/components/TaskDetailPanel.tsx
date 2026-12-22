@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../api";
 import type { Task, Project, Tag } from "../types";
 import { Icon } from "../icons/Icon";
@@ -269,7 +270,7 @@ export function TaskDetailPanel({
               {formatScheduleSummary(savedSchedule, toLocalDateString(new Date()))}
             </span>
           </button>
-          {showDatePicker && (
+          {showDatePicker && createPortal(
             <div className="td-date-picker-popover">
               <TaskDatePicker
                 task={savedSchedule}
@@ -278,7 +279,8 @@ export function TaskDetailPanel({
                 onSave={saveSchedule}
                 onClose={closeDatePicker}
               />
-            </div>
+            </div>,
+            panelRef.current?.closest(".project-detail") ?? panelRef.current?.closest(".main-content") ?? document.body,
           )}
         </div>
 

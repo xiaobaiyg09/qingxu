@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Project, Task } from "../../types";
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import { formatScheduleSummary } from "../../calendar/formatSchedule";
@@ -115,7 +116,7 @@ export function CalendarDraftPanel({
             <Icon name="date-unselected" />
             <span>{formatScheduleSummary(schedule, toLocalDateString(new Date()))}</span>
           </button>
-          {showDatePicker && (
+          {showDatePicker && createPortal(
             <div className="td-date-picker-popover">
               <TaskDatePicker
                 task={draftTask(schedule)}
@@ -124,7 +125,8 @@ export function CalendarDraftPanel({
                 onSave={async (next) => { setSchedule(next); }}
                 onClose={() => setShowDatePicker(false)}
               />
-            </div>
+            </div>,
+            panelRef.current?.closest(".project-detail") ?? panelRef.current?.closest(".main-content") ?? document.body,
           )}
         </div>
       </div>

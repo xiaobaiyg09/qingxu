@@ -116,7 +116,7 @@ export function ProjectOverview({
           <span className="next-action-eyebrow">下一步行动</span>
           {nextAction ? <>
             <h3>{nextAction.title}</h3>
-            {nextAction.due_date && <span className="next-action-date"><Icon name="calendar-classic" />{nextAction.due_date}</span>}
+            {nextAction.due_date && <span className="next-action-date"><Icon name="date-unselected" />{nextAction.due_date}</span>}
           </> : <p className="muted">{project.next_action_text ? `旧文本：${project.next_action_text}` : "尚未指定下一步 · 在待办中标记"}</p>}
         </div>
         {nextAction

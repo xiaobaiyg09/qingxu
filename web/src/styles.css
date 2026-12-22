@@ -2104,22 +2104,29 @@ a {
 
 /* 日期与时间段选择器（feat-002） */
 .task-date-picker {
-  width: 260px;
-  padding: 10px;
-  border: 1px solid var(--dida-grey-10);
-  border-radius: 8px;
-  background: var(--dida-bg);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-  color: var(--dida-grey);
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 12px;
+  border: 1px solid var(--pd-border, #d4e2de);
+  border-radius: 14px;
+  background: var(--pd-surface, #fafdfc);
+  box-shadow: 0 12px 36px #203d3326, 0 2px 6px #203d3312;
+  color: var(--pd-text, #243a34);
+  pointer-events: auto;
   outline: none;
 }
 
 .td-date-picker-popover {
-  position: absolute;
-  top: 34px;
-  left: 0;
-  z-index: 20;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
 }
+.date-picker-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.date-picker-tabs, .date-picker-actions { flex-shrink: 0; }
 
 .date-picker-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 10px; }
 .date-picker-tabs button { height: 30px; border-radius: 6px; color: var(--dida-grey-40); }
@@ -2134,7 +2141,7 @@ a {
 .date-picker-month-head svg { width: 14px; height: 14px; }
 .date-picker-weekdays, .date-picker-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
 .date-picker-weekdays span { height: 24px; display: grid; place-items: center; font-size: 11px; color: var(--dida-grey-30); }
-.date-picker-grid > * { width: 32px; height: 30px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; }
+.date-picker-grid > * { width: 100%; height: 30px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; }
 .date-picker-grid button:hover { background: var(--dida-grey-5); }
 .date-picker-grid button.today { color: var(--dida-primary); font-weight: 700; }
 .date-picker-grid button.selected { background: var(--dida-primary); color: #fff; }
@@ -3614,3 +3621,52 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .next-action-copy, .next-action-mark, .next-action-complete svg, .overview-next-action .btn { transition: opacity 120ms ease; transform: none !important; }
 }
+
+/* 四类工作页面共用的操作节奏与视觉层次。 */
+.app { --ease-out: cubic-bezier(.23, 1, .32, 1); }
+.app :is(.btn, .task-next-action, .task-check, .icon-action, .sidebar-list-action, .calendar-draft-actions button, .td-check, .date-picker-actions button, .calendar-toolbar-actions button, .sidebar-title-add, .sidebar-project-add, .sidebar-collapse-btn, .detail-close-btn, .td-date-trigger) { transition: transform 160ms var(--ease-out), opacity 160ms ease; }
+.app :is(.btn, .task-next-action, .task-check, .icon-action, .sidebar-list-action, .calendar-draft-actions button, .td-check, .date-picker-actions button, .calendar-toolbar-actions button, .sidebar-title-add, .sidebar-project-add, .sidebar-collapse-btn, .detail-close-btn, .td-date-trigger):active:not(:disabled):not(:focus-visible) { transform: scale(.97); }
+.app .btn-primary { background: #36665b; box-shadow: 0 2px 5px #21483d1a; }
+.app .project-detail .btn-primary { background: var(--pd-accent); color: var(--pd-on-accent); }
+.app :is(.btn, .task-next-action, .date-picker-actions button, .calendar-toolbar-actions button):focus-visible { outline: 2px solid var(--pd-focus, #477d73); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .app :is(.btn, .task-next-action, .date-picker-actions button, .calendar-toolbar-actions button):hover:not(:disabled) { opacity: .88; }
+}
+.list-page-icon, .projects-page-icon { flex-shrink: 0; width: 42px; height: 42px; border: 1px solid #d7e6e1; border-radius: 13px; background: linear-gradient(145deg, #f5faf8, #dfeee9); color: #3b695d; }
+.list-page-heading, .projects-page-heading { gap: 14px; }
+.projects-head .filter-bar, .project-info-body-todo > .view-tabs { gap: 4px; }
+.projects-head .filter-tab { border-radius: 8px; }
+.projects-head .filter-tab.active { background: #36665b; box-shadow: 0 2px 5px #21483d18; }
+.group-section > summary { letter-spacing: .025em; }
+.list-detail-wrap > .task-scroll > .quick-add-bar { margin-top: 10px; margin-bottom: 16px; border: 1px solid #dce7e3; border-radius: 12px; background: #fff; box-shadow: 0 2px 4px #203d3304; }
+.list-detail-wrap > .task-scroll > .quick-add-bar:focus-within { border-color: #76a598; box-shadow: 0 0 0 3px #76a5981a; }
+.overview-stack > .info-panel:not(.overview-next-action) { padding: 18px; border: 1px solid var(--pd-border-soft); border-radius: 14px; background: var(--pd-surface); }
+.project-detail .project-task-workspace { border: 1px solid var(--pd-border-soft); border-radius: 12px; background: var(--pd-surface); }
+.calendar-page-title { display: flex; align-items: center; gap: 10px; }
+.calendar-page-emblem { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #d7e6e1; border-radius: 9px; background: #edf5f2; color: #3b695d; }
+.calendar-page-emblem svg { width: 17px; height: 17px; }
+.calendar-toolbar { flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
+.calendar-toolbar-actions { flex-wrap: wrap; gap: 4px; }
+.calendar-toolbar-actions button { border-radius: 8px; }
+.global-calendar-page .calendar-toolbar { margin: 12px 12px 8px; border: 1px solid #dce7e3; border-radius: 12px; background: #fff; }
+.global-calendar-page .calendar-toolbar-actions button[aria-pressed="true"] { background: #e3efea; color: #315d50; box-shadow: inset 0 0 0 1px #d3e3db; }
+.global-calendar-page .calendar-toolbar-actions button[aria-label="新建任务"] { background: #36665b; color: #fff; }
+.date-picker-tabs { padding: 3px; border-radius: 9px; background: var(--pd-tint-soft, #edf4f1); }
+.task-date-picker .date-picker-tabs button { height: 32px; color: var(--pd-text-2, #526e65); }
+.task-date-picker .date-picker-tabs button[aria-selected="true"] { background: var(--pd-surface, #fff); color: var(--pd-text, #243a34); box-shadow: 0 1px 4px #203d3314; }
+.date-picker-fields input { min-width: 0; color-scheme: light; }
+.date-picker-weekdays span { color: var(--pd-text-3, #647b72); }
+.task-date-picker .date-picker-actions { padding-top: 10px; margin-top: 8px; border-color: var(--pd-border, #d4e2de); }
+.task-date-picker .date-picker-actions button { min-height: 34px; padding: 0 14px; border-radius: 8px; }
+.task-date-picker .date-picker-actions button.primary { background: var(--pd-accent, #36665b); color: var(--pd-on-accent, #fff); }
+@media (max-width: 600px) {
+  .calendar-toolbar-actions { margin-left: 0; }
+  .global-calendar-page .calendar-toolbar { margin: 8px; padding: 10px; }
+  .overview-stack > .info-panel:not(.overview-next-action) { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app :is(.btn, .task-next-action, .task-check, .icon-action, .sidebar-list-action, .calendar-draft-actions button, .td-check, .date-picker-actions button, .calendar-toolbar-actions button, .sidebar-title-add, .sidebar-project-add, .sidebar-collapse-btn, .detail-close-btn, .td-date-trigger) { transition: opacity 120ms ease; }
+  .app :is(.btn, .task-next-action, .task-check, .icon-action, .sidebar-list-action, .calendar-draft-actions button, .td-check, .date-picker-actions button, .calendar-toolbar-actions button, .sidebar-title-add, .sidebar-project-add, .sidebar-collapse-btn, .detail-close-btn, .td-date-trigger):active:not(:disabled):not(:focus-visible) { transform: none; }
+}
+
+.calendar-draft-actions button:last-child { border-radius: 8px; background: var(--pd-accent, #36665b); color: var(--pd-on-accent, #fff); }

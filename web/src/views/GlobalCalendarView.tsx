@@ -147,7 +147,7 @@ export function GlobalCalendarView({
         <button className="collapse-btn" title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} onClick={toggleSidebar}>
           <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
-        <div className="page-title">日历</div>
+        <div className="page-title calendar-page-title"><span className="calendar-page-emblem"><Icon name="date-unselected" /></span>日历</div>
         <div className="topbar-actions"><CalendarFilters
           projects={projects} projectIds={preferences.projectIds} hideCompleted={preferences.hideCompleted}
           onProjectIdsChange={(projectIds) => updatePreferences({ ...preferences, projectIds })}
