@@ -1,29 +1,48 @@
-import { getWeekRange, shiftWeekRange } from "../../../shared/weekRange";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { getTimelineDates, getTimelineRange } from "../../../shared/continuousTimelineRange";
 import { api } from "../api";
-import type { Task } from "../types";
-import type { Project, Tag } from "../types";
+import type { Project, Tag, Task } from "../types";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { buildWeekDatePatch, buildWeekStatusPatch, buildWeekTimelineGroups, getWeekActionErrorMessage } from "./weekTimelineGroups";
 
-export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsChanged, onChanged }: {
-  weekOffset: number;
-  onWeekOffsetChange: (offset: number) => void;
+const DAY_WIDTH = 88;
+
+function localToday() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function getMonths(dates: string[]) {
+  const months: { key: string; label: string; days: number }[] = [];
+  for (const date of dates) {
+    const key = date.slice(0, 7);
+    const current = months[months.length - 1];
+    if (current?.key === key) current.days += 1;
+    else months.push({ key, label: `${Number(date.slice(5, 7))}月`, days: 1 });
+  }
+  return months;
+}
+
+export function WeekTimelineView({ tags, onTagsChanged, onChanged }: {
   tags: Tag[];
   onTagsChanged: () => void | Promise<void>;
   onChanged: () => void;
 }) {
-  const now = new Date();
-  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-  const selectedWeek = shiftWeekRange(getWeekRange(getWeekRange(today).start), weekOffset);
+  const today = localToday();
+  const timelineRange = getTimelineRange(today);
+  const dates = getTimelineDates(timelineRange);
+  const months = getMonths(dates);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [containers, setContainers] = useState<Project[]>([]);
   const [containersError, setContainersError] = useState(false);
+  const [visibleMonth, setVisibleMonth] = useState(today.slice(0, 7));
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [operationError, setOperationError] = useState<"status" | "date" | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const initialScrollDone = useRef(false);
 
   const loadContainers = () => {
     setContainersError(false);
@@ -34,20 +53,31 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
   const load = () => {
     setLoading(true);
     setError(false);
-    api.get<Task[]>(`/api/tasks?range_start=${selectedWeek.start}&range_end=${selectedWeek.end}`)
+    api.get<Task[]>(`/api/tasks?range_start=${timelineRange.start}&range_end=${timelineRange.end}`)
       .then(setTasks)
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   };
   const refreshTasks = () => { load(); onChanged(); };
+  useEffect(load, [timelineRange.start, timelineRange.end]);
 
-  useEffect(load, [selectedWeek.start, selectedWeek.end]);
+  const scrollToToday = () => {
+    const board = boardRef.current;
+    const index = dates.indexOf(today);
+    if (!board || index < 0) return;
+    const dateViewportWidth = board.clientWidth - 200;
+    const left = Math.max(0, index * DAY_WIDTH - dateViewportWidth * 0.38);
+    board.scrollTo({ left, behavior: "smooth" });
+    setVisibleMonth(today.slice(0, 7));
+  };
 
-  const weekDays = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(`${selectedWeek.start}T12:00:00`);
-    date.setDate(date.getDate() + index);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  });
+  useEffect(() => {
+    if (!loading && !error && !initialScrollDone.current) {
+      initialScrollDone.current = true;
+      scrollToToday();
+    }
+  }, [loading, error]);
+
   const groups = buildWeekTimelineGroups(tasks, containers);
   const selectedTask = tasks.find((task) => task.id === selectedId) ?? null;
   const toggleTask = async (task: Task) => {
@@ -72,12 +102,10 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
   };
 
   return (
-    <section className="week-timeline-placeholder">
+    <section className="week-timeline-page">
       <div className="week-timeline-nav">
-        <button className="btn" aria-label="前一周" onClick={() => onWeekOffsetChange(weekOffset - 1)}>‹</button>
-        <span>{selectedWeek.start} — {selectedWeek.end}</span>
-        <button className="btn" aria-label="后一周" onClick={() => onWeekOffsetChange(weekOffset + 1)}>›</button>
-        <button className="btn" onClick={() => onWeekOffsetChange(0)}>今天</button>
+        <span className="week-timeline-period">{Number(visibleMonth.slice(5, 7))}月</span>
+        <button className="btn week-timeline-today" onClick={scrollToToday}>今天</button>
       </div>
       {containersError && <div className="week-timeline-warning">清单／项目暂时无法加载，部分任务按容器编号显示。<button className="btn" onClick={loadContainers}>重试</button></div>}
       {operationError && <div className="week-timeline-warning" role="alert" aria-live="polite">{getWeekActionErrorMessage(operationError)}</div>}
@@ -86,12 +114,28 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
       ) : loading ? (
         <div className="week-timeline-empty">加载中…</div>
       ) : tasks.every((task) => task.start_date == null) ? (
-        <div className="week-timeline-empty">本周暂无已排期任务</div>
+        <div className="week-timeline-empty">这段时间暂无已排期任务</div>
       ) : (
-        <div className="week-timeline-board">
+        <div className="week-timeline-board" ref={boardRef} onScroll={(event) => {
+          const index = Math.min(dates.length - 1, Math.max(0, Math.floor(event.currentTarget.scrollLeft / DAY_WIDTH)));
+          setVisibleMonth(dates[index].slice(0, 7));
+        }}>
           <div className="week-timeline-head">
-            <div className="week-timeline-group-label">清单／项目</div>
-            <div className="week-timeline-dates">{weekDays.map((day) => <div className="week-timeline-date" key={day}>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][new Date(`${day}T12:00:00`).getDay()]} {day.slice(5)}</div>)}</div>
+            <div className="week-timeline-group-label week-timeline-head-label" />
+            <div className="week-timeline-header-track">
+              <div className="week-timeline-months">
+                {months.map((month) => <div className="week-timeline-month" key={month.key} style={{ width: month.days * DAY_WIDTH }}>{month.label}</div>)}
+              </div>
+              <div className="week-timeline-dates" style={{ gridTemplateColumns: `repeat(${dates.length}, ${DAY_WIDTH}px)` }}>
+                {dates.map((date) => {
+                  const dateObj = new Date(`${date}T12:00:00`);
+                  return <div className={"week-timeline-date" + (date === today ? " is-today" : "")} key={date}>
+                    <span>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][dateObj.getDay()]}</span>
+                    <strong>{date.slice(8)}</strong>
+                  </div>;
+                })}
+              </div>
+            </div>
           </div>
           <div className="week-timeline-body">
             {groups.map((group) => <div className="week-timeline-row" key={group.key}>
@@ -99,19 +143,15 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
                 <span>{collapsed[group.key] ? "›" : "⌄"}</span> {group.label} <small>{group.kind === "list" ? "清单" : group.kind === "project" ? "项目" : ""}
                 </small>
               </button>
-              {!collapsed[group.key] && <div className="week-timeline-dates">
-                {weekDays.map((day) => <div className="week-timeline-date" key={day} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+              {!collapsed[group.key] && <div className="week-timeline-dates" style={{ gridTemplateColumns: `repeat(${dates.length}, ${DAY_WIDTH}px)` }}>
+                {dates.map((date) => <div className={"week-timeline-date" + (date === today ? " is-today" : "")} key={date} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
                   event.preventDefault();
                   const task = tasks.find((candidate) => candidate.id === Number(event.dataTransfer.getData("text/plain")));
-                  if (task) moveTask(task, day);
+                  if (task) moveTask(task, date);
                 }}>
-                  {group.tasks.filter((task) => task.start_date === day).map((task) => <div className={"week-timeline-task" + (task.status === "done" ? " done" : "")} key={task.id} draggable={task.schedule_type === "all_day" && task.start_date === task.end_date} onDragStart={(event) => event.dataTransfer.setData("text/plain", String(task.id))}>
+                  {group.tasks.filter((task) => task.start_date === date).map((task) => <div className={"week-timeline-task" + (task.priority === "high" ? " high" : "") + (task.status === "done" ? " done" : "")} key={task.id} title={task.title} draggable={task.schedule_type === "all_day" && task.start_date === task.end_date} onDragStart={(event) => event.dataTransfer.setData("text/plain", String(task.id))}>
                     <button className="week-timeline-check" aria-label={task.status === "done" ? "标记未完成" : "标记完成"} onClick={() => toggleTask(task)}>{task.status === "done" ? "✓" : ""}</button>
-                    <button className="week-timeline-task-title" onClick={() => setSelectedId(task.id)}>
-                      {task.title}
-                      {task.schedule_type === "timed" && task.start_time && <small>{task.start_time}{task.end_time ? `–${task.end_time}` : ""}</small>}
-                      {task.schedule_type === "all_day" && task.end_date && task.end_date !== task.start_date && <small>至 {task.end_date.slice(5)}</small>}
-                    </button>
+                    <button className="week-timeline-task-title" onClick={() => setSelectedId(task.id)}>{task.title}</button>
                   </div>)}
                 </div>)}
               </div>}

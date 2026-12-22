@@ -1,4 +1,4 @@
-export interface WeekRange {
+export interface TimelineRange {
   start: string;
   end: string;
 }
@@ -15,16 +15,20 @@ function parseDate(value: string): Date {
   return new Date(year, month - 1, day, 12);
 }
 
-export function getWeekRange(date: string): WeekRange {
-  const start = parseDate(date);
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+export function getTimelineRange(anchor: string): TimelineRange {
+  const start = parseDate(anchor);
+  start.setDate(start.getDate() - 14);
   const end = new Date(start);
-  end.setDate(end.getDate() + 6);
+  end.setDate(end.getDate() + 41);
   return { start: formatDate(start), end: formatDate(end) };
 }
 
-export function shiftWeekRange(range: WeekRange, weeks: number): WeekRange {
+export function getTimelineDates(range: TimelineRange): string[] {
   const start = parseDate(range.start);
-  start.setDate(start.getDate() + weeks * 7);
-  return getWeekRange(formatDate(start));
+  const end = parseDate(range.end);
+  const dates: string[] = [];
+  for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+    dates.push(formatDate(date));
+  }
+  return dates;
 }

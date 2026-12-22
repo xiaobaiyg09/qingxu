@@ -45,7 +45,6 @@ export function ListView({
     if (filter !== "week" || typeof window === "undefined") return "list";
     return window.localStorage.getItem("feat007-week-view") === "timeline" ? "timeline" : "list";
   });
-  const [weekOffset, setWeekOffset] = useState(0);
   const { sidebarCollapsed, toggleSidebar } = useLayout();
 
   const projectNameMap = new Map(projects.map((p) => [p.id, p.name]));
@@ -124,7 +123,7 @@ export function ListView({
         <div className="topbar-actions">
           {filter === "week" && (
             <div className="week-view-switch" role="group" aria-label="本周视图">
-              <button className={weekView === "list" ? "active" : ""} aria-pressed={weekView === "list"} onClick={() => { setWeekOffset(0); setWeekView("list"); }}>列表</button>
+              <button className={weekView === "list" ? "active" : ""} aria-pressed={weekView === "list"} onClick={() => setWeekView("list")}>列表</button>
               <button className={weekView === "timeline" ? "active" : ""} aria-pressed={weekView === "timeline"} onClick={() => setWeekView("timeline")}>时间线</button>
             </div>
           )}
@@ -143,7 +142,7 @@ export function ListView({
       </div>
 
       {filter === "week" && weekView === "timeline" ? (
-        <WeekTimelineView weekOffset={weekOffset} onWeekOffsetChange={setWeekOffset} tags={tags} onTagsChanged={onTagsChanged} onChanged={() => { load(); notify(); }} />
+        <WeekTimelineView tags={tags} onTagsChanged={onTagsChanged} onChanged={() => { load(); notify(); }} />
       ) : (
 
       <div className="list-detail-wrap">

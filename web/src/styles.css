@@ -506,23 +506,34 @@ svg {
 .week-view-switch { display: flex; padding: 3px; border: 1px solid var(--dida-grey-5); border-radius: 8px; }
 .week-view-switch button { padding: 5px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--dida-grey); cursor: pointer; }
 .week-view-switch button.active { background: var(--dida-grey-5); color: var(--dida-text); }
-.week-timeline-placeholder { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.week-timeline-nav { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-bottom: 1px solid var(--dida-grey-5); }
+.week-timeline-page { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.week-timeline-nav { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--dida-grey-5); }
+.week-timeline-period { color: var(--dida-grey); font-size: 13px; }
+.week-timeline-today { margin-left: auto; }
 .week-timeline-empty { display: grid; flex: 1; place-items: center; color: var(--dida-grey); }
-.week-timeline-board { flex: 1; min-height: 0; overflow: auto; }
-.week-timeline-head, .week-timeline-row { display: grid; grid-template-columns: 200px 1050px; }
-.week-timeline-head { flex: 0 0 auto; border-bottom: 1px solid var(--dida-grey-5); }
-.week-timeline-group-label { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 12px; border: 0; border-right: 1px solid var(--dida-grey-5); background: var(--dida-bg, #fff); color: var(--dida-text); text-align: left; }
+.week-timeline-board { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.week-timeline-head, .week-timeline-row { display: grid; grid-template-columns: 200px auto; width: max-content; min-width: 100%; }
+.week-timeline-head { position: sticky; top: 0; z-index: 4; border-bottom: 1px solid var(--dida-grey-5); background: var(--dida-bg); }
+.week-timeline-group-label { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-right: 1px solid var(--dida-grey-5); background: var(--dida-bg); color: var(--dida-text); text-align: left; }
+.week-timeline-head-label { grid-row: span 2; }
 .week-timeline-group-label small { margin-left: auto; color: var(--dida-grey); }
-.week-timeline-dates { display: grid; grid-template-columns: repeat(7, 150px); }
-.week-timeline-date { min-width: 0; min-height: 58px; padding: 8px; border-right: 1px solid var(--dida-grey-5); }
-.week-timeline-head .week-timeline-date { min-height: 0; text-align: center; color: var(--dida-grey); font-weight: 600; }
-.week-timeline-body { flex: 1; overflow: auto; }
-.week-timeline-row { min-height: 76px; border-bottom: 1px solid var(--dida-grey-5); }
-.week-timeline-task { display: flex; align-items: flex-start; gap: 6px; margin: 3px 0; padding: 6px; border-radius: 6px; background: var(--dida-grey-5); overflow-wrap: anywhere; }
+.week-timeline-header-track { width: max-content; }
+.week-timeline-months { display: flex; height: 25px; align-items: center; color: var(--dida-grey); font-size: 12px; }
+.week-timeline-month { flex: 0 0 auto; height: 25px; padding: 5px 8px 0; border-right: 1px solid var(--dida-grey-5); }
+.week-timeline-dates { display: grid; width: max-content; }
+.week-timeline-date { min-width: 0; min-height: 58px; padding: 5px 4px; border-right: 1px solid var(--dida-grey-5); }
+.week-timeline-head .week-timeline-date { display: flex; min-height: 43px; flex-direction: column; align-items: center; gap: 1px; color: var(--dida-grey); font-size: 11px; }
+.week-timeline-head .week-timeline-date strong { color: var(--dida-text); font-size: 13px; font-weight: 500; }
+.week-timeline-date:nth-child(even) { background: color-mix(in srgb, var(--dida-grey-5) 45%, transparent); }
+.week-timeline-date.is-today { box-shadow: inset 1px 0 0 #e54b4b; background: color-mix(in srgb, #e54b4b 6%, transparent); }
+.week-timeline-head .week-timeline-date.is-today strong { color: #e54b4b; font-weight: 700; }
+.week-timeline-row { border-bottom: 1px solid var(--dida-grey-5); }
+.week-timeline-row > .week-timeline-dates { align-items: stretch; }
+.week-timeline-task { display: flex; align-items: center; gap: 3px; margin: 2px 0; padding: 4px; border-radius: 5px; background: color-mix(in srgb, var(--dida-grey-5) 75%, var(--dida-bg)); overflow: hidden; }
+.week-timeline-task.high { background: color-mix(in srgb, #d95752 18%, var(--dida-bg)); color: #b93c37; }
 .week-timeline-task.done { opacity: .55; text-decoration: line-through; }
-.week-timeline-check { flex: 0 0 16px; width: 16px; height: 16px; padding: 0; border: 1px solid var(--dida-grey); border-radius: 4px; background: transparent; color: var(--dida-text); cursor: pointer; }
-.week-timeline-task-title { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.week-timeline-check { flex: 0 0 12px; width: 12px; height: 12px; padding: 0; border: 1px solid currentColor; border-radius: 3px; background: transparent; color: var(--dida-grey); font-size: 9px; line-height: 10px; cursor: pointer; }
+.week-timeline-task-title { min-width: 0; overflow: hidden; padding: 0; border: 0; background: transparent; color: inherit; font-size: 11px; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .week-timeline-task-title small { display: block; margin-top: 3px; color: var(--dida-grey); font-size: 11px; }
 
 /* 任务滚动区 */
