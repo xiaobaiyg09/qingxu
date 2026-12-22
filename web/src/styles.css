@@ -3683,6 +3683,25 @@ body {
 .calendar-canvas .fc-timegrid .fc-daygrid-body > table { height: 100%; }
 .calendar-canvas .fc-daygrid-day { cursor: pointer; }
 .calendar-canvas > .calendar-all-day-resizer { position: absolute; z-index: 8; left: 0; right: 0; display: flex; align-items: center; height: 11px; transform: translateY(-50%); top: var(--calendar-all-day-boundary, 0px); cursor: ns-resize; touch-action: none; outline: none; }
+.calendar-canvas.has-hidden-before:not(.is-adjusting-hidden) .fc-timegrid .fc-scroller-harness-liquid > .fc-scroller { padding-top: 36px; }
+.calendar-canvas.has-hidden-after:not(.is-adjusting-hidden) .fc-timegrid .fc-scroller-harness-liquid > .fc-scroller { padding-bottom: 36px; }
+.calendar-hidden-summary { position: absolute; z-index: 7; left: 1px; width: 51px; height: 36px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding: 0 10px 0 0; border: 0; border-radius: 0; background: #f3f4f5; color: #7c818a; font: inherit; font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .16s ease, color .16s ease; }
+.calendar-hidden-summary-top { top: var(--calendar-all-day-boundary, 0px); }
+.calendar-hidden-summary-bottom { bottom: 0; }
+.calendar-hidden-summary:hover, .calendar-hidden-summary:focus-visible { background: #eaedf0; color: #4f5864; outline: none; }
+.calendar-hidden-summary span, .calendar-hidden-summary small { display: block; font: inherit; }
+.calendar-hidden-shade { position: absolute; z-index: 2; left: 0; right: 0; background: rgba(36, 46, 54, .028); pointer-events: none; }
+.calendar-hidden-shade::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 52px; background: rgba(36, 46, 54, .04); }
+.calendar-hidden-shade-top { top: var(--calendar-all-day-boundary, 0px); height: max(0px, calc(var(--calendar-hidden-before-y, 0px) - var(--calendar-all-day-boundary, 0px))); }
+.calendar-hidden-shade-bottom { top: var(--calendar-hidden-after-y, 100%); bottom: 0; }
+.calendar-hidden-handle { position: absolute; z-index: 9; left: 0; width: 52px; height: 12px; padding: 0; border: 0; background: transparent; cursor: ns-resize; touch-action: none; outline: none; }
+.calendar-hidden-handle-top { top: calc(var(--calendar-hidden-before-y, 0px) - 6px); }
+.calendar-hidden-handle-bottom { top: calc(var(--calendar-hidden-after-y, 100%) - 6px); }
+.calendar-hidden-handle::before { content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 1px; background: #aab1bb; }
+.calendar-hidden-knob { position: absolute; z-index: 1; top: 0; right: 3px; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #d3d9e2; box-shadow: 0 1px 3px #1c2a3524; transition: background .14s ease, transform .14s ease; }
+.calendar-hidden-tooltip { position: absolute; z-index: 10; top: 50%; left: calc(100% + 7px); padding: 8px 11px; border-radius: 4px; background: #17191c; color: #fff; font-size: 13px; line-height: 18px; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-3px, -50%); transition: opacity .14s ease, transform .14s ease; }
+.calendar-hidden-handle:hover .calendar-hidden-knob, .calendar-hidden-handle:focus-visible .calendar-hidden-knob, .calendar-hidden-handle.is-dragging .calendar-hidden-knob { background: #8d9bab; transform: scale(1.12); }
+.calendar-hidden-handle:hover .calendar-hidden-tooltip, .calendar-hidden-handle:focus-visible .calendar-hidden-tooltip, .calendar-hidden-handle.is-dragging .calendar-hidden-tooltip { opacity: 1; transform: translate(0, -50%); }
 .calendar-all-day-resizer > span { display: block; width: 52px; height: 3px; margin: auto; border-radius: 99px; background: color-mix(in srgb, var(--pd-accent, #5b7b61) 34%, #fff); box-shadow: 0 0 0 3px #fff9; transition: width .16s ease, background .16s ease; }
 .calendar-all-day-resizer:hover > span, .calendar-all-day-resizer:focus-visible > span, .calendar-all-day-resizer.is-dragging > span { width: 76px; background: var(--pd-accent, #5b7b61); }
 .calendar-all-day-resizer:focus-visible > span { box-shadow: 0 0 0 3px color-mix(in srgb, var(--pd-accent, #5b7b61) 22%, transparent); }

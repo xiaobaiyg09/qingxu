@@ -46,7 +46,7 @@ describe("feat-002 S-09 日历日期上下文", () => {
       tasks: [], projects: [], view: "timeGridWeek", activeDate: "2026-12-21",
       onViewChange: () => {}, onOpen: () => {},
     }));
-    expect(html).toContain('class="calendar-canvas"');
+    expect(html).toMatch(/class="calendar-canvas\b/);
     expect(html).toContain('class="calendar-shell"');
   });
 

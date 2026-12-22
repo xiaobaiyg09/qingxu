@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
-import type { Project, Task } from "../../types";
+import type { Project, Task, TaskPriority } from "../../types";
 import type { CalendarViewName } from "../../calendar/calendarConfig";
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import type { TimeSelection } from "../../calendar/quickCreate";
@@ -89,9 +89,9 @@ export function ProjectCalendarView({
     }
   };
 
-  const createTask = async (input: { title: string; projectId: number | null; notes?: string | null; schedule: ScheduleDraft }): Promise<boolean> => {
+  const createTask = async (input: { title: string; projectId: number | null; notes?: string | null; priority?: TaskPriority; schedule: ScheduleDraft }): Promise<boolean> => {
     try {
-      const created = await api.post<Task>("/api/tasks", { title: input.title, project_id: projectId, notes: input.notes ?? null, ...input.schedule });
+      const created = await api.post<Task>("/api/tasks", { title: input.title, project_id: projectId, notes: input.notes ?? null, priority: input.priority ?? "none", ...input.schedule });
       setSelection(null);
       setDateDraft(null);
       await load({ afterSave: true });

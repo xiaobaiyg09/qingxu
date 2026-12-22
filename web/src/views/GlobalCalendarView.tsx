@@ -9,7 +9,7 @@ import { Icon } from "../icons/Icon";
 import { api } from "../api";
 import { buildCalendarRangeUrl, loadCalendarPreferences, saveCalendarPreferences } from "../calendar/preferences";
 import type { CalendarViewName } from "../calendar/calendarConfig";
-import type { Project, Tag, Task } from "../types";
+import type { Project, Tag, Task, TaskPriority } from "../types";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
 import type { TimeSelection } from "../calendar/quickCreate";
 import { selectionToSchedule } from "../calendar/quickCreate";
@@ -108,11 +108,11 @@ export function GlobalCalendarView({
     }
   };
 
-  const createTask = async (input: { title: string; projectId: number | null; notes?: string | null; schedule: ReturnType<typeof selectionToSchedule> }): Promise<boolean> => {
+  const createTask = async (input: { title: string; projectId: number | null; notes?: string | null; priority?: TaskPriority; schedule: ReturnType<typeof selectionToSchedule> }): Promise<boolean> => {
     try {
       const rawAnchor = selection?.anchor ?? dateAnchor;
       const createAnchor = rawAnchor ? { ...rawAnchor, width: 0, height: 0 } : null;
-      const created = await api.post<Task>("/api/tasks", { title: input.title, project_id: input.projectId, notes: input.notes ?? null, ...input.schedule });
+      const created = await api.post<Task>("/api/tasks", { title: input.title, project_id: input.projectId, notes: input.notes ?? null, priority: input.priority ?? "none", ...input.schedule });
       setSelection(null);
       setDateDraft(null);
       setDateAnchor(null);

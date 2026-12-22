@@ -90,7 +90,7 @@ describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
       onViewChange: () => {}, onOpen: () => {},
     }));
     expect(html).toContain('class="calendar-shell"');
-    expect(html).toContain('class="calendar-canvas"');
+    expect(html).toMatch(/class="calendar-canvas\b/);
     expect(html).toContain('role="separator"');
     expect(html).toContain('aria-label="调整全天区域高度"');
     expect(html).not.toContain('class="calendar-hours"');

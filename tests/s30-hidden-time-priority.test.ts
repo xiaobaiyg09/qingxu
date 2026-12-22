@@ -1,4 +1,5 @@
 import React from "react";
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CalendarShell } from "../web/src/components/calendar/CalendarShell";
@@ -8,7 +9,7 @@ import {
   hiddenHourAfterDrag, hiddenTimeGridRange,
 } from "../web/src/calendar/hiddenTimeRange";
 import { nextTaskPriority } from "../web/src/taskPriority";
-import { selectionToSchedule } from "../web/src/calendar/selection";
+import { selectionToSchedule } from "../web/src/calendar/quickCreate";
 
 describe("feat-002 S-14 隐藏时段与新建优先级", () => {
   it("隐藏时段折叠后可重新展开为完整时间轴供调整", () => {
@@ -23,7 +24,7 @@ describe("feat-002 S-14 隐藏时段与新建优先级", () => {
     expect(hiddenHourAfterDrag("top", 8, 300, 2000, HIDDEN_HOUR_HEIGHT, 21)).toBe(20);
     expect(hiddenHourAfterDrag("bottom", 21, 300, 300 - HIDDEN_HOUR_HEIGHT, HIDDEN_HOUR_HEIGHT, 8)).toBe(20);
     expect(hiddenHourAfterDrag("bottom", 21, 300, 2000, HIDDEN_HOUR_HEIGHT, 8)).toBe(24);
-    expect(hiddenHourAfterDrag("bottom", 21, 300, 0, HIDDEN_HOUR_HEIGHT, 8)).toBe(9);
+    expect(hiddenHourAfterDrag("bottom", 21, 300, 300 - HIDDEN_HOUR_HEIGHT * 20, HIDDEN_HOUR_HEIGHT, 8)).toBe(9);
   });
 
   it("日、周视图显示可点击的隐藏时段摘要，月视图不显示", () => {
@@ -52,5 +53,12 @@ describe("feat-002 S-14 隐藏时段与新建优先级", () => {
     }));
     expect(html).toContain('aria-label="新任务优先级：无"');
     expect(html).toContain("td-priority");
+  });
+
+  it("全局与项目日历提交创建请求时携带草稿优先级", () => {
+    const globalSource = readFileSync("web/src/views/GlobalCalendarView.tsx", "utf8");
+    const projectSource = readFileSync("web/src/components/calendar/ProjectCalendarView.tsx", "utf8");
+    expect(globalSource).toContain('priority: input.priority ?? "none"');
+    expect(projectSource).toContain('priority: input.priority ?? "none"');
   });
 });

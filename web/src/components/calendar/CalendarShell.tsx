@@ -21,6 +21,10 @@ import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import type { CalendarAnchor } from "../../calendar/popoverPosition";
 import { calendarScrollAnchor, calendarViewFromShortcut } from "../../calendar/calendarInteractions";
 import { ALL_DAY_HEIGHT_DEFAULT, allDayHeightAfterDrag, clampAllDayHeight } from "../../calendar/allDayResize";
+import {
+  DEFAULT_HIDDEN_AFTER_HOUR, DEFAULT_HIDDEN_BEFORE_HOUR, HIDDEN_HOUR_HEIGHT,
+  hiddenHourAfterDrag, hiddenTimeGridRange, type HiddenTimeEdge,
+} from "../../calendar/hiddenTimeRange";
 
 function toLocalDateTime(value: Date): string {
   const date = [value.getFullYear(), String(value.getMonth() + 1).padStart(2, "0"), String(value.getDate()).padStart(2, "0")].join("-");
@@ -62,12 +66,21 @@ export function CalendarShell({
   const [allDayHeight, setAllDayHeight] = useState(ALL_DAY_HEIGHT_DEFAULT);
   const [resizingAllDay, setResizingAllDay] = useState(false);
   const allDayDragRef = useRef<{ startY: number; startHeight: number } | null>(null);
+  const [hiddenBefore, setHiddenBefore] = useState(DEFAULT_HIDDEN_BEFORE_HOUR);
+  const [hiddenAfter, setHiddenAfter] = useState(DEFAULT_HIDDEN_AFTER_HOUR);
+  const [adjustingHidden, setAdjustingHidden] = useState(false);
+  const [hiddenAdjustFocus, setHiddenAdjustFocus] = useState<HiddenTimeEdge>("top");
+  const [draggingHiddenEdge, setDraggingHiddenEdge] = useState<HiddenTimeEdge | null>(null);
+  const hiddenDragRef = useRef<{ edge: HiddenTimeEdge; startY: number; startHour: number; otherHour: number } | null>(null);
   const events = useMemo(() => {
     const list = buildCalendarEvents(tasks, projects);
     const draft = draftSchedule ? draftToCalendarEvent(draftSchedule) : null;
     return draft ? [...list, draft] : list;
   }, [tasks, projects, draftSchedule]);
-  const options = calendarViewOptions(view, !!onSelectRange && view !== "dayGridMonth");
+  const options = {
+    ...calendarViewOptions(view, !!onSelectRange && view !== "dayGridMonth"),
+    ...(view === "dayGridMonth" ? {} : hiddenTimeGridRange(adjustingHidden, hiddenBefore, hiddenAfter)),
+  };
   const editable = !!onScheduleChange && shouldAllowDrag(view);
   const initialDate = activeDate ? new Date(activeDate + "T00:00:00") : new Date();
 
@@ -83,6 +96,58 @@ export function CalendarShell({
     const api = calendarRef.current?.getApi();
     if (api && api.view.type !== view) api.changeView(view);
   }, [view]);
+
+  useEffect(() => {
+    if (!adjustingHidden || view === "dayGridMonth") return;
+    const boundary = hiddenAdjustFocus === "top" ? hiddenBefore : hiddenAfter;
+    const scrollHour = Math.max(0, Math.min(22, boundary - 2));
+    const frame = requestAnimationFrame(() => {
+      calendarRef.current?.getApi().scrollToTime(`${String(scrollHour).padStart(2, "0")}:00:00`);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [adjustingHidden, hiddenAdjustFocus]);
+
+  useEffect(() => {
+    if (view === "dayGridMonth" || !adjustingHidden) return;
+    let retry = 0;
+    let scroller: HTMLElement | null = null;
+    const update = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const beforeLabel = canvas.querySelector<HTMLElement>(`.fc-timegrid-slot-label[data-time="${String(hiddenBefore).padStart(2, "0")}:00:00"]`);
+      const afterHour = Math.min(23, hiddenAfter);
+      const afterLabel = canvas.querySelector<HTMLElement>(`.fc-timegrid-slot-label[data-time="${String(afterHour).padStart(2, "0")}:00:00"]`);
+      if (!beforeLabel || !afterLabel) {
+        retry = window.setTimeout(update, 0);
+        return;
+      }
+      const canvasTop = canvas.getBoundingClientRect().top;
+      const beforeTop = beforeLabel.getBoundingClientRect().top - canvasTop;
+      const afterTop = hiddenAfter === 24
+        ? afterLabel.getBoundingClientRect().bottom - canvasTop
+        : afterLabel.getBoundingClientRect().top - canvasTop;
+      canvas.style.setProperty("--calendar-hidden-before-y", `${beforeTop}px`);
+      canvas.style.setProperty("--calendar-hidden-after-y", `${afterTop}px`);
+    };
+    const connect = () => {
+      const canvas = canvasRef.current;
+      scroller = canvas?.querySelector<HTMLElement>(".fc-timegrid .fc-scroller-harness-liquid > .fc-scroller") ?? null;
+      if (!canvas || !scroller) {
+        retry = window.setTimeout(connect, 0);
+        return;
+      }
+      scroller.addEventListener("scroll", update, { passive: true });
+      window.addEventListener("resize", update);
+      update();
+    };
+    const frame = requestAnimationFrame(connect);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(retry);
+      scroller?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [adjustingHidden, hiddenBefore, hiddenAfter, view, allDayHeight]);
 
   useEffect(() => {
     const removeBoundary = () => canvasRef.current?.style.removeProperty("--calendar-all-day-boundary");
@@ -186,7 +251,57 @@ export function CalendarShell({
     setAllDayHeight((height) => clampAllDayHeight(height + (event.key === "ArrowDown" ? step : -step)));
   };
 
+  const scrollToTimeAfterHiddenAdjust = () => {
+    requestAnimationFrame(() => calendarRef.current?.getApi().scrollToTime(calendarScrollAnchor(new Date())));
+  };
+
+  const startHiddenAdjust = (edge: HiddenTimeEdge) => {
+    setHiddenAdjustFocus(edge);
+    setAdjustingHidden(true);
+  };
+
+  const startHiddenResize = (edge: HiddenTimeEdge, event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    hiddenDragRef.current = {
+      edge, startY: event.clientY,
+      startHour: edge === "top" ? hiddenBefore : hiddenAfter,
+      otherHour: edge === "top" ? hiddenAfter : hiddenBefore,
+    };
+    setDraggingHiddenEdge(edge);
+  };
+
+  const moveHiddenResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = hiddenDragRef.current;
+    if (!drag) return;
+    const next = hiddenHourAfterDrag(drag.edge, drag.startHour, drag.startY, event.clientY, HIDDEN_HOUR_HEIGHT, drag.otherHour);
+    if (drag.edge === "top") setHiddenBefore(next);
+    else setHiddenAfter(next);
+  };
+
+  const endHiddenResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!hiddenDragRef.current) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    hiddenDragRef.current = null;
+    setDraggingHiddenEdge(null);
+    setAdjustingHidden(false);
+    scrollToTimeAfterHiddenAdjust();
+  };
+
+  const resizeHiddenWithKeyboard = (edge: HiddenTimeEdge, event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const current = edge === "top" ? hiddenBefore : hiddenAfter;
+    const delta = (event.key === "ArrowDown" ? 1 : -1) * HIDDEN_HOUR_HEIGHT;
+    const next = hiddenHourAfterDrag(edge, current, 0, delta, HIDDEN_HOUR_HEIGHT, edge === "top" ? hiddenAfter : hiddenBefore);
+    if (edge === "top") setHiddenBefore(next);
+    else setHiddenAfter(next);
+  };
+
   const changeView = (next: CalendarViewName) => {
+    setAdjustingHidden(false);
     const api = calendarRef.current?.getApi();
     api?.changeView(next);
     onViewChange(next);
@@ -200,6 +315,12 @@ export function CalendarShell({
       if (event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+      if (event.key === "Escape" && adjustingHidden) {
+        event.preventDefault();
+        setAdjustingHidden(false);
+        scrollToTimeAfterHiddenAdjust();
+        return;
+      }
       const next = calendarViewFromShortcut(event);
       if (!next || next === view) return;
       event.preventDefault();
@@ -207,12 +328,37 @@ export function CalendarShell({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [view, onViewChange]);
+  }, [view, onViewChange, adjustingHidden]);
 
   const dayCellClassNames = (arg: DayCellContentArg) => {
     const onDraftDate = isDraftOnDate(draftSchedule ?? null, toLocalDateTime(arg.date).slice(0, 10));
     if (onDraftDate && (view === "dayGridMonth" || draftSchedule?.schedule_type === "all_day")) return ["calendar-selection-day"];
     return [];
+  };
+
+  const formatHiddenHour = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
+  const hiddenHandle = (edge: HiddenTimeEdge) => {
+    const hour = edge === "top" ? hiddenBefore : hiddenAfter;
+    return (
+      <button
+        type="button"
+        className={`calendar-hidden-handle calendar-hidden-handle-${edge}${draggingHiddenEdge === edge ? " is-dragging" : ""}`}
+        aria-label={`${edge === "top" ? "调整早间" : "调整晚间"}隐藏时段`}
+        aria-valuemin={edge === "top" ? 0 : hiddenBefore + 1}
+        aria-valuemax={edge === "top" ? hiddenAfter - 1 : 24}
+        aria-valuenow={hour}
+        role="slider"
+        onPointerDown={(event) => startHiddenResize(edge, event)}
+        onPointerMove={moveHiddenResize}
+        onPointerUp={endHiddenResize}
+        onPointerCancel={endHiddenResize}
+        onKeyDown={(event) => resizeHiddenWithKeyboard(edge, event)}
+      >
+        <span className="calendar-hidden-knob" />
+        <span className="calendar-hidden-tooltip">拖拽调整隐藏时间段</span>
+      </button>
+    );
   };
 
   const moreLinkClick = (arg: MoreLinkArg) => {
@@ -333,7 +479,7 @@ export function CalendarShell({
       />
       <div
         ref={canvasRef}
-        className="calendar-canvas"
+        className={`calendar-canvas${view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 ? " has-hidden-before" : ""}${view !== "dayGridMonth" && !adjustingHidden && hiddenAfter < 24 ? " has-hidden-after" : ""}${adjustingHidden ? " is-adjusting-hidden" : ""}`}
         style={view === "dayGridMonth" ? undefined : ({ "--calendar-all-day-height": `${allDayHeight}px` } as CSSProperties)}
       >
         <FullCalendar
@@ -368,6 +514,32 @@ export function CalendarShell({
           scrollTime={calendarScrollAnchor(new Date())}
           {...options}
         />
+        {view !== "dayGridMonth" && adjustingHidden && (
+          <>
+            <div className="calendar-hidden-shade calendar-hidden-shade-top" aria-hidden="true" />
+            <div className="calendar-hidden-shade calendar-hidden-shade-bottom" aria-hidden="true" />
+            {hiddenHandle("top")}
+            {hiddenHandle("bottom")}
+          </>
+        )}
+        {view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 && (
+          <button
+            type="button"
+            className="calendar-hidden-summary calendar-hidden-summary-top"
+            aria-label={`调整隐藏时段 ${formatHiddenHour(0)}–${formatHiddenHour(hiddenBefore)}`}
+            title="调整隐藏时段"
+            onClick={() => startHiddenAdjust("top")}
+          ><span>{formatHiddenHour(0)}</span><small>– {formatHiddenHour(hiddenBefore)}</small></button>
+        )}
+        {view !== "dayGridMonth" && !adjustingHidden && hiddenAfter < 24 && (
+          <button
+            type="button"
+            className="calendar-hidden-summary calendar-hidden-summary-bottom"
+            aria-label={`调整隐藏时段 ${formatHiddenHour(hiddenAfter)}–${formatHiddenHour(24)}`}
+            title="调整隐藏时段"
+            onClick={() => startHiddenAdjust("bottom")}
+          ><span>{formatHiddenHour(hiddenAfter)}</span><small>– {formatHiddenHour(24)}</small></button>
+        )}
         {view !== "dayGridMonth" && (
           <div
             className={`calendar-all-day-resizer${resizingAllDay ? " is-dragging" : ""}`}

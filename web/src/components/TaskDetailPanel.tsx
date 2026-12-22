@@ -7,28 +7,15 @@ import { TaskDatePicker } from "./calendar/TaskDatePicker";
 import { formatScheduleSummary } from "../calendar/formatSchedule";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
 import { toLocalDateString } from "../localDate";
+import { nextTaskPriority, TASK_PRIORITY_ICON, TASK_PRIORITY_LABEL } from "../taskPriority";
 import { anchorPosition, type CalendarAnchor } from "../calendar/popoverPosition";
 import {
   closeSchedulePicker, createScheduleSync, detailStateFromTask, observeScheduleProps, saveScheduleLocally,
   scheduleFingerprint,
 } from "./taskDetailState";
 
-const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
-
-// 优先级图标对应滴答 priority-0/1/2/3（p0 灰 / p1 蓝 / p2 橙 / p3 红）
-const PRIORITY_ICON: Record<string, string> = {
-  none: "priority-0",
-  low: "priority-1",
-  medium: "priority-2",
-  high: "priority-3",
-};
-
-const PRIORITY_LABEL: Record<string, string> = {
-  none: "无",
-  low: "低",
-  medium: "中",
-  high: "高",
-};
+const PRIORITY_ICON = TASK_PRIORITY_ICON;
+const PRIORITY_LABEL = TASK_PRIORITY_LABEL;
 
 // 任务详情面板（滴答结构：header 工具栏 → 标题 → 正文 → 清单/标签 → 子任务）
 export function TaskDetailPanel({
@@ -160,8 +147,7 @@ export function TaskDetailPanel({
   };
 
   const cyclePriority = async () => {
-    const idx = PRIORITY_CYCLE.indexOf(priority as any);
-    const next = PRIORITY_CYCLE[(idx + 1) % PRIORITY_CYCLE.length];
+    const next = nextTaskPriority(priority);
     setPriority(next);
     await saveField({ priority: next });
   };

@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Project, Task } from "../../types";
+import type { Project, Task, TaskPriority } from "../../types";
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import { formatScheduleSummary } from "../../calendar/formatSchedule";
 import { toLocalDateString } from "../../localDate";
 import { Icon } from "../../icons/Icon";
 import { TaskDatePicker } from "./TaskDatePicker";
 import { anchorPosition, type CalendarAnchor } from "../../calendar/popoverPosition";
+import { nextTaskPriority, TASK_PRIORITY_ICON, TASK_PRIORITY_LABEL } from "../../taskPriority";
 
 // 用排期草稿构造只读任务外壳，供 TaskDatePicker 复用同一套日期规则。
 function draftTask(schedule: ScheduleDraft): Task {
@@ -27,13 +28,14 @@ export function CalendarDraftPanel({
   initialSchedule: ScheduleDraft;
   projects: Project[];
   lockedProjectId?: number;
-  onCreate: (input: { title: string; projectId: number | null; notes: string | null; schedule: ScheduleDraft }) => Promise<boolean>;
+  onCreate: (input: { title: string; projectId: number | null; notes: string | null; priority: TaskPriority; schedule: ScheduleDraft }) => Promise<boolean>;
   onClose: () => void;
   anchor?: Pick<CalendarAnchor, "top" | "left">;
 }) {
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [projectId, setProjectId] = useState<number | null>(lockedProjectId ?? null);
+  const [priority, setPriority] = useState<TaskPriority>("none");
   const [schedule, setSchedule] = useState(initialSchedule);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -91,7 +93,7 @@ export function CalendarDraftPanel({
     if (!value || saving) return;
     setSaving(true);
     setError("");
-    const ok = await onCreate({ title: value, projectId: lockedProjectId ?? projectId, notes: notes || null, schedule });
+    const ok = await onCreate({ title: value, projectId: lockedProjectId ?? projectId, notes: notes || null, priority, schedule });
     setSaving(false);
     if (!ok) setError("任务创建失败，请重试");
   };
@@ -134,6 +136,15 @@ export function CalendarDraftPanel({
             panelRef.current?.closest(".project-detail") ?? panelRef.current?.closest(".main-content") ?? document.body,
           )}
         </div>
+        <button
+          type="button"
+          className="td-bar-btn td-priority"
+          title={`优先级：${TASK_PRIORITY_LABEL[priority]}`}
+          aria-label={`新任务优先级：${TASK_PRIORITY_LABEL[priority]}`}
+          onClick={() => setPriority(nextTaskPriority)}
+        >
+          <Icon name={TASK_PRIORITY_ICON[priority]} />
+        </button>
       </div>
 
       <div className="td-caption">
