@@ -15,7 +15,7 @@ function task(overrides: Partial<Task>): Task {
 
 describe("feat-002 S-11 全天与时间段双向转换", () => {
   it("全天拖入小时轴的预览也默认15分钟", () => {
-    expect(calendarViewOptions("timeGridWeek", { early: false, late: false }).defaultTimedEventDuration).toBe("00:15:00");
+    expect(calendarViewOptions("timeGridWeek").defaultTimedEventDuration).toBe("00:15:00");
   });
   it("AC-1：单日全天拖到 14:30 变为 14:30-14:45", () => {
     const single = task({ schedule_type: "all_day", due_date: "2026-12-17", start_date: "2026-12-17", end_date: "2026-12-17" });

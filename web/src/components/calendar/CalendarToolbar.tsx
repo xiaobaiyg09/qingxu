@@ -4,7 +4,7 @@ import type { CalendarViewName } from "../../calendar/calendarConfig";
 import { CALENDAR_VIEW_CHOICES } from "../../calendar/calendarInteractions";
 
 export function CalendarToolbar({
-  leading, filters, rangeLabel, view, onPrevious, onToday, onNext, onViewChange, onCreateNew,
+  leading, filters, rangeLabel, view, onPrevious, onToday, onNext, onViewChange,
 }: {
   leading?: ReactNode;
   filters?: ReactNode;
@@ -14,7 +14,6 @@ export function CalendarToolbar({
   onToday: () => void;
   onNext: () => void;
   onViewChange: (view: CalendarViewName) => void;
-  onCreateNew?: () => void;
 }) {
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const viewMenuRef = useRef<HTMLDivElement>(null);
@@ -85,7 +84,6 @@ export function CalendarToolbar({
           )}
         </div>
         {filters}
-        {onCreateNew && <button className="calendar-create-button" aria-label="新建任务" title="新建任务" onClick={onCreateNew}><Icon name="add" /><span>新建任务</span></button>}
       </div>
     </div>
   );

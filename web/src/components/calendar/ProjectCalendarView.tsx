@@ -124,7 +124,6 @@ export function ProjectCalendarView({
             onScheduleChange={saveSchedule}
             onSelectRange={(next) => { onStartDraft?.(); setDateDraft(null); setDateAnchor(null); setSelection(next); }}
             onSelectDate={(date, anchor) => { onStartDraft?.(); setSelection(null); setDateDraft(date); setDateAnchor(anchor ?? null); }}
-            onCreateNew={() => { onStartDraft?.(); setSelection(null); setDateAnchor(null); setDateDraft(activeDate ?? new Date().toISOString().slice(0, 10)); }}
             draftSchedule={selection
               ? selectionToSchedule(selection)
               : dateDraft

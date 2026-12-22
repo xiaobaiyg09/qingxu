@@ -167,7 +167,6 @@ export function GlobalCalendarView({
                 onScheduleChange={saveSchedule}
                 onSelectRange={(next) => { setSelectedTaskId(null); setDetailAnchor(null); setDateDraft(null); setDateAnchor(null); setSelection(next); }}
                 onSelectDate={(date, anchor) => { setSelectedTaskId(null); setDetailAnchor(null); setSelection(null); setDateDraft(date); setDateAnchor(anchor ?? null); }}
-                onCreateNew={() => { setSelectedTaskId(null); setDetailAnchor(null); setSelection(null); setDateAnchor(null); setDateDraft(activeDate ?? today()); }}
                 draftSchedule={draftSchedule}
                 onDraftChange={(next) => {
                   if (selection) setSelection({ start: `${next.start_date}T${next.start_time}`, end: `${next.end_date}T${next.end_time}`, anchor: selection.anchor });

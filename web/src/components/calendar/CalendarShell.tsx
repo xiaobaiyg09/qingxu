@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -6,12 +6,12 @@ import interactionPlugin from "@fullcalendar/interaction";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import zhCnLocale from "@fullcalendar/core/locales/zh-cn";
 import type {
-  DateSelectArg, DatesSetArg, DayCellContentArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg, SlotLabelContentArg,
+  DateSelectArg, DatesSetArg, DayCellContentArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg,
 } from "@fullcalendar/core";
 import type { Project, Task } from "../../types";
 import {
   DRAFT_EVENT_ID, buildCalendarEvents, calendarViewOptions, draftToCalendarEvent, eventAriaLabel,
-  calendarTimeRangeControlAt, isDraftOnDate, needsExpandedTimeRangeParts, type CalendarViewName,
+  isDraftOnDate, type CalendarViewName,
 } from "../../calendar/calendarConfig";
 import { CalendarEventContent } from "./CalendarEventContent";
 import { CalendarToolbar } from "./CalendarToolbar";
@@ -20,6 +20,7 @@ import { allDayDropToTimed, timedDropToAllDay } from "../../calendar/allDayConve
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import type { CalendarAnchor } from "../../calendar/popoverPosition";
 import { calendarScrollAnchor, calendarViewFromShortcut } from "../../calendar/calendarInteractions";
+import { ALL_DAY_HEIGHT_DEFAULT, allDayHeightAfterDrag, clampAllDayHeight } from "../../calendar/allDayResize";
 
 function toLocalDateTime(value: Date): string {
   const date = [value.getFullYear(), String(value.getMonth() + 1).padStart(2, "0"), String(value.getDate()).padStart(2, "0")].join("-");
@@ -32,7 +33,6 @@ export function CalendarShell({
   onScheduleChange,
   onSelectRange,
   onSelectDate,
-  onCreateNew,
   draftSchedule,
   onDraftChange,
   onOpenAnchor,
@@ -50,26 +50,24 @@ export function CalendarShell({
   onScheduleChange?: (taskId: number, patch: ScheduleDraft) => Promise<boolean>;
   onSelectRange?: (selection: { start: string; end: string; anchor?: Pick<CalendarAnchor, "top" | "left"> }) => void;
   onSelectDate?: (date: string, anchor?: Pick<CalendarAnchor, "top" | "left">) => void;
-  onCreateNew?: () => void;
   draftSchedule?: ScheduleDraft | null;
   onDraftChange?: (draft: ScheduleDraft) => void;
   onOpenAnchor?: (anchor: CalendarAnchor | null) => void;
 }) {
   const calendarRef = useRef<FullCalendar>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const [rangeLabel, setRangeLabel] = useState("");
   const savingRef = useRef(new Set<number>());
   const draggingRef = useRef(false);
-  const [earlyExpanded, setEarlyExpanded] = useState(false);
-  const [lateExpanded, setLateExpanded] = useState(false);
+  const [allDayHeight, setAllDayHeight] = useState(ALL_DAY_HEIGHT_DEFAULT);
+  const [resizingAllDay, setResizingAllDay] = useState(false);
+  const allDayDragRef = useRef<{ startY: number; startHeight: number } | null>(null);
   const events = useMemo(() => {
     const list = buildCalendarEvents(tasks, projects);
     const draft = draftSchedule ? draftToCalendarEvent(draftSchedule) : null;
     return draft ? [...list, draft] : list;
   }, [tasks, projects, draftSchedule]);
-  const autoExpansion = useMemo(() => needsExpandedTimeRangeParts(tasks), [tasks]);
-  const showEarly = earlyExpanded || autoExpansion.early;
-  const showLate = lateExpanded || autoExpansion.late;
-  const options = calendarViewOptions(view, { early: showEarly, late: showLate }, !!onSelectRange && view !== "dayGridMonth");
+  const options = calendarViewOptions(view, !!onSelectRange && view !== "dayGridMonth");
   const editable = !!onScheduleChange && shouldAllowDrag(view);
   const initialDate = activeDate ? new Date(activeDate + "T00:00:00") : new Date();
 
@@ -86,14 +84,36 @@ export function CalendarShell({
     if (api && api.view.type !== view) api.changeView(view);
   }, [view]);
 
-  // 数据加载后若扩展了早晚时段，FullCalendar 会保留旧的像素滚动值；重新定位到当前时刻附近。
   useEffect(() => {
-    if (view === "dayGridMonth") return;
-    const frame = requestAnimationFrame(() => {
-      calendarRef.current?.getApi().scrollToTime(calendarScrollAnchor(new Date()));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [autoExpansion.early, autoExpansion.late]);
+    const removeBoundary = () => canvasRef.current?.style.removeProperty("--calendar-all-day-boundary");
+    if (view === "dayGridMonth") {
+      removeBoundary();
+      return;
+    }
+    let retry = 0;
+    let observer: ResizeObserver | null = null;
+    const connect = () => {
+      const canvas = canvasRef.current;
+      const body = canvas?.querySelector<HTMLElement>(".fc-daygrid-body");
+      if (!canvas || !body) {
+        retry = window.setTimeout(connect, 0);
+        return;
+      }
+      const updateBoundary = () => {
+        const boundary = Math.round(body.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top);
+        canvas.style.setProperty("--calendar-all-day-boundary", `${boundary}px`);
+      };
+      updateBoundary();
+      observer = new ResizeObserver(updateBoundary);
+      observer.observe(body);
+    };
+    connect();
+    return () => {
+      window.clearTimeout(retry);
+      observer?.disconnect();
+      removeBoundary();
+    };
+  }, [view, allDayHeight, tasks.length]);
 
   const datesSet = (arg: DatesSetArg) => {
     setRangeLabel(arg.view.title);
@@ -138,6 +158,34 @@ export function CalendarShell({
     arg.el.title = eventAriaLabel(event);
   };
 
+  const startAllDayResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    allDayDragRef.current = { startY: event.clientY, startHeight: allDayHeight };
+    setResizingAllDay(true);
+  };
+
+  const moveAllDayResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = allDayDragRef.current;
+    if (!drag) return;
+    setAllDayHeight(allDayHeightAfterDrag(drag.startHeight, drag.startY, event.clientY));
+  };
+
+  const endAllDayResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!allDayDragRef.current) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    allDayDragRef.current = null;
+    setResizingAllDay(false);
+  };
+
+  const resizeAllDayWithKeyboard = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const step = event.shiftKey ? 24 : 8;
+    setAllDayHeight((height) => clampAllDayHeight(height + (event.key === "ArrowDown" ? step : -step)));
+  };
+
   const changeView = (next: CalendarViewName) => {
     const api = calendarRef.current?.getApi();
     api?.changeView(next);
@@ -162,34 +210,15 @@ export function CalendarShell({
   }, [view, onViewChange]);
 
   const dayCellClassNames = (arg: DayCellContentArg) => {
-    if (view !== "dayGridMonth") return [];
-    return isDraftOnDate(draftSchedule ?? null, toLocalDateTime(arg.date).slice(0, 10)) ? ["calendar-selection-day"] : [];
+    const onDraftDate = isDraftOnDate(draftSchedule ?? null, toLocalDateTime(arg.date).slice(0, 10));
+    if (onDraftDate && (view === "dayGridMonth" || draftSchedule?.schedule_type === "all_day")) return ["calendar-selection-day"];
+    return [];
   };
 
   const moreLinkClick = (arg: MoreLinkArg) => {
     calendarRef.current?.getApi().changeView("timeGridDay", arg.date);
     onViewChange("timeGridDay");
     return "timeGridDay";
-  };
-
-  const slotLabelContent = (arg: SlotLabelContentArg) => {
-    const control = calendarTimeRangeControlAt(view, arg.date.getHours(), showEarly, showLate);
-    if (!control) return arg.text;
-    const label = control.kind === "early" ? "早间" : "晚间";
-    const action = control.expanded ? "收起" : "展开";
-    return (
-      <button
-        type="button"
-        className={`calendar-axis-range calendar-axis-range-${control.kind}`}
-        aria-label={`${action}${label}时段`}
-        aria-pressed={control.expanded}
-        title={`${action}${label}时段 ${control.rangeLabel}`}
-        onClick={() => control.kind === "early" ? setEarlyExpanded((value) => !value) : setLateExpanded((value) => !value)}
-      >
-        <span>{label}</span>
-        <small>{control.expanded ? action : control.rangeLabel}</small>
-      </button>
-    );
   };
 
   const commit = async (taskId: number, patch: ScheduleDraft | null, revert: () => void) => {
@@ -266,18 +295,20 @@ export function CalendarShell({
   const eventResizeStop = () => { draggingRef.current = false; };
 
   const dateClick = (arg: DateClickArg) => {
-    if (!onSelectRange) return;
-    if (view === "dayGridMonth") {
-      const date = [arg.date.getFullYear(), String(arg.date.getMonth() + 1).padStart(2, "0"), String(arg.date.getDate()).padStart(2, "0")].join("-");
-      if (onSelectDate) onSelectDate(date, arg.jsEvent ? anchorAt(arg.jsEvent.clientX, arg.jsEvent.clientY) : undefined);
+    const anchor = () => {
+      const container = document.querySelector(".calendar-main") ?? document.querySelector(".project-calendar");
+      if (!container) return undefined;
+      const rect = container.getBoundingClientRect();
+      return { top: arg.jsEvent.clientY - rect.top, left: arg.jsEvent.clientX - rect.left };
+    };
+    if (view === "dayGridMonth" || arg.allDay) {
+      onSelectDate?.(toLocalDateTime(arg.date).slice(0, 10), anchor());
       return;
     }
-    // 日/周的全天区属于 S-11 的转换入口，不触发快速创建。
-    if (arg.allDay) return;
-    // 单个时间格单击：预填该格，15 分钟格本身即是一段可用时长。
-    const start = toLocalDateTime(arg.date);
-    const end = toLocalDateTime(new Date(arg.date.getTime() + 15 * 60_000));
-    onSelectRange({ start, end, anchor: arg.jsEvent ? anchorAt(arg.jsEvent.clientX, arg.jsEvent.clientY) : undefined });
+    if (!onSelectRange) return;
+    const startDate = toLocalDateTime(arg.date);
+    const endDate = toLocalDateTime(new Date(arg.date.getTime() + 15 * 60_000));
+    onSelectRange({ start: startDate, end: endDate, anchor: anchor() });
   };
 
   const select = (arg: DateSelectArg) => {
@@ -299,9 +330,12 @@ export function CalendarShell({
         onToday={() => calendarRef.current?.getApi().today()}
         onNext={() => calendarRef.current?.getApi().next()}
         onViewChange={changeView}
-        onCreateNew={onCreateNew}
       />
-      <div className="calendar-canvas">
+      <div
+        ref={canvasRef}
+        className="calendar-canvas"
+        style={view === "dayGridMonth" ? undefined : ({ "--calendar-all-day-height": `${allDayHeight}px` } as CSSProperties)}
+      >
         <FullCalendar
           ref={calendarRef}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
@@ -329,12 +363,29 @@ export function CalendarShell({
           dayMaxEvents={4}
           nowIndicator
           dayHeaderContent={(arg) => arg.view.type === "dayGridMonth" ? arg.text : <span className="calendar-column-heading"><span>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][arg.date.getDay()]}</span><strong>{arg.date.getDate()}</strong></span>}
-          slotLabelContent={slotLabelContent}
           slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
           allDayText="全天"
           scrollTime={calendarScrollAnchor(new Date())}
           {...options}
         />
+        {view !== "dayGridMonth" && (
+          <div
+            className={`calendar-all-day-resizer${resizingAllDay ? " is-dragging" : ""}`}
+            role="separator"
+            aria-label="调整全天区域高度"
+            aria-orientation="horizontal"
+            aria-valuemin={32}
+            aria-valuemax={260}
+            aria-valuenow={allDayHeight}
+            tabIndex={0}
+            title="拖动调整全天区域高度"
+            onPointerDown={startAllDayResize}
+            onPointerMove={moveAllDayResize}
+            onPointerUp={endAllDayResize}
+            onPointerCancel={endAllDayResize}
+            onKeyDown={resizeAllDayWithKeyboard}
+          ><span /></div>
+        )}
       </div>
     </div>
   );

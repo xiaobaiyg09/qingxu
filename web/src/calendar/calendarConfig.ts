@@ -5,13 +5,6 @@ import type { ScheduleDraft } from "./scheduleRules";
 import { addDays } from "./scheduleRules";
 
 export type CalendarViewName = "timeGridDay" | "timeGridWeek" | "dayGridMonth";
-export type CalendarTimeRangeKind = "early" | "late";
-
-export interface CalendarTimeRangeControl {
-  kind: CalendarTimeRangeKind;
-  expanded: boolean;
-  rangeLabel: string;
-}
 
 export interface CalendarDisplayEvent {
   id: string;
@@ -74,33 +67,11 @@ export function buildCalendarEvents(tasks: Task[], projects: Project[]): Calenda
   });
 }
 
-export function needsExpandedTimeRange(tasks: Task[]): boolean {
-  const parts = needsExpandedTimeRangeParts(tasks);
-  return parts.early || parts.late;
-}
-
-export function needsExpandedTimeRangeParts(tasks: Task[]): { early: boolean; late: boolean } {
-  return tasks.reduce<{ early: boolean; late: boolean }>((result, task) => {
-    if (task.schedule_type !== "timed") return result;
-    if (task.start_date && task.end_date && task.end_date > task.start_date) {
-      return { early: true, late: true };
-    }
-    if (task.start_time && task.start_time < "08:00") result.early = true;
-    if (task.start_time && task.start_time >= "21:00") result.late = true;
-    if (task.end_time && task.end_time > "21:00") result.late = true;
-    return result;
-  }, { early: false, late: false });
-}
-
-export function calendarViewOptions(
-  view: CalendarViewName,
-  expansion: { early: boolean; late: boolean },
-  selectable = false
-) {
+export function calendarViewOptions(view: CalendarViewName, selectable = false) {
   return {
     initialView: view,
-    slotMinTime: expansion.early ? "00:00:00" : "08:00:00",
-    slotMaxTime: expansion.late ? "24:00:00" : "21:00:00",
+    slotMinTime: "00:00:00",
+    slotMaxTime: "24:00:00",
     slotDuration: "00:15:00",
     defaultTimedEventDuration: "00:15:00",
     snapDuration: "00:15:00",
@@ -109,23 +80,6 @@ export function calendarViewOptions(
     selectable,
     slotEventOverlap: false,
   } as const;
-}
-
-// 早间/晚间折叠入口附着在对应时间轴边界，不占用工具栏。
-export function calendarTimeRangeControlAt(
-  view: CalendarViewName,
-  hour: number,
-  earlyExpanded: boolean,
-  lateExpanded: boolean,
-): CalendarTimeRangeControl | null {
-  if (view === "dayGridMonth") return null;
-  if ((earlyExpanded && hour === 0) || (!earlyExpanded && hour === 8)) {
-    return { kind: "early", expanded: earlyExpanded, rangeLabel: "00–08" };
-  }
-  if ((lateExpanded && hour === 23) || (!lateExpanded && hour === 20)) {
-    return { kind: "late", expanded: lateExpanded, rangeLabel: "21–24" };
-  }
-  return null;
 }
 
 export function eventAriaLabel(event: CalendarDisplayEvent): string {
