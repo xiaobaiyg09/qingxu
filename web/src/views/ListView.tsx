@@ -143,7 +143,7 @@ export function ListView({
       </div>
 
       {filter === "week" && weekView === "timeline" ? (
-        <WeekTimelineView weekOffset={weekOffset} onWeekOffsetChange={setWeekOffset} />
+        <WeekTimelineView weekOffset={weekOffset} onWeekOffsetChange={setWeekOffset} tags={tags} onTagsChanged={onTagsChanged} />
       ) : (
 
       <div className="list-detail-wrap">

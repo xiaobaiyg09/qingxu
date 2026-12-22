@@ -2,10 +2,15 @@ import { getWeekRange, shiftWeekRange } from "../../../shared/weekRange";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Task } from "../types";
+import type { Project, Tag } from "../types";
+import { TaskDetailPanel } from "../components/TaskDetailPanel";
+import { buildWeekTimelineGroups } from "./weekTimelineGroups";
 
-export function WeekTimelineView({ weekOffset, onWeekOffsetChange }: {
+export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsChanged }: {
   weekOffset: number;
   onWeekOffsetChange: (offset: number) => void;
+  tags: Tag[];
+  onTagsChanged: () => void | Promise<void>;
 }) {
   const now = new Date();
   const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
@@ -13,6 +18,11 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange }: {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [containers, setContainers] = useState<Project[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  useEffect(() => { api.get<Project[]>("/api/projects").then(setContainers).catch(() => {}); }, []);
 
   const load = () => {
     setLoading(true);
@@ -30,6 +40,12 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange }: {
     date.setDate(date.getDate() + index);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   });
+  const groups = buildWeekTimelineGroups(tasks, containers);
+  const selectedTask = tasks.find((task) => task.id === selectedId) ?? null;
+  const toggleTask = async (task: Task) => {
+    await api.patch(`/api/tasks/${task.id}`, { status: task.status === "done" ? "todo" : "done" });
+    load();
+  };
 
   return (
     <section className="week-timeline-placeholder">
@@ -43,16 +59,37 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange }: {
         <div className="week-timeline-empty"><span>加载失败 <button className="btn" onClick={load}>重试</button></span></div>
       ) : loading ? (
         <div className="week-timeline-empty">加载中…</div>
-      ) : tasks.length === 0 ? (
+      ) : tasks.every((task) => task.start_date == null) ? (
         <div className="week-timeline-empty">本周暂无已排期任务</div>
       ) : (
-        <div className="week-timeline-days">
-          {weekDays.map((day) => <div className="week-timeline-day" key={day}>
-            <strong>{day}</strong>
-            {tasks.filter((task) => task.start_date === day).map((task) => <div className="week-timeline-task" key={task.id}>{task.title}</div>)}
-          </div>)}
+        <div className="week-timeline-board">
+          <div className="week-timeline-head">
+            <div className="week-timeline-group-label">清单／项目</div>
+            <div className="week-timeline-dates">{weekDays.map((day) => <div className="week-timeline-date" key={day}>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][new Date(`${day}T12:00:00`).getDay()]} {day.slice(5)}</div>)}</div>
+          </div>
+          <div className="week-timeline-body">
+            {groups.map((group) => <div className="week-timeline-row" key={group.key}>
+              <button className="week-timeline-group-label" aria-expanded={!collapsed[group.key]} onClick={() => setCollapsed((value) => ({ ...value, [group.key]: !value[group.key] }))}>
+                <span>{collapsed[group.key] ? "›" : "⌄"}</span> {group.label} <small>{group.kind === "list" ? "清单" : group.kind === "project" ? "项目" : ""}
+                </small>
+              </button>
+              {!collapsed[group.key] && <div className="week-timeline-dates">
+                {weekDays.map((day) => <div className="week-timeline-date" key={day}>
+                  {group.tasks.filter((task) => task.start_date === day).map((task) => <div className={"week-timeline-task" + (task.status === "done" ? " done" : "")} key={task.id}>
+                    <button className="week-timeline-check" aria-label={task.status === "done" ? "标记未完成" : "标记完成"} onClick={() => toggleTask(task)}>{task.status === "done" ? "✓" : ""}</button>
+                    <button className="week-timeline-task-title" onClick={() => setSelectedId(task.id)}>
+                      {task.title}
+                      {task.schedule_type === "timed" && task.start_time && <small>{task.start_time}{task.end_time ? `–${task.end_time}` : ""}</small>}
+                      {task.schedule_type === "all_day" && task.end_date && task.end_date !== task.start_date && <small>至 {task.end_date.slice(5)}</small>}
+                    </button>
+                  </div>)}
+                </div>)}
+              </div>}
+            </div>)}
+          </div>
         </div>
       )}
+      {selectedTask && <TaskDetailPanel key={selectedTask.id} task={selectedTask} projects={containers} tags={tags} onTagsChanged={onTagsChanged} onChanged={load} onClose={() => setSelectedId(null)} docked />}
     </section>
   );
 }
