@@ -6,7 +6,7 @@ import { CalendarShell } from "../web/src/components/calendar/CalendarShell";
 import { CalendarDraftPanel } from "../web/src/components/calendar/CalendarDraftPanel";
 import {
   DEFAULT_HIDDEN_AFTER_HOUR, DEFAULT_HIDDEN_BEFORE_HOUR, HIDDEN_HOUR_HEIGHT,
-  hiddenHourAfterDrag, hiddenTimeGridRange,
+  hiddenHourAfterDrag, hiddenTimeGridRange, hourAlignedScrollTime,
 } from "../web/src/calendar/hiddenTimeRange";
 import { nextTaskPriority } from "../web/src/taskPriority";
 import { selectionToSchedule } from "../web/src/calendar/quickCreate";
@@ -16,6 +16,11 @@ describe("feat-002 S-14 隐藏时段与新建优先级", () => {
     expect({ before: DEFAULT_HIDDEN_BEFORE_HOUR, after: DEFAULT_HIDDEN_AFTER_HOUR }).toEqual({ before: 8, after: 21 });
     expect(hiddenTimeGridRange(false, 8, 21)).toEqual({ slotMinTime: "08:00:00", slotMaxTime: "21:00:00" });
     expect(hiddenTimeGridRange(true, 8, 21)).toEqual({ slotMinTime: "00:00:00", slotMaxTime: "24:00:00" });
+  });
+
+  it("收起隐藏时段后将滚动定位回整点，避免行内容被边界裁切", () => {
+    expect(hourAlignedScrollTime("09:15:00")).toBe("09:00:00");
+    expect(hourAlignedScrollTime("00:00:00")).toBe("00:00:00");
   });
 
   it("拖动隐藏边界按整点吸附，并始终保留可操作的时间", () => {
@@ -32,6 +37,8 @@ describe("feat-002 S-14 隐藏时段与新建优先级", () => {
     const week = renderToStaticMarkup(React.createElement(CalendarShell, { ...common, view: "timeGridWeek" }));
     expect(week).toContain("calendar-hidden-summary-top");
     expect(week).toContain("calendar-hidden-summary-bottom");
+    expect(week).toContain("calendar-hidden-band-top");
+    expect(week).toContain("calendar-hidden-band-bottom");
     expect(week).toContain("00:00");
     expect(week).toContain("08:00");
     expect(week).toContain("21:00");
