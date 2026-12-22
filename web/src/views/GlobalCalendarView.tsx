@@ -141,19 +141,12 @@ export function GlobalCalendarView({
     if (selectedTaskId != null && !selectedTask) setSelectedTaskId(null);
   }, [selectedTaskId, selectedTask]);
 
+  const toolbarLeading = sidebarCollapsed ? <button className="calendar-sidebar-toggle" title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} onClick={toggleSidebar}><Icon name="sidebar-expand" /></button> : null;
+  const toolbarFilters = <CalendarFilters projects={projects} projectIds={preferences.projectIds} hideCompleted={preferences.hideCompleted} onProjectIdsChange={(projectIds) => updatePreferences({ ...preferences, projectIds })} onHideCompletedChange={(hideCompleted) => updatePreferences({ ...preferences, hideCompleted })} />;
+
   return (
     <div className="global-calendar-page">
-      <div className="topbar">
-        <button className="collapse-btn" title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} onClick={toggleSidebar}>
-          <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
-        </button>
-        <div className="page-title calendar-page-title"><span className="calendar-page-emblem"><Icon name="date-unselected" /></span>日历</div>
-        <div className="topbar-actions"><CalendarFilters
-          projects={projects} projectIds={preferences.projectIds} hideCompleted={preferences.hideCompleted}
-          onProjectIdsChange={(projectIds) => updatePreferences({ ...preferences, projectIds })}
-          onHideCompletedChange={(hideCompleted) => updatePreferences({ ...preferences, hideCompleted })}
-        /></div>
-      </div>
+      {error && <div className="calendar-error-controls">{toolbarLeading}{toolbarFilters}</div>}
       <div className="calendar-detail-workspace">
         <div className="calendar-main">
           {loading && <div className="calendar-loading">加载中…</div>}
@@ -162,6 +155,7 @@ export function GlobalCalendarView({
           ) : (
             <>
               <CalendarShell
+                toolbarLeading={toolbarLeading} toolbarFilters={toolbarFilters}
                 tasks={visible} projects={visibleProjects(projects, preferences.projectIds)}
                 view={preferences.view} activeDate={activeDate ?? undefined}
                 onViewChange={(view: CalendarViewName) => updatePreferences({ ...preferences, view })}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -27,7 +27,7 @@ function toLocalDateTime(value: Date): string {
 }
 
 export function CalendarShell({
-  tasks, projects, view, activeDate, onViewChange, onOpen, onRangeChange, onActiveDateChange,
+  toolbarLeading, toolbarFilters, tasks, projects, view, activeDate, onViewChange, onOpen, onRangeChange, onActiveDateChange,
   onScheduleChange,
   onSelectRange,
   onSelectDate,
@@ -36,6 +36,8 @@ export function CalendarShell({
   onDraftChange,
   onOpenAnchor,
 }: {
+  toolbarLeading?: ReactNode;
+  toolbarFilters?: ReactNode;
   tasks: Task[];
   projects: Project[];
   view: CalendarViewName;
@@ -158,6 +160,7 @@ export function CalendarShell({
     }
     const event = events.find((item) => item.id === arg.event.id);
     if (!event) return;
+    arg.el.style.setProperty("--calendar-event-color", event.backgroundColor);
     arg.el.tabIndex = 0;
     arg.el.setAttribute("role", "button");
     arg.el.setAttribute("aria-label", eventAriaLabel(event));
@@ -274,6 +277,7 @@ export function CalendarShell({
   return (
     <div className="calendar-shell">
       <CalendarToolbar
+        leading={toolbarLeading} filters={toolbarFilters}
         rangeLabel={rangeLabel} view={view} earlyExpanded={showEarly} lateExpanded={showLate}
         onPrevious={() => calendarRef.current?.getApi().prev()}
         onToday={() => calendarRef.current?.getApi().today()}
@@ -283,9 +287,6 @@ export function CalendarShell({
         onToggleLate={() => setLateExpanded((value) => !value)}
         onCreateNew={onCreateNew}
       />
-      {!showEarly && (
-        <button className="calendar-fold-row" onClick={() => setEarlyExpanded(true)}>00:00–08:00 · 展开早间</button>
-      )}
       <div className="calendar-canvas">
         <FullCalendar
           ref={calendarRef}
@@ -312,13 +313,12 @@ export function CalendarShell({
           moreLinkClick={moreLinkClick}
           dayMaxEvents={4}
           nowIndicator
+          dayHeaderContent={(arg) => view === "dayGridMonth" ? arg.text : <span className="calendar-column-heading"><span>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][arg.date.getDay()]}</span><strong>{arg.date.getDate()}</strong></span>}
+          slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
           allDayText="全天"
           {...options}
         />
       </div>
-      {!showLate && (
-        <button className="calendar-fold-row" onClick={() => setLateExpanded(true)}>21:00–24:00 · 展开晚间</button>
-      )}
     </div>
   );
 }
