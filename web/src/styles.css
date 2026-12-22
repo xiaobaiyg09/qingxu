@@ -3685,7 +3685,10 @@ body {
 .calendar-canvas > .calendar-all-day-resizer { position: absolute; z-index: 8; left: 0; right: 0; display: flex; align-items: center; height: 11px; transform: translateY(-50%); top: var(--calendar-all-day-boundary, 0px); cursor: ns-resize; touch-action: none; outline: none; }
 .calendar-canvas.has-hidden-before:not(.is-adjusting-hidden) .fc-timegrid .fc-scroller-harness-liquid > .fc-scroller { top: 36px !important; height: auto !important; padding-top: 0; }
 .calendar-canvas.has-hidden-after:not(.is-adjusting-hidden) .fc-timegrid .fc-scroller-harness-liquid > .fc-scroller { bottom: 36px !important; height: auto !important; padding-bottom: 0; }
-.calendar-hidden-summary { position: absolute; z-index: 7; left: var(--calendar-timegrid-left, 1px); width: 51px; height: 36px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding: 0 10px 0 0; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--calendar-grid-surface) 90%, #52606d); color: #7c818a; font: inherit; font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .16s ease, color .16s ease; }
+.calendar-hidden-continuation { position: absolute; z-index: 6; left: var(--calendar-timegrid-left, 0px); right: var(--calendar-timegrid-left, 0px); background-color: var(--calendar-grid-surface); background-image: var(--calendar-grid-continuation, none); pointer-events: none; }
+.calendar-hidden-continuation-top { top: var(--calendar-all-day-boundary, 0px); height: 36px; border-bottom: 1px solid var(--calendar-grid-line); }
+.calendar-hidden-continuation-bottom { top: calc(var(--calendar-timegrid-bottom, 100%) - 36px); height: 36px; border-top: 1px solid var(--calendar-grid-line); }
+.calendar-hidden-summary { position: absolute; z-index: 7; left: var(--calendar-timegrid-left, 1px); width: var(--calendar-timegrid-axis-width, 48px); height: 36px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding: 0 6px 0 0; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--calendar-grid-surface) 90%, #52606d); color: #7c818a; font: inherit; font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .16s ease, color .16s ease; }
 .calendar-hidden-summary-top { top: var(--calendar-all-day-boundary, 0px); }
 .calendar-hidden-summary-bottom { top: calc(var(--calendar-timegrid-bottom, 100%) - 36px); }
 .calendar-hidden-summary:hover, .calendar-hidden-summary:focus-visible { background: color-mix(in srgb, var(--calendar-grid-surface) 84%, #52606d); color: #4f5864; outline: none; }
@@ -3769,7 +3772,8 @@ body {
 
 /* 全局日历保持明亮纸面，项目日历的纸面、今天列与细线跟随项目主题。 */
 .calendar-canvas { --calendar-grid-surface: #fff; --calendar-grid-today: #f4f8f3; --calendar-grid-line: #e7ece7; }
-.project-detail .project-calendar {
+.project-detail .project-calendar,
+.project-detail .project-calendar .calendar-canvas {
   --calendar-grid-surface: color-mix(in srgb, var(--pd-accent) 6%, white);
   --calendar-grid-today: color-mix(in srgb, var(--pd-accent) 13%, white);
   --calendar-grid-line: color-mix(in srgb, var(--pd-accent) 12%, transparent);

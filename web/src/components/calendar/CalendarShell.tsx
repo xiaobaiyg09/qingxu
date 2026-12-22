@@ -153,7 +153,9 @@ export function CalendarShell({
     const removeBoundary = () => {
       canvasRef.current?.style.removeProperty("--calendar-all-day-boundary");
       canvasRef.current?.style.removeProperty("--calendar-timegrid-left");
+      canvasRef.current?.style.removeProperty("--calendar-timegrid-axis-width");
       canvasRef.current?.style.removeProperty("--calendar-timegrid-bottom");
+      canvasRef.current?.style.removeProperty("--calendar-grid-continuation");
     };
     if (view === "dayGridMonth") {
       removeBoundary();
@@ -177,11 +179,29 @@ export function CalendarShell({
           const timegridRect = timegrid.getBoundingClientRect();
           canvas.style.setProperty("--calendar-timegrid-left", `${Math.round(timegridRect.left - canvasRect.left)}px`);
           canvas.style.setProperty("--calendar-timegrid-bottom", `${Math.round(timegridRect.bottom - canvasRect.top)}px`);
+          const dayColumns = [...canvas.querySelectorAll<HTMLElement>(".fc-timegrid-col.fc-day")];
+          const firstColumn = dayColumns[0]?.getBoundingClientRect();
+          if (firstColumn) canvas.style.setProperty("--calendar-timegrid-axis-width", `${Math.round(firstColumn.left - timegridRect.left)}px`);
+          const today = dayColumns.find((column) => column.classList.contains("fc-day-today"));
+          const lastColumn = dayColumns.at(-1)?.getBoundingClientRect();
+          const boundaries = dayColumns.map((column) => column.getBoundingClientRect().left);
+          if (lastColumn) boundaries.push(lastColumn.right);
+          const layers = boundaries.map((boundary) => {
+            const position = Math.round((boundary - timegridRect.left) * 100) / 100;
+            return `linear-gradient(to right, transparent ${position - 0.5}px, var(--calendar-grid-line) ${position - 0.5}px ${position + 0.5}px, transparent ${position + 0.5}px)`;
+          });
+          if (today) {
+            const left = Math.round((today.getBoundingClientRect().left - timegridRect.left) * 100) / 100;
+            const right = Math.round((today.getBoundingClientRect().right - timegridRect.left) * 100) / 100;
+            layers.push(`linear-gradient(to right, transparent ${left}px, var(--calendar-grid-today) ${left}px ${right}px, transparent ${right}px)`);
+          }
+          if (layers.length) canvas.style.setProperty("--calendar-grid-continuation", layers.join(", "));
         }
       };
       updateBoundary();
       observer = new ResizeObserver(updateBoundary);
       observer.observe(body);
+      canvas.querySelectorAll(".fc-timegrid .fc-scroller-harness-liquid, .fc-timegrid-col.fc-day").forEach((element) => observer?.observe(element));
     };
     connect();
     return () => {
@@ -189,7 +209,7 @@ export function CalendarShell({
       observer?.disconnect();
       removeBoundary();
     };
-  }, [view, allDayHeight, tasks.length]);
+  }, [view, allDayHeight, tasks.length, rangeLabel]);
 
   const datesSet = (arg: DatesSetArg) => {
     setRangeLabel(arg.view.title);
@@ -534,6 +554,12 @@ export function CalendarShell({
             {hiddenHandle("top")}
             {hiddenHandle("bottom")}
           </>
+        )}
+        {view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 && (
+          <div className="calendar-hidden-continuation calendar-hidden-continuation-top" aria-hidden="true" />
+        )}
+        {view !== "dayGridMonth" && !adjustingHidden && hiddenAfter < 24 && (
+          <div className="calendar-hidden-continuation calendar-hidden-continuation-bottom" aria-hidden="true" />
         )}
         {view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 && (
           <button
