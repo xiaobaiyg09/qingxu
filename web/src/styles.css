@@ -3662,7 +3662,7 @@ body {
 .calendar-title-block { display: grid; gap: 6px; }
 .calendar-eyebrow { display: flex; align-items: center; gap: 7px; color: #678075; font-size: 11px; font-weight: 600; letter-spacing: .12em; }
 .calendar-eyebrow svg { width: 14px; height: 14px; }
-.calendar-toolbar .calendar-title-block > strong { font-size: 25px; font-weight: 650; letter-spacing: -.035em; line-height: 1.35; color: var(--pd-text, #263f34); font-variant-numeric: tabular-nums; }
+.calendar-toolbar .calendar-title-block > strong { font-size: 22px; font-weight: 650; letter-spacing: -.035em; line-height: 1.35; color: var(--pd-text, #263f34); font-variant-numeric: tabular-nums; }
 .calendar-toolbar-actions { gap: 12px; }
 .calendar-date-nav, .calendar-view-switch { display: flex; align-items: center; gap: 2px; }
 .calendar-date-nav { padding: 3px; border: 1px solid #dce6e0; border-radius: 10px; background: #fff; }
@@ -3674,7 +3674,13 @@ body {
 .calendar-toolbar-actions .calendar-filters { margin-left: 4px; }
 .global-calendar-page { background: #fbfcfa; }
 .global-calendar-page .calendar-toolbar { flex: none; margin: 0; padding: 24px 24px 14px; gap: 18px 16px; border: 0; border-radius: 0; background: transparent; }
-.global-calendar-page .calendar-filters-summary { min-height: 28px; padding: 4px 10px; border: 1px solid #dce6e0; border-radius: 7px; background: #fff; color: #60756a; font-size: 11px; }
+.global-calendar-page .calendar-date-nav,
+.global-calendar-page .calendar-view-switch,
+.global-calendar-page .calendar-filters,
+.global-calendar-page .calendar-filters-summary { height: 36px; }
+.global-calendar-page .calendar-toolbar-actions .calendar-date-nav button { height: 28px; }
+.global-calendar-page .calendar-toolbar-actions .calendar-view-trigger { height: 36px; }
+.global-calendar-page .calendar-filters-summary { display: inline-flex; align-items: center; padding: 0 11px; border: 1px solid #dce6e0; border-radius: 9px; background: #fff; color: #60756a; font-size: 11px; }
 .global-calendar-page .calendar-filter-menu { top: 34px; border-color: #dce6e0; border-radius: 12px; background: #fff; box-shadow: 0 8px 28px #203d331a; }
 .calendar-canvas { position: relative; --calendar-all-day-height: 56px; }
 .calendar-canvas .fc-timegrid .fc-scroller-harness:has(> .fc-scroller > .fc-daygrid-body),
