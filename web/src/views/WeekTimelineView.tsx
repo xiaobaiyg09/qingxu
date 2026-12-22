@@ -4,7 +4,7 @@ import { api } from "../api";
 import type { Task } from "../types";
 import type { Project, Tag } from "../types";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
-import { buildWeekDatePatch, buildWeekStatusPatch, buildWeekTimelineGroups } from "./weekTimelineGroups";
+import { buildWeekDatePatch, buildWeekStatusPatch, buildWeekTimelineGroups, getWeekActionErrorMessage } from "./weekTimelineGroups";
 
 export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsChanged, onChanged }: {
   weekOffset: number;
@@ -23,7 +23,7 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
   const [containersError, setContainersError] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [operationError, setOperationError] = useState(false);
+  const [operationError, setOperationError] = useState<"status" | "date" | null>(null);
 
   const loadContainers = () => {
     setContainersError(false);
@@ -51,18 +51,23 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
   const groups = buildWeekTimelineGroups(tasks, containers);
   const selectedTask = tasks.find((task) => task.id === selectedId) ?? null;
   const toggleTask = async (task: Task) => {
-    await api.patch(`/api/tasks/${task.id}`, buildWeekStatusPatch(task));
-    refreshTasks();
+    setOperationError(null);
+    try {
+      await api.patch(`/api/tasks/${task.id}`, buildWeekStatusPatch(task));
+      refreshTasks();
+    } catch {
+      setOperationError("status");
+    }
   };
   const moveTask = async (task: Task, targetDate: string) => {
     const patch = buildWeekDatePatch(task, targetDate);
     if (!patch) return;
-    setOperationError(false);
+    setOperationError(null);
     try {
       await api.patch(`/api/tasks/${task.id}`, patch);
       refreshTasks();
     } catch {
-      setOperationError(true);
+      setOperationError("date");
     }
   };
 
@@ -75,7 +80,7 @@ export function WeekTimelineView({ weekOffset, onWeekOffsetChange, tags, onTagsC
         <button className="btn" onClick={() => onWeekOffsetChange(0)}>今天</button>
       </div>
       {containersError && <div className="week-timeline-warning">清单／项目暂时无法加载，部分任务按容器编号显示。<button className="btn" onClick={loadContainers}>重试</button></div>}
-      {operationError && <div className="week-timeline-warning" role="alert" aria-live="polite">日期更新失败，请重试。</div>}
+      {operationError && <div className="week-timeline-warning" role="alert" aria-live="polite">{getWeekActionErrorMessage(operationError)}</div>}
       {error ? (
         <div className="week-timeline-empty" role="alert" aria-live="polite"><span>加载失败 <button className="btn" onClick={load}>重试</button></span></div>
       ) : loading ? (
