@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getWeekRange, shiftWeekRange } from "../shared/weekRange";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { ListView } from "../web/src/views/ListView";
 
 describe("feat-007 S-01 本周范围", () => {
   it("AC-2：任意日期归入周一至周日自然周", () => {
@@ -11,5 +15,14 @@ describe("feat-007 S-01 本周范围", () => {
     expect(current).toEqual({ start: "2026-12-28", end: "2027-01-03" });
     expect(shiftWeekRange(current, 1)).toEqual({ start: "2027-01-04", end: "2027-01-10" });
     expect(shiftWeekRange(current, -1)).toEqual({ start: "2026-12-21", end: "2026-12-27" });
+  });
+
+  it("AC-1：仅本周列表提供列表/时间线视图切换", () => {
+    const props = { title: "本周", filter: "week", tags: [], onTagsChanged: () => {} };
+    const week = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(ListView, props)));
+    const today = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(ListView, { ...props, title: "今天", filter: "today" })));
+    expect(week).toContain("时间线");
+    expect(week).toContain("列表");
+    expect(today).not.toContain("时间线");
   });
 });
