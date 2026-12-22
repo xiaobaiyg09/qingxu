@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>项目目录 · 清单与项目分组</title>
+  <link rel="stylesheet" href="css/workspace.css">
+  <script src="js/theme-demo.js"></script>
+</head>
+<body>
+  <div class="app-shell" id="app">
+    <div id="sidebar-root"></div>
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-title">项目　›　全部项目</div>
+        <button class="tool-button" aria-label="排序" title="排序"><span id="sort-icon"></span></button>
+        <button class="tool-button" aria-label="更多" title="更多"><span id="more-icon"></span></button>
+      </header>
+      <section class="page-content">
+        <div class="page-heading">
+          <div class="heading-icon" id="heading-icon"></div>
+          <div><h1>全部项目</h1><p>行式列表 · 按分组分区（示例数据）</p></div>
+        </div>
+
+        <div class="section-toolbar">
+          <div class="filter-tabs" id="filters" role="group" aria-label="项目状态筛选"></div>
+          <button class="btn btn-primary" id="new-project">＋ 新建项目</button>
+        </div>
+
+        <div id="project-groups"></div>
+      </section>
+    </main>
+  </div>
+
+<script>
+(function () {
+  const D = window.ProjectDemo;
+  /* ===== feat-006 演示数据（示例数据，非真实业务数据） ===== */
+  const demoLists = [
+    { id: 21, kind: "list", name: "工作事务", color: "#8E4EC6", icon: "folder", status: "active" },
+    { id: 22, kind: "list", name: "生活事务", color: "#12A594", icon: "calendar-classic", status: "active" },
+  ];
+  const demoProjects = [
+    { id: 11, kind: "project", name: "AI原生任务管理工具", color: "#0090FF", icon: "folder", group: "工作项目", status: "active", pinned: true, stuck: true, progress: 100 },
+    { id: 12, kind: "project", name: "客户官网改版", color: "#8E4EC6", icon: "timeline", group: "工作项目", status: "active", pinned: false, stuck: false, progress: 40 },
+    { id: 14, kind: "project", name: "源耀业务知识库", color: "#46A758", icon: "tag", group: "工作项目", status: "paused", pinned: false, stuck: false, progress: 15 },
+    { id: 15, kind: "project", name: "年度阅读计划", color: "#F76B15", icon: "calendar-classic", group: "生活项目", status: "active", pinned: false, stuck: false, progress: 60 },
+    { id: 16, kind: "project", name: "家庭旅行筹备", color: "#D6409F", icon: "flags", group: "生活项目", status: "completed", pinned: false, stuck: false, progress: 100 },
+    { id: 13, kind: "project", name: "日常生活待办", color: "#C4C4C4", icon: "people-body", group: null, status: "active", pinned: false, stuck: true, progress: 100 },
+    { id: 17, kind: "project", name: "测试", color: "#BBD8F2", icon: "folder", group: null, status: "someday", pinned: true, stuck: false, progress: 0 },
+  ];
+  const STATUS_LABEL = { active: "活跃", paused: "暂停", someday: "Someday", completed: "已完成", archived: "归档" };
+
+  /* ===== 侧栏：智能清单 → 清单 → 项目 → 标签 ===== */
+  const root = document.getElementById("sidebar-root");
+  let listFormOpen = false, listEditing = null;
+  let listDraft = { name: "", icon: "folder", color: "#0090FF" };
+
+  function iconSvg(name) { return D.iconSvg(name); }
+
+  function renderSidebar() {
+    const nav = (label, icon, href, active) =>
+      '<a class="nav-item' + (active ? ' active' : '') + '" href="' + href + '"><span class="item-icon">' + iconSvg(icon) + '</span><span class="nav-label">' + label + '</span></a>';
+    const listsHtml = demoLists.map((l) =>
+      '<a class="nav-item" href="list.html?id=' + l.id + '"><span class="item-icon">' + iconSvg(l.icon) + '</span><span class="nav-label">' + l.name + '</span>' +
+      '<span class="list-row-actions"><button class="icon-action" data-edit-list="' + l.id + '" title="编辑清单" aria-label="编辑清单">' + iconSvg("edit") + '</button>' +
+      '<button class="icon-action" data-del-list="' + l.id + '" title="删除清单" aria-label="删除清单">' + iconSvg("trash") + '</button></span>' +
+      '<span class="tiny-dot" style="background:' + l.color + '"></span></a>').join("");
+    const listForm = listFormOpen
+      ? '<div class="list-create"><form id="list-create-form"><div class="create-name-row"><button type="button" class="create-icon-button" id="list-icon-button" aria-label="选择清单图标">' + iconSvg(listDraft.icon) + '</button><input type="text" id="list-name" placeholder="清单名称" aria-label="清单名称" maxlength="80" value="' + listDraft.name + '"></div>' +
+        '<button type="button" class="btn theme-open-button" id="list-theme-button">选择主题…</button><div class="create-theme-panel" id="list-theme-panel" hidden></div>' +
+        '<div class="create-actions"><button class="btn btn-primary" type="submit" id="list-submit" disabled>' + (listEditing ? "保存" : "创建清单") + '</button><button class="btn" type="button" id="list-cancel">取消</button></div>' +
+        '<div class="create-error" id="list-error" role="alert"></div></form></div>'
+      : "";
+    const focused = demoProjects.filter((p) => p.status === "active" && (p.pinned || p.stuck));
+    root.innerHTML = '<aside class="sidebar"><div class="sidebar-head"><div class="workspace-name"><span class="project-icon" style="--project-color:#4d7e76">' + iconSvg("folder") + '</span><span class="workspace-label">我的工作台</span></div><span>⌄</span></div><div class="sidebar-scroll">' +
+      '<div class="nav-group">' + nav("所有", "all-list", "#") + nav("收集箱", "inbox-list", "#") + nav("今天", "today-list", "#") + nav("日历", "project-list", "#") + '</div>' +
+      '<div class="divider"></div>' +
+      '<div class="nav-group"><div class="nav-project-head"><div class="nav-caption" style="flex:1">清单</div><button class="sidebar-add" id="add-list" aria-label="新建清单" title="新建清单">＋</button></div>' + listForm + (demoLists.length ? listsHtml : '<div class="list-empty">暂无清单</div>') + '</div>' +
+      '<div class="divider"></div>' +
+      '<div class="nav-group"><div class="nav-project-head">' + nav("全部项目", "project-list", "projects.html", true) + '<button class="sidebar-add" id="sidebar-add" aria-label="新建项目" title="新建项目">＋</button></div>' +
+      '<div class="nav-caption">关注项目</div>' + focused.map((p) => '<a class="nav-item" href="#"><span class="item-icon">' + iconSvg(p.icon) + '</span><span class="nav-label">' + p.name + '</span>' + (p.stuck ? '<span class="side-star" title="卡住">⚠</span>' : '') + (p.pinned ? '<span class="side-star" title="已关注">★</span>' : '') + '<span class="tiny-dot" style="background:' + p.color + '"></span></a>').join("") + '</div>' +
+      '<div class="divider"></div>' +
+      '<div class="nav-group"><div class="nav-caption">标签</div>' + nav("工作", "tag", "#") + nav("个人", "tag", "#") + '</div>' +
+      '</div></aside>';
+    bindSidebar();
+  }
+
+  function bindSidebar() {
+    const add = document.getElementById("add-list");
+    if (add) add.addEventListener("click", () => { listFormOpen = true; listEditing = null; listDraft = { name: "", icon: "folder", color: "#0090FF" }; renderSidebar(); setTimeout(() => document.getElementById("list-name")?.focus(), 0); });
+    root.querySelectorAll("[data-edit-list]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const l = demoLists.find((x) => x.id === Number(b.dataset.editList));
+      listFormOpen = true; listEditing = l.id; listDraft = { name: l.name, icon: l.icon, color: l.color || "#0090FF" };
+      renderSidebar();
+    }));
+    root.querySelectorAll("[data-del-list]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const l = demoLists.find((x) => x.id === Number(b.dataset.delList));
+      if (confirm('确定删除清单「' + l.name + '」？其下任务将一并删除。')) {
+        const i = demoLists.findIndex((x) => x.id === l.id); demoLists.splice(i, 1); renderSidebar();
+      }
+    }));
+    const form = document.getElementById("list-create-form");
+    if (form) {
+      const nameInput = document.getElementById("list-name");
+      const submit = document.getElementById("list-submit");
+      const sync = () => { listDraft.name = nameInput.value; submit.disabled = !nameInput.value.trim(); };
+      nameInput.addEventListener("input", sync); sync();
+      form.addEventListener("submit", (e) => { e.preventDefault(); if (!nameInput.value.trim()) return; submitList(); });
+      document.getElementById("list-cancel").addEventListener("click", () => { listFormOpen = false; listEditing = null; renderSidebar(); });
+      document.getElementById("list-theme-button").addEventListener("click", () => { renderThemePanel(); });
+      document.getElementById("list-icon-button").addEventListener("click", () => { renderIconPanel(); });
+    }
+  }
+
+  function renderThemePanel() {
+    const panel = document.getElementById("list-theme-panel");
+    panel.hidden = false;
+    const swatches = D.palettePages.map((page) => page.colors.map((c) =>
+      '<button type="button" class="theme-swatch' + (listDraft.color === c ? ' selected' : '') + (c === null ? ' no-color' : '') + '" data-color="' + (c || '') + '" style="' + (c ? '--swatch:' + c : '') + '" aria-label="' + (c || '无颜色') + '"></button>').join("")).join("");
+    panel.innerHTML = '<div class="theme-swatches" role="group" aria-label="清单主题色，单选">' + swatches + '</div>';
+    panel.querySelectorAll(".theme-swatch").forEach((b) => b.addEventListener("click", () => { listDraft.color = b.dataset.color || null; renderThemePanel(); }));
+  }
+  function renderIconPanel() {
+    const form = document.getElementById("list-create-form");
+    let box = form.querySelector(".create-icon-options");
+    if (!box) { box = document.createElement("div"); box.className = "create-icon-options"; form.querySelector(".create-name-row").after(box); }
+    box.hidden = false;
+    box.innerHTML = D.icons.map(([key, label]) => '<button type="button" class="icon-choice' + (listDraft.icon === key ? ' selected' : '') + '" data-icon="' + key + '">' + iconSvg(key) + '<span>' + label + '</span></button>').join("");
+    box.querySelectorAll(".icon-choice").forEach((b) => b.addEventListener("click", () => {
+      listDraft.icon = b.dataset.icon;
+      document.getElementById("list-icon-button").innerHTML = iconSvg(listDraft.icon);
+      box.hidden = true;
+    }));
+  }
+  function submitList() {
+    const name = listDraft.name.trim();
+    if (!name) return;
+    if (listEditing) {
+      const l = demoLists.find((x) => x.id === listEditing);
+      l.name = name; l.icon = listDraft.icon; l.color = listDraft.color;
+    } else {
+      demoLists.push({ id: Math.max(21, ...demoLists.map((l) => l.id)) + 1, kind: "list", name, color: listDraft.color, icon: listDraft.icon, status: "active" });
+    }
+    listFormOpen = false; listEditing = null; renderSidebar();
+  }
+
+  /* ===== 主区：行式列表 + 分组 ===== */
+  const groupsRoot = document.getElementById("project-groups");
+  let filterStatus = "全部";
+  let editingId = null;
+  let collapsed = new Set();
+
+  function visibleProjects() {
+    return demoProjects.filter((p) => filterStatus === "全部" ? true : (STATUS_LABEL[p.status] === filterStatus));
+  }
+  function groupOrder() {
+    const map = new Map();
+    for (const p of demoProjects) {
+      const g = p.group || "未分组";
+      if (!map.has(g)) map.set(g, []);
+      map.get(g).push(p);
+    }
+    const ordered = [...map.entries()];
+    const ungrouped = ordered.filter(([g]) => g === "未分组");
+    const others = ordered.filter(([g]) => g !== "未分组");
+    return [...others, ...ungrouped];
+  }
+
+  function rowHtml(p) {
+    if (editingId === p.id) {
+      return '<div class="row-edit"><input type="text" class="pname" value="' + p.name + '" aria-label="项目名称" maxlength="80"><input type="text" class="gname" value="' + (p.group || "") + '" placeholder="分组（可空）" aria-label="分组" maxlength="30"><button class="btn btn-primary" data-save="' + p.id + '">保存</button><button class="btn" data-cancel="1">取消</button></div>';
+    }
+    return '<div class="project-row" role="link" tabindex="0" data-open="' + p.id + '" style="--project-color:' + (p.color || "#90c9c2") + '">' +
+      '<div class="project-title"><span class="project-icon">' + iconSvg(p.icon) + '</span><strong>' + p.name + '</strong></div>' +
+      '<div class="row-meta">' +
+      '<span class="row-progress">进度 ' + p.progress + '%</span>' +
+      (p.stuck ? '<span class="row-warn">' + iconSvg("retry").replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24"') + '卡住</span>' : '') +
+      (p.status !== "active" ? '<span class="row-status">' + STATUS_LABEL[p.status] + '</span>' : '') +
+      '<div class="row-actions">' +
+      '<button class="icon-action' + (p.pinned ? ' on' : '') + '" data-pin="' + p.id + '" title="' + (p.pinned ? "取消关注" : "标记关注") + '" aria-label="标记关注">' + iconSvg("star") + '</button>' +
+      '<button class="icon-action" data-edit="' + p.id + '" title="编辑" aria-label="编辑">' + iconSvg("edit") + '</button>' +
+      '<button class="icon-action danger" data-del="' + p.id + '" title="删除" aria-label="删除">' + iconSvg("trash") + '</button>' +
+      '</div></div></div>';
+  }
+
+  function render() {
+    const vis = visibleProjects();
+    groupsRoot.innerHTML = groupOrder().map(([group, list]) => {
+      const items = list.filter((p) => vis.includes(p));
+      if (!items.length) return "";
+      const isCollapsed = collapsed.has(group);
+      return '<div class="group-section' + (isCollapsed ? ' collapsed' : '') + '" data-group="' + group + '">' +
+        '<button type="button" class="group-head" data-toggle="' + group + '">' + iconSvg("chevron") + '<span>' + group + '</span><span style="font-weight:400;color:var(--muted)">' + items.length + '</span></button>' +
+        '<div class="project-rows">' + items.map(rowHtml).join("") + '</div></div>';
+    }).join("") || '<div class="empty-state"><strong>没有项目</strong>当前筛选下无项目</div>';
+    bindRows();
+  }
+
+  function bindRows() {
+    groupsRoot.querySelectorAll("[data-toggle]").forEach((b) => b.addEventListener("click", () => {
+      const g = b.dataset.toggle; collapsed.has(g) ? collapsed.delete(g) : collapsed.add(g); render();
+    }));
+    groupsRoot.querySelectorAll("[data-open]").forEach((r) => {
+      const open = () => { window.location.href = "#"; };
+      r.addEventListener("click", (e) => { if (e.target.closest("button")) return; open(); });
+      r.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    });
+    groupsRoot.querySelectorAll("[data-pin]").forEach((b) => b.addEventListener("click", () => {
+      const p = demoProjects.find((x) => x.id === Number(b.dataset.pin)); p.pinned = !p.pinned; render(); renderSidebar();
+    }));
+    groupsRoot.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { editingId = Number(b.dataset.edit); render(); }));
+    groupsRoot.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+      const p = demoProjects.find((x) => x.id === Number(b.dataset.del));
+      if (confirm('确定删除项目「' + p.name + '」？其下任务与记录将一并删除。')) {
+        demoProjects.splice(demoProjects.findIndex((x) => x.id === p.id), 1); render(); renderSidebar();
+      }
+    }));
+    groupsRoot.querySelectorAll("[data-save]").forEach((b) => b.addEventListener("click", () => {
+      const row = b.closest(".row-edit");
+      const name = row.querySelector(".pname").value.trim();
+      const gname = row.querySelector(".gname").value.trim();
+      if (!name) { row.querySelector(".pname").focus(); return; }
+      if (gname.length > 30) return;
+      const p = demoProjects.find((x) => x.id === Number(b.dataset.save));
+      p.name = name; p.group = gname || null; editingId = null; render();
+    }));
+    groupsRoot.querySelectorAll("[data-cancel]").forEach((b) => b.addEventListener("click", () => { editingId = null; render(); }));
+  }
+
+  /* 状态筛选 */
+  const filters = document.getElementById("filters");
+  ["活跃", "暂停", "Someday", "已完成", "归档", "全部"].forEach((s) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "filter-tab" + (s === "全部" ? " active" : ""); b.textContent = s;
+    b.addEventListener("click", () => { filterStatus = s; filters.querySelectorAll(".filter-tab").forEach((x) => x.classList.remove("active")); b.classList.add("active"); render(); });
+    filters.appendChild(b);
+  });
+
+  document.getElementById("sort-icon").innerHTML = iconSvg("sort");
+  document.getElementById("more-icon").innerHTML = iconSvg("more");
+  document.getElementById("heading-icon").innerHTML = iconSvg("project-list");
+  document.getElementById("new-project").addEventListener("click", () => alert("打开侧栏新建项目表单（含分组输入），见 feat-004 原型的创建表单模式"));
+  document.getElementById("sidebar-add")?.addEventListener("click", () => alert("打开侧栏新建项目表单（含分组输入）"));
+
+  renderSidebar();
+  render();
+})();
+</script>
+</body>
+</html>

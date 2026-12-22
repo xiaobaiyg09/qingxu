@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>清单页 · 清单与项目分组</title>
+  <link rel="stylesheet" href="css/workspace.css">
+  <script src="js/theme-demo.js"></script>
+</head>
+<body>
+  <div class="app-shell" id="app">
+    <div id="sidebar-root"></div>
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-title" id="crumb">清单　›　工作事务</div>
+        <button class="tool-button" aria-label="排序" title="排序"><span id="sort-icon"></span></button>
+        <button class="tool-button" aria-label="更多" title="更多"><span id="more-icon"></span></button>
+      </header>
+      <section class="page-content list-page">
+        <div class="project-identity" id="identity"></div>
+        <div class="quick-add">
+          <span class="add-icon" id="add-icon"></span>
+          <input type="text" id="quick-add" placeholder='添加任务至"工作事务"' aria-label="快速添加任务">
+          <button class="btn btn-primary" id="quick-add-btn">添加</button>
+        </div>
+        <div class="task-list" id="task-list"></div>
+        <p class="notice" id="notice" hidden></p>
+      </section>
+    </main>
+    <aside class="detail-panel" id="detail-panel" hidden></aside>
+  </div>
+
+<script>
+(function () {
+  const D = window.ProjectDemo;
+  const iconSvg = D.iconSvg;
+  /* ===== feat-006 演示数据（示例数据） ===== */
+  const demoLists = [
+    { id: 21, kind: "list", name: "工作事务", color: "#8E4EC6", icon: "folder" },
+    { id: 22, kind: "list", name: "生活事务", color: "#12A594", icon: "calendar-classic" },
+  ];
+  const demoProjects = [
+    { id: 11, kind: "project", name: "AI原生任务管理工具" },
+    { id: 12, kind: "project", name: "客户官网改版" },
+  ];
+  let tasks = [
+    { id: 1, title: "回复客户邮件", status: "todo", date: "12月23日", priority: "P0" },
+    { id: 2, title: "走报销流程", status: "done", date: "12月20日", priority: null },
+    { id: 3, title: "预约会议室", status: "todo", date: null, priority: null },
+    { id: 4, title: "整理周会纪要", status: "todo", date: "12月22日", priority: "P1" },
+  ];
+  let selectedId = null;
+
+  const params = new URLSearchParams(location.search);
+  const listId = Number(params.get("id")) || 21;
+  const current = demoLists.find((l) => l.id === listId) || demoLists[0];
+
+  /* ===== 侧栏（清单分区 + 当前清单高亮） ===== */
+  const root = document.getElementById("sidebar-root");
+  const nav = (label, icon, href, active) => '<a class="nav-item' + (active ? ' active' : '') + '" href="' + href + '"><span class="item-icon">' + iconSvg(icon) + '</span><span class="nav-label">' + label + '</span></a>';
+  root.innerHTML = '<aside class="sidebar"><div class="sidebar-head"><div class="workspace-name"><span class="project-icon" style="--project-color:#4d7e76">' + iconSvg("folder") + '</span><span class="workspace-label">我的工作台</span></div><span>⌄</span></div><div class="sidebar-scroll">' +
+    '<div class="nav-group">' + nav("所有", "all-list", "#") + nav("收集箱", "inbox-list", "#") + nav("今天", "today-list", "#") + nav("日历", "project-list", "#") + '</div><div class="divider"></div>' +
+    '<div class="nav-group"><div class="nav-caption">清单</div>' + demoLists.map((l) => '<a class="nav-item' + (l.id === current.id ? ' active' : '') + '" href="list.html?id=' + l.id + '"><span class="item-icon">' + iconSvg(l.icon) + '</span><span class="nav-label">' + l.name + '</span><span class="tiny-dot" style="background:' + l.color + '"></span></a>').join("") + '</div><div class="divider"></div>' +
+    '<div class="nav-group">' + nav("全部项目", "project-list", "projects.html") + '<div class="nav-caption">关注项目</div><a class="nav-item" href="projects.html"><span class="item-icon">' + iconSvg("folder") + '</span><span class="nav-label">AI原生任务管理工具</span><span class="side-star">★</span></a></div><div class="divider"></div>' +
+    '<div class="nav-group"><div class="nav-caption">标签</div>' + nav("工作", "tag", "#") + '</div></div></aside>';
+
+  /* ===== 页面标题（容器主题色只作用于图标，不切全局主题） ===== */
+  const identity = document.getElementById("identity");
+  identity.innerHTML = '<span class="project-icon" style="--project-color:' + current.color + '">' + iconSvg(current.icon) + '</span>' +
+    '<div><h1>' + current.name + '</h1><p>无终点的事务清单 · 勾选完成不留痕</p></div>';
+  document.getElementById("crumb").textContent = '清单　›　' + current.name;
+  document.getElementById("quick-add").placeholder = '添加任务至"' + current.name + '"';
+
+  /* ===== 任务列表 ===== */
+  const listEl = document.getElementById("task-list");
+  function renderTasks() {
+    listEl.innerHTML = tasks.map((t) =>
+      '<div class="task-row' + (t.status === "done" ? ' done' : '') + '" data-task="' + t.id + '">' +
+      '<input type="checkbox" class="task-check" data-check="' + t.id + '"' + (t.status === "done" ? ' checked' : '') + ' aria-label="完成任务">' +
+      '<span>' + t.title + '</span>' +
+      (t.priority ? '<span class="status-pill" style="background:#fff1f0;color:#c25546">' + t.priority + '</span>' : '') +
+      '<span class="task-date">' + (t.date || "") + '</span></div>').join("") || '<div class="empty-state"><strong>' + current.name + '没有任务</strong>在上方快速添加第一条</div>';
+    listEl.querySelectorAll("[data-check]").forEach((c) => c.addEventListener("change", () => {
+      const t = tasks.find((x) => x.id === Number(c.dataset.check));
+      t.status = c.checked ? "done" : "todo";
+      /* 勾选完成无留痕反馈——与项目页的差异点 */
+      renderTasks();
+    }));
+    listEl.querySelectorAll("[data-task]").forEach((r) => r.addEventListener("click", (e) => {
+      if (e.target.closest("input")) return;
+      selectedId = Number(r.dataset.task); renderDetail();
+    }));
+  }
+
+  /* ===== 快速添加（默认归属本清单） ===== */
+  const input = document.getElementById("quick-add");
+  const notice = document.getElementById("notice");
+  function quickAdd() {
+    const v = input.value.trim();
+    if (!v) return;
+    tasks.unshift({ id: tasks.length ? Math.max(...tasks.map((t) => t.id)) + 1 : 1, title: v, status: "todo", date: null, priority: null });
+    input.value = ""; renderTasks();
+    notice.hidden = false; notice.textContent = '已添加至「' + current.name + '」'; setTimeout(() => notice.hidden = true, 1800);
+  }
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") quickAdd(); });
+  document.getElementById("quick-add-btn").addEventListener("click", quickAdd);
+
+  /* ===== 右侧详情面板：归属下拉分区 ===== */
+  const panel = document.getElementById("detail-panel");
+  function renderDetail() {
+    const t = tasks.find((x) => x.id === selectedId);
+    if (!t) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const options =
+      '<option value="">收集箱</option>' +
+      '<optgroup label="清单">' + demoLists.map((l) => '<option value="L' + l.id + '"' + ('L' + l.id === t.assign || t.assign === undefined && l.id === current.id ? ' selected' : '') + '>' + l.name + '</option>').join("") + '</optgroup>' +
+      '<optgroup label="项目">' + demoProjects.map((p) => '<option value="P' + p.id + '"' + (t.assign === 'P' + p.id ? ' selected' : '') + '>' + p.name + '</option>').join("") + '</optgroup>';
+    panel.innerHTML = '<h3 style="margin:0 0 4px;font-size:14px">' + t.title + '</h3>' +
+      '<p style="margin:0 0 12px;color:var(--muted);font-size:11px">清单任务详情</p>' +
+      '<label class="field-label" for="assign">归属</label>' +
+      '<select id="assign" style="width:100%;height:34px;margin:6px 0 14px;border:1px solid var(--line);border-radius:8px;font-size:12px">' + options + '</select>' +
+      '<label class="field-label" for="notes">备注</label>' +
+      '<textarea id="notes" rows="3" style="width:100%;margin:6px 0 0;border:1px solid var(--line);border-radius:8px;font-size:12px"></textarea>';
+    panel.querySelector("#assign").addEventListener("change", (e) => {
+      t.assign = e.target.value;
+      notice.hidden = false; notice.textContent = '归属已切换，任务已移出「' + current.name + '」';
+      setTimeout(() => { notice.hidden = true; if (t.assign !== 'L' + current.id) { tasks = tasks.filter((x) => x.id !== t.id); renderTasks(); selectedId = null; renderDetail(); } }, 900);
+    });
+  }
+
+  document.getElementById("sort-icon").innerHTML = iconSvg("sort");
+  document.getElementById("more-icon").innerHTML = iconSvg("more");
+  document.getElementById("add-icon").innerHTML = iconSvg("task");
+
+  renderTasks();
+})();
+</script>
+<style>
+  .detail-panel { width: 320px; flex: 0 0 320px; margin: 12px 12px 12px 0; padding: 18px; border: 1px solid #e3e9e8; border-radius: 14px; background: #fff; }
+</style>
+</body>
+</html>
