@@ -30,7 +30,7 @@ export function CalendarDraftPanel({
   lockedProjectId?: number;
   onCreate: (input: { title: string; projectId: number | null; notes: string | null; priority: TaskPriority; schedule: ScheduleDraft }) => Promise<boolean>;
   onClose: () => void;
-  anchor?: Pick<CalendarAnchor, "top" | "left">;
+  anchor?: Pick<CalendarAnchor, "top" | "left"> & Partial<Pick<CalendarAnchor, "width" | "height">>;
 }) {
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
@@ -64,7 +64,7 @@ export function CalendarDraftPanel({
     setPosition(anchorPosition(
       eventRect && eventRect.width > 0 && eventRect.height > 0
         ? { top: eventRect.top - bounds.top, left: eventRect.left - bounds.left, width: eventRect.width, height: eventRect.height }
-        : { ...anchor, width: 0, height: 0 },
+        : { ...anchor, width: anchor.width ?? 0, height: anchor.height ?? 0 },
       { width: bounds.width, height: bounds.height },
       { width: panel.width || 400, height: panel.height || 320 },
     ));

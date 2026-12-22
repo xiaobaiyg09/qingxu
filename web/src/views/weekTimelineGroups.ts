@@ -1,11 +1,30 @@
 import type { Project, Task } from "../types";
+import { shiftTimelineDate } from "../../../shared/continuousTimelineRange";
 
 export function buildWeekStatusPatch(task: Task) {
   return { status: task.status === "done" ? "todo" as const : "done" as const };
 }
 
-export function getWeekActionErrorMessage(action: "status" | "date") {
-  return action === "status" ? "完成状态更新失败，请重试。" : "日期更新失败，请重试。";
+export function getWeekActionErrorMessage(action: "status" | "date" | "sort" | "load") {
+  if (action === "status") return "完成状态更新失败，请重试。";
+  if (action === "date") return "项目或日期更新失败，请重试。";
+  if (action === "sort") return "排序未完全保存，已刷新当前结果；可再次拖动调整。";
+  return "更多日期加载失败，请稍后重试。";
+}
+
+export function buildTimelineMovePatch(task: Task, targetProjectId: number | null, targetDate: string) {
+  if (!task.start_date) return null;
+  if (task.start_date === targetDate && task.project_id === targetProjectId) return null;
+  const dayDelta = Math.round((Date.parse(`${targetDate}T00:00:00Z`) - Date.parse(`${task.start_date}T00:00:00Z`)) / 86_400_000);
+  return {
+    project_id: targetProjectId,
+    schedule_type: task.schedule_type,
+    start_date: targetDate,
+    end_date: task.end_date ? shiftTimelineDate(task.end_date, dayDelta) : targetDate,
+    due_date: targetDate,
+    start_time: task.start_time,
+    end_time: task.end_time,
+  };
 }
 
 export function buildWeekDatePatch(task: Task, targetDate: string) {

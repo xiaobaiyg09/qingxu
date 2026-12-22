@@ -15,12 +15,31 @@ function parseDate(value: string): Date {
   return new Date(year, month - 1, day, 12);
 }
 
+export function shiftTimelineDate(value: string, days: number): string {
+  const date = parseDate(value);
+  date.setDate(date.getDate() + days);
+  return formatDate(date);
+}
+
 export function getTimelineRange(anchor: string): TimelineRange {
   const start = parseDate(anchor);
   start.setDate(start.getDate() - 14);
   const end = new Date(start);
   end.setDate(end.getDate() + 41);
   return { start: formatDate(start), end: formatDate(end) };
+}
+
+export function extendTimelineRange(range: TimelineRange, side: "before" | "after", days = 31): TimelineRange {
+  const start = parseDate(range.start);
+  const end = parseDate(range.end);
+  if (side === "before") {
+    const newStart = new Date(start);
+    newStart.setDate(newStart.getDate() - days);
+    return { start: formatDate(newStart), end: range.end };
+  }
+  const newEnd = new Date(end);
+  newEnd.setDate(newEnd.getDate() + days);
+  return { start: range.start, end: formatDate(newEnd) };
 }
 
 export function getTimelineDates(range: TimelineRange): string[] {
