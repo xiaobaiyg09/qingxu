@@ -6,19 +6,20 @@ import interactionPlugin from "@fullcalendar/interaction";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import zhCnLocale from "@fullcalendar/core/locales/zh-cn";
 import type {
-  DateSelectArg, DatesSetArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg, SlotLabelContentArg,
+  DateSelectArg, DatesSetArg, DayCellContentArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg, SlotLabelContentArg,
 } from "@fullcalendar/core";
 import type { Project, Task } from "../../types";
 import {
   DRAFT_EVENT_ID, buildCalendarEvents, calendarViewOptions, draftToCalendarEvent, eventAriaLabel,
-  calendarTimeRangeControlAt, needsExpandedTimeRangeParts, type CalendarViewName,
+  calendarTimeRangeControlAt, isDraftOnDate, needsExpandedTimeRangeParts, type CalendarViewName,
 } from "../../calendar/calendarConfig";
 import { CalendarEventContent } from "./CalendarEventContent";
 import { CalendarToolbar } from "./CalendarToolbar";
-import { dropToSchedulePatch, resizeToSchedulePatch, shouldAllowDrag } from "../../calendar/dragSchedule";
+import { dropToSchedulePatch, moveToCalendarDate, resizeToSchedulePatch, shouldAllowDrag } from "../../calendar/dragSchedule";
 import { allDayDropToTimed, timedDropToAllDay } from "../../calendar/allDayConversion";
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import type { CalendarAnchor } from "../../calendar/popoverPosition";
+import { calendarScrollAnchor, calendarViewFromShortcut } from "../../calendar/calendarInteractions";
 
 function toLocalDateTime(value: Date): string {
   const date = [value.getFullYear(), String(value.getMonth() + 1).padStart(2, "0"), String(value.getDate()).padStart(2, "0")].join("-");
@@ -85,6 +86,15 @@ export function CalendarShell({
     if (api && api.view.type !== view) api.changeView(view);
   }, [view]);
 
+  // 数据加载后若扩展了早晚时段，FullCalendar 会保留旧的像素滚动值；重新定位到当前时刻附近。
+  useEffect(() => {
+    if (view === "dayGridMonth") return;
+    const frame = requestAnimationFrame(() => {
+      calendarRef.current?.getApi().scrollToTime(calendarScrollAnchor(new Date()));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [autoExpansion.early, autoExpansion.late]);
+
   const datesSet = (arg: DatesSetArg) => {
     setRangeLabel(arg.view.title);
     const anchor = arg.view.calendar.getDate();
@@ -129,8 +139,31 @@ export function CalendarShell({
   };
 
   const changeView = (next: CalendarViewName) => {
-    calendarRef.current?.getApi().changeView(next);
+    const api = calendarRef.current?.getApi();
+    api?.changeView(next);
     onViewChange(next);
+    if (next !== "dayGridMonth") {
+      requestAnimationFrame(() => api?.scrollToTime(calendarScrollAnchor(new Date())));
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+      const next = calendarViewFromShortcut(event);
+      if (!next || next === view) return;
+      event.preventDefault();
+      changeView(next);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [view, onViewChange]);
+
+  const dayCellClassNames = (arg: DayCellContentArg) => {
+    if (view !== "dayGridMonth") return [];
+    return isDraftOnDate(draftSchedule ?? null, toLocalDateTime(arg.date).slice(0, 10)) ? ["calendar-selection-day"] : [];
   };
 
   const moreLinkClick = (arg: MoreLinkArg) => {
@@ -197,7 +230,9 @@ export function CalendarShell({
     const end = toLocalDateTime(arg.event.end ?? arg.event.start!);
     let patch: ScheduleDraft | null = null;
     if (task) {
-      if (task.schedule_type === "all_day" && !arg.event.allDay) {
+      if (view === "dayGridMonth") {
+        patch = moveToCalendarDate(task, start.slice(0, 10));
+      } else if (task.schedule_type === "all_day" && !arg.event.allDay) {
         patch = allDayDropToTimed(task, { start, end });
       } else if (task.schedule_type === "timed" && arg.event.allDay) {
         patch = timedDropToAllDay(task, start.slice(0, 10));
@@ -279,7 +314,7 @@ export function CalendarShell({
           eventClick={openEvent}
           eventDidMount={eventDidMount}
           eventStartEditable={editable}
-          eventDurationEditable={editable}
+          eventDurationEditable={editable && view !== "dayGridMonth"}
           eventDragStart={eventDragStart}
           eventDragStop={eventDragStop}
           eventDrop={eventDrop}
@@ -290,12 +325,14 @@ export function CalendarShell({
           dateClick={dateClick}
           select={select}
           moreLinkClick={moreLinkClick}
+          dayCellClassNames={dayCellClassNames}
           dayMaxEvents={4}
           nowIndicator
           dayHeaderContent={(arg) => arg.view.type === "dayGridMonth" ? arg.text : <span className="calendar-column-heading"><span>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][arg.date.getDay()]}</span><strong>{arg.date.getDate()}</strong></span>}
           slotLabelContent={slotLabelContent}
           slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
           allDayText="全天"
+          scrollTime={calendarScrollAnchor(new Date())}
           {...options}
         />
       </div>

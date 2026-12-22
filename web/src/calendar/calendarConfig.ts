@@ -37,7 +37,7 @@ export function draftToCalendarEvent(draft: ScheduleDraft): CalendarDisplayEvent
   const allDay = draft.schedule_type === "all_day";
   return {
     id: DRAFT_EVENT_ID,
-    title: "",
+    title: "新任务",
     start: allDay ? draft.start_date : `${draft.start_date}T${draft.start_time}`,
     end: allDay ? addDays(draft.end_date, 1) : `${draft.end_date}T${draft.end_time}`,
     allDay,
@@ -46,6 +46,11 @@ export function draftToCalendarEvent(draft: ScheduleDraft): CalendarDisplayEvent
     textColor: "inherit",
     extendedProps: { projectName: "", status: "todo", priority: "none" },
   };
+}
+
+export function isDraftOnDate(draft: ScheduleDraft | null, date: string): boolean {
+  if (!draft || draft.schedule_type === "none" || !draft.start_date || !draft.end_date) return false;
+  return date >= draft.start_date && date <= draft.end_date;
 }
 
 export function buildCalendarEvents(tasks: Task[], projects: Project[]): CalendarDisplayEvent[] {

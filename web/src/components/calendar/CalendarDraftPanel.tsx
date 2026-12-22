@@ -64,7 +64,7 @@ export function CalendarDraftPanel({
         const panel = panelElement.getBoundingClientRect();
         const eventRect = parent.querySelector<HTMLElement>(".calendar-draft-event")?.getBoundingClientRect();
         setPosition(anchorPosition(
-          eventRect
+          eventRect && eventRect.width > 0 && eventRect.height > 0
             ? { top: eventRect.top - bounds.top, left: eventRect.left - bounds.left, width: eventRect.width, height: eventRect.height }
             : { ...anchor, width: 0, height: 0 },
           { width: bounds.width, height: bounds.height },

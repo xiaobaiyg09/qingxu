@@ -15,7 +15,7 @@ describe("日历复刻滴答的日周月核心交互", () => {
 
   it("进入日周视图时停在当前时刻前约两小时，并对齐到15分钟刻度", () => {
     expect(calendarScrollAnchor(new Date(2026, 11, 22, 13, 12))).toBe("11:00:00");
-    expect(calendarScrollAnchor(new Date(2026, 11, 22, 8, 17))).toBe("06:00:00");
+    expect(calendarScrollAnchor(new Date(2026, 11, 22, 8, 17))).toBe("06:15:00");
     expect(calendarScrollAnchor(new Date(2026, 11, 22, 0, 45))).toBe("00:00:00");
   });
 
