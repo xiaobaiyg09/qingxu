@@ -81,9 +81,11 @@ describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
       rangeLabel: "2026年12月14日–20日", view: "timeGridWeek",
       onPrevious: () => {}, onToday: () => {}, onNext: () => {}, onViewChange: () => {},
     }));
-    for (const label of ["上一范围", "今天", "下一范围", "日视图", "周视图", "月视图"]) {
+    for (const label of ["上一范围", "今天", "下一范围"]) {
       expect(html).toContain(`aria-label="${label}"`);
     }
+    expect(html).toContain('aria-label="日历视图：周视图"');
+    expect(html).toContain('aria-haspopup="menu"');
     expect(html).not.toContain('aria-label="展开早间时段"');
     expect(html).not.toContain('aria-label="展开晚间时段"');
     expect(html).toContain("2026年12月14日–20日");
