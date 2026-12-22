@@ -154,8 +154,11 @@ export function CalendarShell({
       canvasRef.current?.style.removeProperty("--calendar-all-day-boundary");
       canvasRef.current?.style.removeProperty("--calendar-timegrid-left");
       canvasRef.current?.style.removeProperty("--calendar-timegrid-axis-width");
+      canvasRef.current?.style.removeProperty("--calendar-timegrid-top");
       canvasRef.current?.style.removeProperty("--calendar-timegrid-bottom");
       canvasRef.current?.style.removeProperty("--calendar-grid-continuation");
+      canvasRef.current?.style.removeProperty("--calendar-timegrid-scroll");
+      canvasRef.current?.style.removeProperty("--calendar-hidden-bottom-y");
     };
     if (view === "dayGridMonth") {
       removeBoundary();
@@ -163,6 +166,8 @@ export function CalendarShell({
     }
     let retry = 0;
     let observer: ResizeObserver | null = null;
+    let scroller: HTMLElement | null = null;
+    let updateScroll: (() => void) | null = null;
     const connect = () => {
       const canvas = canvasRef.current;
       const body = canvas?.querySelector<HTMLElement>(".fc-daygrid-body");
@@ -174,10 +179,26 @@ export function CalendarShell({
         const canvasRect = canvas.getBoundingClientRect();
         const boundary = Math.round(body.getBoundingClientRect().bottom - canvasRect.top);
         canvas.style.setProperty("--calendar-all-day-boundary", `${boundary}px`);
+        const timelineScroller = canvas.querySelector<HTMLElement>(".fc-timegrid .fc-scroller-harness-liquid > .fc-scroller");
+        if (timelineScroller) {
+          const updateScrollerPosition = () => {
+            const paddingBottom = Number.parseFloat(getComputedStyle(timelineScroller).paddingBottom) || 0;
+            canvas.style.setProperty("--calendar-timegrid-scroll", `${timelineScroller.scrollTop}px`);
+            canvas.style.setProperty("--calendar-hidden-bottom-y", `${timelineScroller.scrollHeight - paddingBottom - timelineScroller.scrollTop}px`);
+          };
+          updateScrollerPosition();
+          if (updateScroll !== updateScrollerPosition) {
+            scroller?.removeEventListener("scroll", updateScroll ?? (() => {}));
+            scroller = timelineScroller;
+            scroller.addEventListener("scroll", updateScrollerPosition, { passive: true });
+            updateScroll = updateScrollerPosition;
+          }
+        }
         const timegrid = canvas.querySelector<HTMLElement>(".fc-timegrid .fc-scroller-harness-liquid");
         if (timegrid) {
           const timegridRect = timegrid.getBoundingClientRect();
           canvas.style.setProperty("--calendar-timegrid-left", `${Math.round(timegridRect.left - canvasRect.left)}px`);
+          canvas.style.setProperty("--calendar-timegrid-top", `${Math.round(timegridRect.top - canvasRect.top)}px`);
           canvas.style.setProperty("--calendar-timegrid-bottom", `${Math.round(timegridRect.bottom - canvasRect.top)}px`);
           const dayColumns = [...canvas.querySelectorAll<HTMLElement>(".fc-timegrid-col.fc-day")];
           const firstColumn = dayColumns[0]?.getBoundingClientRect();
@@ -207,9 +228,10 @@ export function CalendarShell({
     return () => {
       window.clearTimeout(retry);
       observer?.disconnect();
+      if (scroller && updateScroll) scroller.removeEventListener("scroll", updateScroll);
       removeBoundary();
     };
-  }, [view, allDayHeight, tasks.length, rangeLabel]);
+  }, [view, allDayHeight, tasks.length, rangeLabel, hiddenBefore, hiddenAfter, adjustingHidden]);
 
   const datesSet = (arg: DatesSetArg) => {
     setRangeLabel(arg.view.title);
@@ -555,29 +577,33 @@ export function CalendarShell({
             {hiddenHandle("bottom")}
           </>
         )}
-        {view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 && (
-          <div className="calendar-hidden-continuation calendar-hidden-continuation-top" aria-hidden="true" />
-        )}
-        {view !== "dayGridMonth" && !adjustingHidden && hiddenAfter < 24 && (
-          <div className="calendar-hidden-continuation calendar-hidden-continuation-bottom" aria-hidden="true" />
-        )}
-        {view !== "dayGridMonth" && !adjustingHidden && hiddenBefore > 0 && (
-          <button
-            type="button"
-            className="calendar-hidden-summary calendar-hidden-summary-top"
-            aria-label={`调整隐藏时段 ${formatHiddenHour(0)}–${formatHiddenHour(hiddenBefore)}`}
-            title="调整隐藏时段"
-            onClick={() => startHiddenAdjust("top")}
-          ><span>{formatHiddenHour(0)}</span><small>– {formatHiddenHour(hiddenBefore)}</small></button>
-        )}
-        {view !== "dayGridMonth" && !adjustingHidden && hiddenAfter < 24 && (
-          <button
-            type="button"
-            className="calendar-hidden-summary calendar-hidden-summary-bottom"
-            aria-label={`调整隐藏时段 ${formatHiddenHour(hiddenAfter)}–${formatHiddenHour(24)}`}
-            title="调整隐藏时段"
-            onClick={() => startHiddenAdjust("bottom")}
-          ><span>{formatHiddenHour(hiddenAfter)}</span><small>– {formatHiddenHour(24)}</small></button>
+        {view !== "dayGridMonth" && !adjustingHidden && (hiddenBefore > 0 || hiddenAfter < 24) && (
+          <div className="calendar-hidden-layer">
+            {hiddenBefore > 0 && (
+              <div className="calendar-hidden-continuation calendar-hidden-continuation-top" aria-hidden="true" />
+            )}
+            {hiddenAfter < 24 && (
+              <div className="calendar-hidden-continuation calendar-hidden-continuation-bottom" aria-hidden="true" />
+            )}
+            {hiddenBefore > 0 && (
+              <button
+                type="button"
+                className="calendar-hidden-summary calendar-hidden-summary-top"
+                aria-label={`调整隐藏时段 ${formatHiddenHour(0)}–${formatHiddenHour(hiddenBefore)}`}
+                title="调整隐藏时段"
+                onClick={() => startHiddenAdjust("top")}
+              ><span>{formatHiddenHour(0)}</span><small>– {formatHiddenHour(hiddenBefore)}</small></button>
+            )}
+            {hiddenAfter < 24 && (
+              <button
+                type="button"
+                className="calendar-hidden-summary calendar-hidden-summary-bottom"
+                aria-label={`调整隐藏时段 ${formatHiddenHour(hiddenAfter)}–${formatHiddenHour(24)}`}
+                title="调整隐藏时段"
+                onClick={() => startHiddenAdjust("bottom")}
+              ><span>{formatHiddenHour(hiddenAfter)}</span><small>– {formatHiddenHour(24)}</small></button>
+            )}
+          </div>
         )}
         {view !== "dayGridMonth" && (
           <div
