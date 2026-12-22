@@ -7,6 +7,7 @@ import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { EmptyState } from "../components/EmptyState";
 import { useLayout } from "../components/LayoutContext";
 import { sortTasksBySchedule } from "../taskSort";
+import { getWeekRange, shiftWeekRange } from "../../../shared/weekRange";
 
 const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
@@ -40,9 +41,22 @@ export function ListView({
   const [timeSortDirection, setTimeSortDirection] = useState<"asc" | "desc">("asc");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
+  const [weekView, setWeekView] = useState<"list" | "timeline">(() => {
+    if (filter !== "week" || typeof window === "undefined") return "list";
+    return window.localStorage.getItem("feat007-week-view") === "timeline" ? "timeline" : "list";
+  });
+  const [weekOffset, setWeekOffset] = useState(0);
   const { sidebarCollapsed, toggleSidebar } = useLayout();
 
   const projectNameMap = new Map(projects.map((p) => [p.id, p.name]));
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  const weekStart = getWeekRange(today).start;
+  const selectedWeek = shiftWeekRange(getWeekRange(weekStart), weekOffset);
+
+  useEffect(() => {
+    if (filter === "week") window.localStorage.setItem("feat007-week-view", weekView);
+  }, [filter, weekView]);
 
   const load = () => {
     setLoading(true);
@@ -113,6 +127,12 @@ export function ListView({
         </button>
         <div className="page-title breadcrumb-title"><span>{projectId != null ? "清单" : "任务"}</span><span className="breadcrumb-separator">›</span><span>{title}</span></div>
         <div className="topbar-actions">
+          {filter === "week" && (
+            <div className="week-view-switch" role="group" aria-label="本周视图">
+              <button className={weekView === "list" ? "active" : ""} aria-pressed={weekView === "list"} onClick={() => setWeekView("list")}>列表</button>
+              <button className={weekView === "timeline" ? "active" : ""} aria-pressed={weekView === "timeline"} onClick={() => setWeekView("timeline")}>时间线</button>
+            </div>
+          )}
           {filter === "all" && tagId == null && (
             <button
               className={"action-icon" + (timeSortDirection === "desc" ? " sort-desc" : "")}
@@ -126,6 +146,18 @@ export function ListView({
           )}
         </div>
       </div>
+
+      {filter === "week" && weekView === "timeline" ? (
+        <section className="week-timeline-placeholder">
+          <div className="week-timeline-nav">
+            <button className="btn" aria-label="前一周" onClick={() => setWeekOffset((value) => value - 1)}>‹</button>
+            <span>{selectedWeek.start} — {selectedWeek.end}</span>
+            <button className="btn" aria-label="后一周" onClick={() => setWeekOffset((value) => value + 1)}>›</button>
+            <button className="btn" onClick={() => setWeekOffset(0)}>今天</button>
+          </div>
+          <div className="week-timeline-empty">时间线网格</div>
+        </section>
+      ) : (
 
       <div className="list-detail-wrap">
         <div className="task-scroll">
@@ -188,6 +220,7 @@ export function ListView({
           />
         )}
       </div>
+      )}
     </>
   );
 }
