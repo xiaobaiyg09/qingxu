@@ -31,12 +31,18 @@ export function TaskRow({
   subtaskInfo,
   onToggle,
   onOpen,
+  onSetNextAction,
+  isNextAction = false,
+  nextActionSaving = false,
 }: {
   task: Task;
   projectName?: string;
   subtaskInfo?: { done: number; total: number };
   onToggle: () => void;
   onOpen: () => void;
+  onSetNextAction?: () => void;
+  isNextAction?: boolean;
+  nextActionSaving?: boolean;
 }) {
   const done = task.status === "done";
   const overdue = task.overdue && !done;
@@ -86,6 +92,14 @@ export function TaskRow({
         </div>
       </div>
 
+      {onSetNextAction && <button
+        type="button"
+        className="task-next-action"
+        aria-pressed={isNextAction}
+        disabled={done || overdue || isNextAction || nextActionSaving}
+        title={done ? "已完成任务不能设为下一步" : overdue ? "已逾期任务不能设为下一步" : undefined}
+        onClick={(event) => { event.stopPropagation(); onSetNextAction(); }}
+      >{isNextAction ? "已设为下一步" : "设为下一步"}</button>}
       <span className="task-more">
         <Icon name="more-for-task" />
       </span>

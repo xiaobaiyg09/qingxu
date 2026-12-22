@@ -56,6 +56,8 @@ export function ProjectDetailView({
   const [stakeholders, setStakeholders] = useState<Stakeholder[]>([]);
   const [progressLogs, setProgressLogs] = useState<ProgressLog[]>([]);
   const { sidebarCollapsed, toggleSidebar, setProjectTheme } = useLayout();
+  const [nextActionSaving, setNextActionSaving] = useState(false);
+  const [nextActionError, setNextActionError] = useState("");
   const [projectError, setProjectError] = useState(false);
   useEffect(() => { setProjectTheme(project); return () => setProjectTheme(null); }, [project, setProjectTheme]);
 
@@ -93,6 +95,16 @@ export function ProjectDetailView({
     await api.patch(`/api/tasks/${task.id}`, { status: newStatus });
     load();
     notify();
+  };
+
+  const setNextAction = async (task: Task) => {
+    if (!id || nextActionSaving) return;
+    setNextActionSaving(true); setNextActionError("");
+    try {
+      await api.patch(`/api/projects/${id}`, { next_action_task_id: task.id });
+      load(); notify();
+    } catch { setNextActionError("标记失败，请重试。任务需未完成且未逾期。"); }
+    finally { setNextActionSaving(false); }
   };
 
   const quickAddTask = async () => {
@@ -212,6 +224,8 @@ export function ProjectDetailView({
         {infoTab === "overview" && (
           <div className="project-info-body">
             <ProjectOverview
+              nextAction={tasks.find((task) => task.id === project.next_action_task_id && task.status !== "done" && !task.overdue)}
+              onGoToTodo={() => setInfoTab("todo")}
               project={project}
               stakeholders={stakeholders}
               onChanged={() => { load(); notify(); }}
@@ -252,6 +266,7 @@ export function ProjectDetailView({
                 placeholder={`添加任务至"${project.name}"`}
               />
             </div>
+            {nextActionError && <p className="project-form-error" role="alert">{nextActionError}</p>}
             <div className="task-list">
               {tasks.length === 0 ? (
                 <div className="empty-state"><p>暂无任务，添加一个开始</p></div>
@@ -261,6 +276,9 @@ export function ProjectDetailView({
                     <TaskRow
                       task={t}
                       subtaskInfo={subtaskMap[t.id]}
+                      onSetNextAction={() => void setNextAction(t)}
+                      isNextAction={project.next_action_task_id === t.id}
+                      nextActionSaving={nextActionSaving}
                       onToggle={() => toggleTask(t)}
                       onOpen={() => setExpandedId(t.id)}
                     />

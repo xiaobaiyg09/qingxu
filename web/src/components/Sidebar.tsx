@@ -97,7 +97,7 @@ export function Sidebar({
   };
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar${listForm.open ? " editing-list" : ""}`}>
       <div className="sidebar-chrome">
         <span className="sidebar-workspace-name">{activeProject?.name || "我的工作台"}</span>
         <button

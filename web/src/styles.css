@@ -3554,3 +3554,18 @@ body {
   .projects-head { flex-wrap: wrap; }
   .projects-head .filter-bar { flex-wrap: wrap; }
 }
+
+/* 清单表单按侧栏可用宽度收缩，操作可换行。 */
+.sidebar-list-form, .sidebar-list-form fieldset, .list-form-name { min-width: 0; max-width: 100%; }
+.list-form-name input { width: 0; }
+.list-form-actions { flex-wrap: wrap; }
+.sidebar-list-form .project-icon-options { min-width: 0; }
+@media (max-width: 600px) {
+  .app:not(.creating-project):not(.sidebar-collapsed) > .sidebar.editing-list { width: 210px; flex-basis: 210px; }
+}
+.task-next-action { flex: 0 0 auto; padding: 4px 8px; margin-right: 12px; border: 1px solid var(--pd-border, #dbe6e3); border-radius: 6px; background: var(--pd-surface, #fff); color: var(--pd-text, #202126); font-size: 11px; cursor: pointer; }
+.task-next-action:disabled { opacity: .5; cursor: default; }
+.task-next-action[aria-pressed="true"] { opacity: 1; background: var(--pd-accent); color: var(--pd-on-accent, #fff); }
+.overview-next-action.has-next-action { background: var(--pd-accent); color: var(--pd-on-accent, #fff); }
+.overview-next-action.has-next-action .info-panel-hint { color: inherit; }
+.overview-next-action .next-action-date { margin-left: 12px; font-size: 12px; }

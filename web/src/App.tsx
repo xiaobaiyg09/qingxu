@@ -88,7 +88,7 @@ export function App() {
             <Route path="/tag/:id" element={<TagListRoute tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/list/:id" element={<ListRoute projects={projects} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/projects" element={<ProjectsView projects={projects} reload={loadProjects} loading={projectsLoading} error={projectsError} />} />
-            <Route path="/project/:id" element={<ProjectDetailView key={location.pathname} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
+            <Route path="/project/:id" element={<ProjectDetailView key={location.pathname} tags={tags} onTagsChanged={loadTags} onChanged={() => { loadAllTasks(); loadProjects(); }} />} />
           </Routes>
         </main>
       </div>

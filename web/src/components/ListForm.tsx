@@ -69,7 +69,7 @@ export function ListForm({
           />
         </div>
         {showIcons && <ProjectIconPicker value={icon} onChange={(value) => { setIcon(value); setShowIcons(false); }} />}
-        <button type="button" className="btn list-theme-toggle" aria-expanded={showTheme} onClick={() => setShowTheme(!showTheme)}>选择主题…</button>
+        {editing != null && <button type="button" className="btn list-theme-toggle" aria-expanded={showTheme} onClick={() => setShowTheme(!showTheme)}>选择主题…</button>}
         {showTheme && <ProjectThemePicker value={color} onChange={(value) => setColor(value)} />}
         <div className="list-form-actions">
           <button type="submit" className="btn btn-primary" disabled={!name.trim() || saving}>

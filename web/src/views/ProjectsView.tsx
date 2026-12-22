@@ -4,7 +4,6 @@ import { projectTheme } from "../projectTheme";
 import { api } from "../api";
 import type { Project } from "../types";
 import { Icon } from "../icons/Icon";
-import { ProjectIconPicker, ProjectThemePicker } from "../components/ProjectAppearance";
 import { EmptyState } from "../components/EmptyState";
 import { useLayout } from "../components/LayoutContext";
 
@@ -26,8 +25,6 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editGroup, setEditGroup] = useState("");
-  const [editColor, setEditColor] = useState<string | null>("#0090FF");
-  const [editIcon, setEditIcon] = useState<Project["icon"]>("folder");
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const submitting = useRef(false);
@@ -50,7 +47,7 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
     if (!editName.trim() || editGroup.trim().length > 30 || submitting.current) return;
     submitting.current = true; setSaving(true); setEditError("");
     try {
-      await api.patch(`/api/projects/${p.id}`, { name: editName.trim(), color: editColor, icon: editIcon, group_name: editGroup.trim() || null });
+      await api.patch(`/api/projects/${p.id}`, { name: editName.trim(), group_name: editGroup.trim() || null });
       setEditingId(null); reload();
     } catch { setEditError("保存失败，请重试。已保留你的输入。"); }
     finally { submitting.current = false; setSaving(false); }
@@ -79,10 +76,7 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
           <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
         <div className="page-title breadcrumb-title"><span>项目</span><span className="breadcrumb-separator">›</span><span>全部项目</span></div>
-        <div className="topbar-actions">
-          <button className="action-icon" title="排序"><Icon name="sort" /></button>
-          <button className="action-icon" title="更多"><Icon name="more-titlebar" /></button>
-        </div>
+
       </div>
 
       <div className="task-scroll">
@@ -98,9 +92,7 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
               </button>
             ))}
           </div>
-          <button className="btn btn-primary" onClick={startCreateProject}>
-            <Icon name="add" /> 新建项目
-          </button>
+
         </div>
 
         {loading ? <div role="status">项目加载中…</div> : error ? <div role="alert">项目加载失败 <button className="btn" onClick={reload}>重试</button></div> : visible.length === 0 ? (
@@ -139,8 +131,6 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
                         />
                         <input className="detail-input" aria-label="分组" placeholder="分组（可选）" value={editGroup} onChange={(e) => setEditGroup(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void saveEdit(p); if (e.key === "Escape" && !saving) setEditingId(null); }} />
                         {editGroup.trim().length > 30 && <p className="project-form-error" role="alert">分组名称不能超过 30 个字符</p>}
-                        <ProjectIconPicker value={editIcon} onChange={setEditIcon} />
-                        <ProjectThemePicker value={editColor} onChange={setEditColor} />
                         <button className="btn btn-primary" disabled={!editName.trim() || editGroup.trim().length > 30 || saving} onClick={() => saveEdit(p)}>{saving ? "保存中…" : "保存"}</button>
                         <button className="btn" disabled={saving} onClick={() => setEditingId(null)}>取消</button>
                         {editError && <p className="project-form-error" role="alert">{editError}</p>}
@@ -168,7 +158,7 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
                             <button
                               className="icon-action"
                               title="编辑"
-                              onClick={() => { setEditingId(p.id); setEditName(p.name); setEditGroup(p.group_name ?? ""); setEditColor(p.color); setEditIcon(p.icon || "folder"); setEditError(""); }}
+                              onClick={() => { setEditingId(p.id); setEditName(p.name); setEditGroup(p.group_name ?? ""); setEditError(""); }}
                             >
                               <Icon name="edit" />
                             </button>

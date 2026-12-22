@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { Project, Stakeholder } from "../types";
+import type { Project, Stakeholder, Task } from "../types";
 import { api } from "../api";
 import { renderMarkdown } from "../lib/markdown";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { StakeholderPanel } from "./StakeholderPanel";
 
-// feat-005 S-03：项目概览——下一步横幅（S-04 填充）、三个 Markdown 信息字段、干系人。
+// feat-005：项目概览、下一步行动和干系人。
 // 字段映射（PRD 第五部分）：项目背景 → notes，目标 → goal，关键举措 → initiatives。
 
 type FieldKey = "notes" | "goal" | "initiatives";
@@ -87,23 +87,37 @@ export function ProjectOverview({
   project,
   stakeholders,
   onChanged,
+  nextAction,
+  onGoToTodo,
 }: {
   project: Project;
   stakeholders: Stakeholder[];
   onChanged: () => void;
+  nextAction?: Task;
+  onGoToTodo?: () => void;
 }) {
+  const [completing, setCompleting] = useState(false);
+  const [completeError, setCompleteError] = useState("");
+  const completeNextAction = async () => {
+    if (!nextAction || completing) return;
+    setCompleting(true); setCompleteError("");
+    try {
+      await api.patch(`/api/tasks/${nextAction.id}`, { status: "done" });
+      onChanged();
+    } catch { setCompleteError("完成失败，请重试。"); }
+    finally { setCompleting(false); }
+  };
   return (
     <div className="overview-stack">
-      {/* 下一步横幅占位：S-04 实现 */}
-      <div className="info-panel overview-next-placeholder">
+      <div className={`info-panel overview-next-action${nextAction ? " has-next-action" : ""}`}>
         <div className="info-panel-head">
           <span className="info-panel-hint">下一步行动</span>
+          {nextAction
+            ? <button type="button" className="btn" disabled={completing} onClick={() => void completeNextAction()}>{completing ? "完成中…" : "完成"}</button>
+            : <button type="button" className="btn" onClick={onGoToTodo}>去待办标记</button>}
         </div>
-        <p className="muted">
-          {project.next_action_text
-            ? `旧文本：${project.next_action_text}`
-            : "尚未指定下一步 · 在待办中标记"}
-        </p>
+        {nextAction ? <p><strong>{nextAction.title}</strong>{nextAction.due_date && <span className="next-action-date">{nextAction.due_date}</span>}</p> : <p className="muted">{project.next_action_text ? `旧文本：${project.next_action_text}` : "尚未指定下一步 · 在待办中标记"}</p>}
+        {completeError && <p role="alert">{completeError}</p>}
       </div>
 
       {(Object.keys(FIELD_META) as FieldKey[]).map((key) => (
