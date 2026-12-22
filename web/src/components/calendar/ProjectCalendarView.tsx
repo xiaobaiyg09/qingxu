@@ -39,7 +39,7 @@ export function ProjectCalendarView({
   const load = useCallback(async (options?: { afterSave?: boolean }) => {
     if (!range) return;
     const id = ++requestId.current;
-    setLoading(true);
+    if (!options?.afterSave) setLoading(true);
     setError("");
     try {
       const list = await api.get<Task[]>("/api/tasks?range_start=" + range.start + "&range_end=" + range.end + "&project_id=" + projectId);
@@ -53,7 +53,7 @@ export function ProjectCalendarView({
       setMessage(options?.afterSave ? "详情已保存，日历刷新失败" : "日历加载失败，请重试");
       setMessageTone("error");
     } finally {
-      if (id === requestId.current) setLoading(false);
+      if (id === requestId.current && !options?.afterSave) setLoading(false);
     }
   }, [range, projectId]);
 

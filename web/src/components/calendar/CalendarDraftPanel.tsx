@@ -56,28 +56,18 @@ export function CalendarDraftPanel({
       setPosition(null);
       return;
     }
-    let secondFrame = 0;
-    const frame = requestAnimationFrame(() => {
-      secondFrame = requestAnimationFrame(() => {
-        const panelElement = panelRef.current;
-        const parent = panelElement?.parentElement;
-        if (!panelElement || !parent) return;
-        const bounds = parent.getBoundingClientRect();
-        const panel = panelElement.getBoundingClientRect();
-        const eventRect = parent.querySelector<HTMLElement>(".calendar-draft-event")?.getBoundingClientRect();
-        setPosition(anchorPosition(
-          eventRect && eventRect.width > 0 && eventRect.height > 0
-            ? { top: eventRect.top - bounds.top, left: eventRect.left - bounds.left, width: eventRect.width, height: eventRect.height }
-            : { ...anchor, width: 0, height: 0 },
-          { width: bounds.width, height: bounds.height },
-          { width: panel.width || 400, height: panel.height || 320 },
-        ));
-      });
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      if (secondFrame) cancelAnimationFrame(secondFrame);
-    };
+    const panelElement = panelRef.current;
+    const parent = panelElement.parentElement;
+    const bounds = parent.getBoundingClientRect();
+    const panel = panelElement.getBoundingClientRect();
+    const eventRect = parent.querySelector<HTMLElement>(".calendar-draft-event")?.getBoundingClientRect();
+    setPosition(anchorPosition(
+      eventRect && eventRect.width > 0 && eventRect.height > 0
+        ? { top: eventRect.top - bounds.top, left: eventRect.left - bounds.left, width: eventRect.width, height: eventRect.height }
+        : { ...anchor, width: 0, height: 0 },
+      { width: bounds.width, height: bounds.height },
+      { width: panel.width || 400, height: panel.height || 320 },
+    ));
   }, [anchor?.top, anchor?.left, scheduleKey]);
 
   useEffect(() => {

@@ -6,7 +6,7 @@ import interactionPlugin from "@fullcalendar/interaction";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import zhCnLocale from "@fullcalendar/core/locales/zh-cn";
 import type {
-  DateSelectArg, DatesSetArg, DayCellContentArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg, MoreLinkArg,
+  DateSelectArg, DatesSetArg, DayCellContentArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg,
 } from "@fullcalendar/core";
 import type { Project, Task } from "../../types";
 import {
@@ -416,12 +416,6 @@ export function CalendarShell({
     );
   };
 
-  const moreLinkClick = (arg: MoreLinkArg) => {
-    calendarRef.current?.getApi().changeView("timeGridDay", arg.date);
-    onViewChange("timeGridDay");
-    return "timeGridDay";
-  };
-
   const commit = async (taskId: number, patch: ScheduleDraft | null, revert: () => void) => {
     if (!patch || !onScheduleChange) {
       revert();
@@ -559,7 +553,6 @@ export function CalendarShell({
           datesSet={datesSet}
           dateClick={dateClick}
           select={select}
-          moreLinkClick={moreLinkClick}
           dayCellClassNames={dayCellClassNames}
           dayMaxEvents={4}
           nowIndicator

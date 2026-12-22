@@ -59,7 +59,7 @@ export function GlobalCalendarView({
   const load = useCallback(async (options?: { afterSave?: boolean }) => {
     if (!range) return;
     const id = ++requestId.current;
-    setLoading(true);
+    if (!options?.afterSave) setLoading(true);
     setError("");
     try {
       const list = await api.get<Task[]>(buildCalendarRangeUrl(range.start, range.end, preferences.projectIds, preferences.hideCompleted));
@@ -75,7 +75,7 @@ export function GlobalCalendarView({
         setMessageTone("error");
       }
     } finally {
-      if (id === requestId.current) setLoading(false);
+      if (id === requestId.current && !options?.afterSave) setLoading(false);
     }
   }, [range, preferences.projectIds, preferences.hideCompleted]);
 
