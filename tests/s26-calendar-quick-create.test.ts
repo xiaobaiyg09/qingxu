@@ -75,17 +75,15 @@ describe("feat-002 S-12 空白时间轴快速创建", () => {
     expect(html).toContain('aria-label="新任务标题"');
   });
 
-  it("项目筛选放在工具栏主操作区，不再占用第二行", () => {
+  it("项目筛选放在工具栏主操作区，工具栏不再显示新建任务按钮", () => {
     const html = renderToStaticMarkup(React.createElement(CalendarToolbar, {
       filters: React.createElement("span", null, "筛选位置"),
       rangeLabel: "2026年12月21日–27日", view: "timeGridWeek",
       onPrevious: () => {}, onToday: () => {}, onNext: () => {}, onViewChange: () => {},
-      onCreateNew: () => {},
     }));
-    const viewSwitch = html.indexOf("calendar-view-switch");
-    const filter = html.indexOf("筛选位置");
-    expect(filter).toBeGreaterThan(viewSwitch);
-    expect(filter).toBeLessThan(html.indexOf("calendar-create-button"));
+    expect(html.indexOf("筛选位置")).toBeGreaterThan(html.indexOf("calendar-view-switch"));
+    expect(html).not.toContain("calendar-create-button");
+    expect(html).not.toContain(">新建任务<");
   });
 
   it("AC-1：摘要显示所选范围", () => {
