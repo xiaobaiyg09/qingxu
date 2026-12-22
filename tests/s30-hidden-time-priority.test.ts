@@ -37,6 +37,8 @@ describe("feat-002 S-14 隐藏时段与新建优先级", () => {
     const week = renderToStaticMarkup(React.createElement(CalendarShell, { ...common, view: "timeGridWeek" }));
     expect(week).toContain("calendar-hidden-summary-top");
     expect(week).toContain("calendar-hidden-summary-bottom");
+    expect(week).toContain("calendar-hidden-continuation-top");
+    expect(week).toContain("calendar-hidden-continuation-bottom");
     expect(week).not.toContain("calendar-hidden-band");
     expect(week).toContain("00:00");
     expect(week).toContain("08:00");
@@ -46,6 +48,7 @@ describe("feat-002 S-14 隐藏时段与新建优先级", () => {
     expect(week).not.toContain("calendar-axis-range");
     const month = renderToStaticMarkup(React.createElement(CalendarShell, { ...common, view: "dayGridMonth" }));
     expect(month).not.toContain("calendar-hidden-summary");
+    expect(month).not.toContain("calendar-hidden-continuation");
   });
 
   it("新建任务弹窗恢复优先级循环：无 → 低 → 中 → 高 → 无", () => {
