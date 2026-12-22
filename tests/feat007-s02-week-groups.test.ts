@@ -31,4 +31,11 @@ describe("feat-007 S-02 清单与项目分组", () => {
     expect(groups[0]).toMatchObject({ label: "容器 #99", containerId: 99 });
     expect(groups[0].tasks.map((entry) => entry.id)).toEqual([5]);
   });
+
+  it("当前时间轴范围无任务的清单和项目不占用空行", () => {
+    const groups = buildWeekTimelineGroups([task(6, 11, "2026-12-21")], [
+      project(11, "list", "工作"), project(12, "project", "暂无排期"),
+    ]);
+    expect(groups.map((group) => group.label)).toEqual(["工作"]);
+  });
 });
