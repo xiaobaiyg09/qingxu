@@ -62,16 +62,19 @@ export function ProjectDetailView({
   const load = () => {
     if (!id) return;
     setProjectError(false);
-    api.get<Project>(`/api/projects/${id}`).then(setProject).catch(() => { setProject(null); setProjectError(true); });
-    api.get<Task[]>(`/api/tasks?project_id=${id}`).then((list) => {
-      setTasks(list);
-      list.forEach((t) => loadSubtaskProgress(t.id));
-    }).catch(() => {});
-    api.get<{ percent: number }>(`/api/projects/${id}/progress`).then((r) => setProgress(r.percent)).catch(() => {});
-    api.get<{ stuck: boolean }>(`/api/projects/${id}/stuck`).then((r) => setStuck(r.stuck)).catch(() => {});
-    api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
-    api.get<Stakeholder[]>(`/api/projects/${id}/stakeholders`).then(setStakeholders).catch(() => {});
-    api.get<ProgressLog[]>(`/api/projects/${id}/progress-logs`).then(setProgressLogs).catch(() => {});
+    api.get<Project>(`/api/projects/${id}`).then((loaded) => {
+      if (loaded.kind === "list") { navigate(`/list/${loaded.id}`, { replace: true }); return; }
+      setProject(loaded);
+      api.get<Task[]>(`/api/tasks?project_id=${id}`).then((list) => {
+        setTasks(list);
+        list.forEach((t) => loadSubtaskProgress(t.id));
+      }).catch(() => {});
+      api.get<{ percent: number }>(`/api/projects/${id}/progress`).then((r) => setProgress(r.percent)).catch(() => {});
+      api.get<{ stuck: boolean }>(`/api/projects/${id}/stuck`).then((r) => setStuck(r.stuck)).catch(() => {});
+      api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
+      api.get<Stakeholder[]>(`/api/projects/${id}/stakeholders`).then(setStakeholders).catch(() => {});
+      api.get<ProgressLog[]>(`/api/projects/${id}/progress-logs`).then(setProgressLogs).catch(() => {});
+    }).catch(() => { setProject(null); setProjectError(true); });
   };
 
   const loadSubtaskProgress = (taskId: number) => {

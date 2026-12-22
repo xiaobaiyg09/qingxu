@@ -177,7 +177,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     if (!existing) return reply.code(404).send({ error: "not found" });
 
     const body = req.body as Record<string, unknown>;
-    const error = appearanceError(body);
+    const error = containerBodyError(body);
     if (error) return reply.code(400).send({ error });
     if ("next_action_task_id" in body) {
       const naError = nextActionError(Number(id), body.next_action_task_id);
@@ -196,7 +196,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     for (const key of allowed) {
       if (key in body) {
         fields.push(`${key}=?`);
-        values.push(body[key] ?? null);
+        values.push(key === "group_name" ? (typeof body[key] === "string" ? body[key].trim() || null : null) : body[key] ?? null);
       }
     }
     fields.push("updated_at=?");

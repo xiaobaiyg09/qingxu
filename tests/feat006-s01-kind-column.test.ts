@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -32,7 +32,8 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
       return { dir: d, dbPath: join(d, "app.sqlite") };
     });
     const db = new Database(dbPath);
-    initDb(db); // 现状 schema = user_version 3
+    initDb(db);
+    db.exec("ALTER TABLE projects DROP COLUMN kind; PRAGMA user_version = 3;");
     db.prepare(
       "INSERT INTO projects(name, color, group_name, status, goal, notes, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?)"
     ).run("旧项目", "#0090FF", "工作项目", "active", "goal 内容", "notes 内容", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z");
@@ -44,7 +45,15 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     expect(reopened.pragma("user_version", { simple: true })).toBe(4);
     const row = reopened.prepare("SELECT name, group_name, goal, kind FROM projects").get() as { name: string; group_name: string; goal: string; kind: string };
     expect(row).toEqual({ name: "旧项目", group_name: "工作项目", goal: "goal 内容", kind: "project" });
+    await initializeDatabase(reopened, dbPath, true);
     reopened.close();
+    const backups = (await readdir(join(dir, "backups"))).filter((name) => name.endsWith(".bak"));
+    expect(backups).toHaveLength(1);
+    const backup = new Database(join(dir, "backups", backups[0]), { readonly: true });
+    expect(backup.pragma("user_version", { simple: true })).toBe(3);
+    expect((backup.prepare("PRAGMA table_info(projects)").all() as { name: string }[]).some((column) => column.name === "kind")).toBe(false);
+    expect(backup.prepare("SELECT name FROM projects").pluck().get()).toBe("旧项目");
+    backup.close();
   });
 
   it("AC-1b：版本4重复启动不重复迁移", async () => {

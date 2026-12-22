@@ -16,12 +16,14 @@ export function Sidebar({
   tags,
   onTagsChanged,
   onProjectsChanged,
+  onListDeleted,
 }: {
   projects: Project[];
   tasks: Task[];
   tags: Tag[];
   onTagsChanged: () => void | Promise<void>;
   onProjectsChanged?: () => void;
+  onListDeleted?: (id: number) => void;
 }) {
   const { sidebarCollapsed, toggleSidebar, creatingProject, startCreateProject } = useLayout();
   const location = useLocation();
@@ -90,6 +92,8 @@ export function Sidebar({
     if (!window.confirm(`确定删除清单「${list.name}」？其下任务将一并删除。`)) return;
     await api.delete(`/api/projects/${list.id}`);
     onProjectsChanged?.();
+    setListForm((form) => form.editing === list.id ? { ...form, open: false } : form);
+    onListDeleted?.(list.id);
   };
 
   return (
@@ -135,6 +139,7 @@ export function Sidebar({
           </div>
           {listForm.open && (
             <ListForm
+              key={listForm.editing ?? "new"}
               initial={listForm}
               onCancel={() => setListForm((f) => ({ ...f, open: false }))}
               onSaved={() => { setListForm((f) => ({ ...f, open: false })); onProjectsChanged?.(); }}

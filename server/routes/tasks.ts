@@ -95,7 +95,9 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       // 默认只返回顶层任务，子任务跟随父任务折叠（PRD 假设4）
       conds.push("parent_id IS NULL");
     }
-    if (filter === "today") {
+    if (filter === "inbox") {
+      conds.push("project_id IS NULL");
+    } else if (filter === "today") {
       const today = localToday();
       addScheduleRangeCondition(conds, params, today, today);
     } else if (filter === "week") {

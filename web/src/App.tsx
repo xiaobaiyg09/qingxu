@@ -20,6 +20,7 @@ export function App() {
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [projectsError, setProjectsError] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [taskRevision, setTaskRevision] = useState(0);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -71,11 +72,15 @@ export function App() {
     <LayoutContext.Provider value={layout}>
       <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${creatingProject ? " creating-project" : ""}`} style={projectTheme(color) as CSSProperties}>
         <IconSprite />
-        <Sidebar projects={projects} tasks={allTasks} tags={tags} onTagsChanged={loadTags} onProjectsChanged={loadProjects} />
+        <Sidebar projects={projects} tasks={allTasks} tags={tags} onTagsChanged={loadTags} onProjectsChanged={loadProjects} onListDeleted={(id) => {
+          loadAllTasks();
+          setTaskRevision((value) => value + 1);
+          if (location.pathname === `/list/${id}`) navigate("/all");
+        }} />
 
         <main className="main-content">
-          <Routes>
-            <Route path="/inbox" element={<ListView title="收集箱" filter="" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
+          <Routes key={taskRevision}>
+            <Route path="/inbox" element={<ListView title="收集箱" filter="inbox" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/today" element={<ListView title="今天" filter="today" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/week" element={<ListView title="本周" filter="week" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/all" element={<ListView title="所有" filter="all" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
