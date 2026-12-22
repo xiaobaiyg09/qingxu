@@ -7,15 +7,12 @@ import { TaskDatePicker } from "./calendar/TaskDatePicker";
 import { formatScheduleSummary } from "../calendar/formatSchedule";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
 import { toLocalDateString } from "../localDate";
-import { nextTaskPriority, TASK_PRIORITY_ICON, TASK_PRIORITY_LABEL } from "../taskPriority";
+import { PriorityMenu } from "./PriorityMenu";
 import { anchorPosition, type CalendarAnchor } from "../calendar/popoverPosition";
 import {
   closeSchedulePicker, createScheduleSync, detailStateFromTask, observeScheduleProps, saveScheduleLocally,
   scheduleFingerprint,
 } from "./taskDetailState";
-
-const PRIORITY_ICON = TASK_PRIORITY_ICON;
-const PRIORITY_LABEL = TASK_PRIORITY_LABEL;
 
 // 任务详情面板（滴答结构：header 工具栏 → 标题 → 正文 → 清单/标签 → 子任务）
 export function TaskDetailPanel({
@@ -146,12 +143,6 @@ export function TaskDetailPanel({
     await saveField({ status: done ? "todo" : "done" });
   };
 
-  const cyclePriority = async () => {
-    const next = nextTaskPriority(priority);
-    setPriority(next);
-    await saveField({ priority: next });
-  };
-
   const addTag = async () => {
     if (!newTag.trim()) return;
     const t = await api.post<Tag>("/api/tags", { name: newTag.trim() });
@@ -270,9 +261,7 @@ export function TaskDetailPanel({
           )}
         </div>
 
-        <button className="td-bar-btn td-priority" title={`优先级：${PRIORITY_LABEL[priority]}`} onClick={cyclePriority}>
-          <Icon name={PRIORITY_ICON[priority]} />
-        </button>
+        <PriorityMenu priority={priority} onChange={(next) => { setPriority(next); void saveField({ priority: next }); }} />
       </div>
 
       {/* 标题（19px 粗体，可编辑） */}

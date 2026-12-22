@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { projectDetailTheme, projectTheme } from "../projectTheme";
 import { api } from "../api";
@@ -50,6 +50,8 @@ export function ProjectDetailView({
   const [quickAdd, setQuickAdd] = useState("");
   const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
   const [showStatusMenu, setShowStatusMenu] = useState(false);
+  const statusMenuRef = useRef<HTMLDivElement>(null);
+  const statusButtonRef = useRef<HTMLButtonElement>(null);
   // 项目信息区：标签页（feat-005：概览默认）
   const [infoTab, setInfoTab] = useState<InfoTab>("overview");
   // 项目管理数据提到父级，便于在标签上显示计数
@@ -85,7 +87,26 @@ export function ProjectDetailView({
       .catch(() => {});
   };
 
-  useEffect(() => { setExpandedId(null); setDetailAnchor(null); load(); }, [id]);
+  useEffect(() => { setExpandedId(null); setDetailAnchor(null); setShowStatusMenu(false); load(); }, [id]);
+
+  useEffect(() => {
+    if (!showStatusMenu) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!statusMenuRef.current?.contains(event.target as Node)) setShowStatusMenu(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setShowStatusMenu(false);
+      statusButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape, true);
+    };
+  }, [showStatusMenu]);
 
   const notify = () => onChanged?.();
   const selectedTask = tasks.find((task) => task.id === expandedId) ?? null;
@@ -170,9 +191,34 @@ export function ProjectDetailView({
         <div className="project-identity-copy">
           <div className="project-identity-title">
             <h1>{project.name}</h1>
-            <button className="project-status" onClick={() => setShowStatusMenu(!showStatusMenu)}>
-              {STATUS_LABEL[project.status]} <span className="meta-arrow">▾</span>
-            </button>
+            <div className="project-status-control" ref={statusMenuRef}>
+              <button
+                ref={statusButtonRef}
+                type="button"
+                className="project-status"
+                aria-haspopup="menu"
+                aria-expanded={showStatusMenu}
+                onClick={() => setShowStatusMenu((value) => !value)}
+              >
+                {STATUS_LABEL[project.status]} <span className="meta-arrow" aria-hidden="true">▾</span>
+              </button>
+              {showStatusMenu && (
+                <div className="project-status-menu" role="menu" aria-label="项目状态">
+                  {Object.entries(STATUS_LABEL).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={project.status === key}
+                      onClick={() => void changeStatus(key)}
+                    >
+                      <span>{label}</span>
+                      <span className="project-status-check" aria-hidden="true">{project.status === key ? "✓" : ""}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <span className="meta-text">进度 {progress}%</span>
             {stuck && (
               <span className="stuck-badge">
@@ -183,17 +229,6 @@ export function ProjectDetailView({
           {project.goal && <div className="project-summary-preview"><p dangerouslySetInnerHTML={{ __html: renderMarkdown(project.goal) }} /><div className="project-summary-popover" role="tooltip" dangerouslySetInnerHTML={{ __html: renderMarkdown(project.goal) }} /></div>}
         </div>
       </div>
-
-      {/* 状态下拉 */}
-      {showStatusMenu && (
-        <div className="status-menu">
-          {Object.entries(STATUS_LABEL).map(([key, label]) => (
-            <button key={key} className={`filter-tab${project.status === key ? " active" : ""}`} onClick={() => changeStatus(key)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* 项目信息区：项目概览 / 待办 / 进展记录 —— 标签页切换 */}
       <div className="project-info">

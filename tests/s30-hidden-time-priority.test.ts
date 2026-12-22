@@ -8,7 +8,7 @@ import {
   DEFAULT_HIDDEN_AFTER_HOUR, DEFAULT_HIDDEN_BEFORE_HOUR, HIDDEN_HOUR_HEIGHT,
   hiddenHourAfterDrag, hiddenTimeGridRange, hourAlignedScrollTime,
 } from "../web/src/calendar/hiddenTimeRange";
-import { nextTaskPriority } from "../web/src/taskPriority";
+import { TASK_PRIORITY_MENU_OPTIONS } from "../web/src/taskPriority";
 import { selectionToSchedule } from "../web/src/calendar/quickCreate";
 
 describe("feat-002 S-14 隐藏时段与新建优先级", () => {
@@ -52,16 +52,15 @@ describe("feat-002 S-14 隐藏时段与新建优先级", () => {
     expect(month).not.toContain("calendar-hidden-continuation");
   });
 
-  it("新建任务弹窗恢复优先级循环：无 → 低 → 中 → 高 → 无", () => {
-    expect(nextTaskPriority("none")).toBe("low");
-    expect(nextTaskPriority("low")).toBe("medium");
-    expect(nextTaskPriority("medium")).toBe("high");
-    expect(nextTaskPriority("high")).toBe("none");
+  it("新建任务弹窗提供优先级选择菜单：高 → 中 → 低 → 无", () => {
+    expect(TASK_PRIORITY_MENU_OPTIONS).toEqual(["high", "medium", "low", "none"]);
     const html = renderToStaticMarkup(React.createElement(CalendarDraftPanel, {
       initialSchedule: selectionToSchedule({ start: "2026-12-22T09:00", end: "2026-12-22T09:15" }),
       projects: [], onCreate: async () => true, onClose: () => {},
     }));
     expect(html).toContain('aria-label="新任务优先级：无"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
     expect(html).toContain("td-priority");
   });
 

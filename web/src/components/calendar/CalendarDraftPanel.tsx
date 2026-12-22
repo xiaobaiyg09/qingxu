@@ -7,7 +7,7 @@ import { toLocalDateString } from "../../localDate";
 import { Icon } from "../../icons/Icon";
 import { TaskDatePicker } from "./TaskDatePicker";
 import { anchorPosition, type CalendarAnchor } from "../../calendar/popoverPosition";
-import { nextTaskPriority, TASK_PRIORITY_ICON, TASK_PRIORITY_LABEL } from "../../taskPriority";
+import { PriorityMenu } from "../PriorityMenu";
 
 // 用排期草稿构造只读任务外壳，供 TaskDatePicker 复用同一套日期规则。
 function draftTask(schedule: ScheduleDraft): Task {
@@ -136,15 +136,7 @@ export function CalendarDraftPanel({
             panelRef.current?.closest(".project-detail") ?? panelRef.current?.closest(".main-content") ?? document.body,
           )}
         </div>
-        <button
-          type="button"
-          className="td-bar-btn td-priority"
-          title={`优先级：${TASK_PRIORITY_LABEL[priority]}`}
-          aria-label={`新任务优先级：${TASK_PRIORITY_LABEL[priority]}`}
-          onClick={() => setPriority(nextTaskPriority)}
-        >
-          <Icon name={TASK_PRIORITY_ICON[priority]} />
-        </button>
+        <PriorityMenu priority={priority} onChange={setPriority} ariaLabelPrefix="新任务优先级" />
       </div>
 
       <div className="td-caption">
