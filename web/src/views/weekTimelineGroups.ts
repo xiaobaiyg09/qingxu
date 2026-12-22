@@ -28,7 +28,7 @@ export function buildWeekTimelineGroups(tasks: Task[], containers: Project[]): W
     kind: container.kind,
     containerId: container.id,
     tasks: tasks.filter((task) => task.project_id === container.id && task.start_date != null),
-  }));
+  })).filter((group) => group.tasks.length > 0);
   const unassigned = tasks.filter((task) => task.project_id == null && task.start_date != null);
   if (unassigned.length) groups.push({ key: "unassigned", label: "未归属", kind: "unassigned", containerId: null, tasks: unassigned });
   const knownIds = new Set(containers.map((container) => container.id));
