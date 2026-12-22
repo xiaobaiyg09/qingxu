@@ -3766,10 +3766,11 @@ body {
 .project-detail.calendar-focused .view-tabs { padding: 4px 0; }
 .project-detail.calendar-focused .view-tabs .filter-tab { min-height: 28px; padding: 5px 12px; }
 .project-detail.calendar-focused .project-task-workspace { border: 0; border-radius: 0; }
-.project-calendar .calendar-toolbar { min-height: 0; padding: 10px 10px 8px; gap: 8px 12px; }
+.project-calendar .calendar-toolbar { min-height: 0; padding: 8px 12px 6px; gap: 8px 12px; border-bottom: 0; }
 .project-calendar .calendar-eyebrow { display: none; }
-.project-calendar .calendar-title-block > strong { font-size: 22px; }
+.project-calendar .calendar-title-block > strong { font-size: 17px; letter-spacing: -.02em; }
 .project-calendar .calendar-canvas { padding: 0; }
+.project-calendar .calendar-canvas .fc-scrollgrid { border: 0; }
 
 /* 日历共用明亮纸面；项目只用今天列与外层界面保留主题识别。 */
 .calendar-canvas { --calendar-grid-surface: #fff; --calendar-grid-today: #f4f8f3; --calendar-grid-line: #e7ece7; }
