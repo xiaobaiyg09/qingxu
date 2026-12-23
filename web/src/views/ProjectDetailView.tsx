@@ -61,24 +61,41 @@ export function ProjectDetailView({
   const [nextActionSaving, setNextActionSaving] = useState(false);
   const [nextActionError, setNextActionError] = useState("");
   const [projectError, setProjectError] = useState(false);
+  const [switchingProject, setSwitchingProject] = useState(false);
+  const loadSequence = useRef(0);
   useEffect(() => { setProjectTheme(project); return () => setProjectTheme(null); }, [project, setProjectTheme]);
 
-  const load = () => {
+  const load = async () => {
     if (!id) return;
+    const sequence = ++loadSequence.current;
     setProjectError(false);
-    api.get<Project>(`/api/projects/${id}`).then((loaded) => {
+    setSwitchingProject(true);
+    try {
+      const [loaded, loadedTasks, loadedProgress, loadedStuck, loadedProjects, loadedStakeholders, loadedLogs] = await Promise.all([
+        api.get<Project>(`/api/projects/${id}`),
+        api.get<Task[]>(`/api/tasks?project_id=${id}`),
+        api.get<{ percent: number }>(`/api/projects/${id}/progress`),
+        api.get<{ stuck: boolean }>(`/api/projects/${id}/stuck`),
+        api.get<Project[]>("/api/projects"),
+        api.get<Stakeholder[]>(`/api/projects/${id}/stakeholders`),
+        api.get<ProgressLog[]>(`/api/projects/${id}/progress-logs`),
+      ]);
+      if (sequence !== loadSequence.current) return;
       if (loaded.kind === "list") { navigate(`/list/${loaded.id}`, { replace: true }); return; }
       setProject(loaded);
-      api.get<Task[]>(`/api/tasks?project_id=${id}`).then((list) => {
-        setTasks(list);
-        list.forEach((t) => loadSubtaskProgress(t.id));
-      }).catch(() => {});
-      api.get<{ percent: number }>(`/api/projects/${id}/progress`).then((r) => setProgress(r.percent)).catch(() => {});
-      api.get<{ stuck: boolean }>(`/api/projects/${id}/stuck`).then((r) => setStuck(r.stuck)).catch(() => {});
-      api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
-      api.get<Stakeholder[]>(`/api/projects/${id}/stakeholders`).then(setStakeholders).catch(() => {});
-      api.get<ProgressLog[]>(`/api/projects/${id}/progress-logs`).then(setProgressLogs).catch(() => {});
-    }).catch(() => { setProject(null); setProjectError(true); });
+      setTasks(loadedTasks);
+      setProgress(loadedProgress.percent);
+      setStuck(loadedStuck.stuck);
+      setProjects(loadedProjects);
+      setStakeholders(loadedStakeholders);
+      setProgressLogs(loadedLogs);
+      setSubtaskMap({});
+      loadedTasks.forEach((t) => loadSubtaskProgress(t.id));
+    } catch {
+      if (sequence === loadSequence.current) setProjectError(true);
+    } finally {
+      if (sequence === loadSequence.current) setSwitchingProject(false);
+    }
   };
 
   const loadSubtaskProgress = (taskId: number) => {
@@ -152,6 +169,8 @@ export function ProjectDetailView({
 
   return (
     <div className={`project-detail${infoTab === "todo" && view === "calendar" ? " calendar-focused" : ""}`} style={projectDetailTheme(project.color) as CSSProperties}>
+      {switchingProject && <div className="project-switching-indicator" role="status">正在切换项目…</div>}
+      {projectError && <div className="project-switch-error" role="alert">项目切换失败，仍显示上一个项目。<button className="btn" onClick={load}>重试</button></div>}
       {/* 顶部工具栏（滴答 tl-bar） */}
       <div className="topbar">
         <button
