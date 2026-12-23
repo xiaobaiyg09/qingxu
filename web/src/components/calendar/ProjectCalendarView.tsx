@@ -122,6 +122,7 @@ export function ProjectCalendarView({
             onRangeChange={(start, end) => setRange((current) => current?.start === start && current?.end === end ? current : { start, end })}
             onActiveDateChange={setActiveDate}
             onScheduleChange={saveSchedule}
+            onTaskDeleted={() => void load({ afterSave: true })}
             onSelectRange={(next) => { onStartDraft?.(); setDateDraft(null); setDateAnchor(null); setSelection(next); }}
             onSelectDate={(date, anchor) => { onStartDraft?.(); setSelection(null); setDateDraft(date); setDateAnchor(anchor ?? null); }}
             draftSchedule={selection

@@ -2178,6 +2178,31 @@ a {
   outline: none;
 }
 
+.task-context-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 132px;
+  padding: 5px;
+  border: 1px solid var(--pd-border-strong, #d4e2de);
+  border-radius: 9px;
+  background: var(--pd-surface-strong, #fff);
+  box-shadow: 0 10px 28px #203d3324;
+}
+
+.task-context-menu button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #b42318;
+  text-align: left;
+  cursor: pointer;
+}
+
+.task-context-menu button:hover,
+.task-context-menu button:focus-visible { background: #fff1f0; outline: none; }
+
 .priority-menu button[aria-checked="true"] {
   background: var(--pd-accent-soft, #e6f3ee);
   color: var(--pd-accent-strong, #285e4e);

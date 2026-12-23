@@ -405,7 +405,7 @@ function ProgressPanel({
       ) : (
         logs.map((l) => (
           <div key={l.id} className="timeline-item">
-            <div className="date">{l.date}</div>
+            <div className="date">{l.created_at.replace("T", " ").slice(0, 19)}</div>
             <p>{l.content}{l.auto_generated === 1 && <span className="progress-auto-badge">自动</span>}</p>
           </div>
         ))

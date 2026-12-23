@@ -52,6 +52,8 @@ export function TaskDetailPanel({
   const [subtasks, setSubtasks] = useState<Task[]>([]);
   const [newSubtask, setNewSubtask] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [taskMenu, setTaskMenu] = useState<{ x: number; y: number } | null>(null);
+  const taskMenuRef = useRef<HTMLDivElement>(null);
   const dateButtonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [calculatedFloatingStyle, setCalculatedFloatingStyle] = useState<import("react").CSSProperties>();
@@ -220,6 +222,26 @@ export function TaskDetailPanel({
     onChanged();
   };
 
+  const removeTask = async () => {
+    await api.delete(`/api/tasks/${task.id}`);
+    onChanged();
+    onClose?.();
+  };
+
+  useEffect(() => {
+    if (!taskMenu) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!taskMenuRef.current?.contains(event.target as Node)) setTaskMenu(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setTaskMenu(null); };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [taskMenu]);
+
   return (
     <div
       className={`inline-detail${docked ? " docked" : ""}${floating ? " floating" : ""}`}
@@ -228,6 +250,7 @@ export function TaskDetailPanel({
       ref={panelRef}
       style={calculatedFloatingStyle ?? panelStyle}
       onClick={(e) => e.stopPropagation()}
+      onContextMenu={(event) => { event.preventDefault(); setTaskMenu({ x: event.clientX, y: event.clientY }); }}
     >
       {/* header 工具栏：完成态 + 日期 + 优先级（滴答 td-bar） */}
       <div className="td-bar">
@@ -263,6 +286,9 @@ export function TaskDetailPanel({
 
         <PriorityMenu priority={priority} onChange={(next) => { setPriority(next); void saveField({ priority: next }); }} />
       </div>
+      {taskMenu && <div ref={taskMenuRef} className="task-context-menu" role="menu" style={{ left: taskMenu.x, top: taskMenu.y }}>
+        <button type="button" role="menuitem" onClick={() => void removeTask()}>删除任务</button>
+      </div>}
 
       {/* 标题（19px 粗体，可编辑） */}
       <div className="td-caption">

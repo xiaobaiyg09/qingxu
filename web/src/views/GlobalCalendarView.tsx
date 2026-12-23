@@ -165,6 +165,7 @@ export function GlobalCalendarView({
                 }}
                 onActiveDateChange={setActiveDate}
                 onScheduleChange={saveSchedule}
+                onTaskDeleted={() => void load({ afterSave: true })}
                 onSelectRange={(next) => { setSelectedTaskId(null); setDetailAnchor(null); setDateDraft(null); setDateAnchor(null); setSelection(next); }}
                 onSelectDate={(date, anchor) => { setSelectedTaskId(null); setDetailAnchor(null); setSelection(null); setDateDraft(date); setDateAnchor(anchor ?? null); }}
                 draftSchedule={draftSchedule}

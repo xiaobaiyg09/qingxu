@@ -7,7 +7,7 @@ import { CalendarShell } from "../web/src/components/calendar/CalendarShell";
 import {
   DRAFT_EVENT_ID, buildCalendarEvents, calendarViewOptions, draftToCalendarEvent, eventAriaLabel,
 } from "../web/src/calendar/calendarConfig";
-import { ALL_DAY_HEIGHT_DEFAULT, ALL_DAY_HEIGHT_MAX, ALL_DAY_HEIGHT_MIN, allDayHeightAfterDrag, clampAllDayHeight } from "../web/src/calendar/allDayResize";
+import { ALL_DAY_HEIGHT_DEFAULT, ALL_DAY_HEIGHT_MAX, ALL_DAY_HEIGHT_MIN, allDayHeightAfterDrag, clampAllDayHeight, loadAllDayHeight, saveAllDayHeight } from "../web/src/calendar/allDayResize";
 import { anchorPosition } from "../web/src/calendar/popoverPosition";
 
 function task(overrides: Partial<Task>): Task {
@@ -26,6 +26,15 @@ const projects: Project[] = [{
 }];
 
 describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
+  it("保存并恢复浏览器中的全天区域高度", () => {
+    const values = new Map<string, string>();
+    const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value) };
+    expect(loadAllDayHeight(storage)).toBe(ALL_DAY_HEIGHT_DEFAULT);
+    saveAllDayHeight(storage, 132);
+    expect(loadAllDayHeight(storage)).toBe(132);
+    values.set("calendar.allDayHeight", "999");
+    expect(loadAllDayHeight(storage)).toBe(ALL_DAY_HEIGHT_DEFAULT);
+  });
   it("AC-1/4：只转换有排期任务并保留项目、完成态和精确分钟", () => {
     const events = buildCalendarEvents([
       task({ id: 1, title: "无排期" }),

@@ -9,6 +9,7 @@ import type {
   DateSelectArg, DatesSetArg, DayCellContentArg, EventChangeArg, EventClickArg, EventDropArg, EventMountArg,
 } from "@fullcalendar/core";
 import type { Project, Task } from "../../types";
+import { api as http } from "../../api";
 import {
   DRAFT_EVENT_ID, buildCalendarEvents, calendarViewOptions, draftToCalendarEvent, eventAriaLabel,
   isDraftOnDate, type CalendarViewName,
@@ -20,7 +21,7 @@ import { allDayDropToTimed, timedDropToAllDay } from "../../calendar/allDayConve
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import type { CalendarAnchor } from "../../calendar/popoverPosition";
 import { calendarScrollAnchor, calendarViewFromShortcut } from "../../calendar/calendarInteractions";
-import { ALL_DAY_HEIGHT_DEFAULT, allDayHeightAfterDrag, clampAllDayHeight } from "../../calendar/allDayResize";
+import { ALL_DAY_HEIGHT_DEFAULT, allDayHeightAfterDrag, clampAllDayHeight, loadAllDayHeight, saveAllDayHeight } from "../../calendar/allDayResize";
 import {
   DEFAULT_HIDDEN_AFTER_HOUR, DEFAULT_HIDDEN_BEFORE_HOUR, HIDDEN_HOUR_HEIGHT,
   hiddenHourAfterDrag, hiddenTimeGridRange, hourAlignedScrollTime, type HiddenTimeEdge,
@@ -33,7 +34,7 @@ function toLocalDateTime(value: Date): string {
 }
 
 export function CalendarShell({
-  toolbarLeading, toolbarFilters, tasks, projects, view, activeDate, onViewChange, onOpen, onRangeChange, onActiveDateChange,
+  toolbarLeading, toolbarFilters, tasks, projects, view, activeDate, onViewChange, onOpen, onRangeChange, onActiveDateChange, onTaskDeleted,
   onScheduleChange,
   onSelectRange,
   onSelectDate,
@@ -51,6 +52,7 @@ export function CalendarShell({
   onOpen: (taskId: number) => void;
   onRangeChange?: (start: string, endInclusive: string) => void;
   onActiveDateChange?: (date: string) => void;
+  onTaskDeleted?: () => void;
   onScheduleChange?: (taskId: number, patch: ScheduleDraft) => Promise<boolean>;
   onSelectRange?: (selection: { start: string; end: string; anchor?: Pick<CalendarAnchor, "top" | "left"> }) => void;
   onSelectDate?: (date: string, anchor?: Pick<CalendarAnchor, "top" | "left">) => void;
@@ -63,7 +65,7 @@ export function CalendarShell({
   const [rangeLabel, setRangeLabel] = useState("");
   const savingRef = useRef(new Set<number>());
   const draggingRef = useRef(false);
-  const [allDayHeight, setAllDayHeight] = useState(ALL_DAY_HEIGHT_DEFAULT);
+  const [allDayHeight, setAllDayHeight] = useState(() => typeof localStorage === "undefined" ? ALL_DAY_HEIGHT_DEFAULT : loadAllDayHeight(localStorage));
   const [resizingAllDay, setResizingAllDay] = useState(false);
   const allDayDragRef = useRef<{ startY: number; startHeight: number } | null>(null);
   const [hiddenBefore, setHiddenBefore] = useState(DEFAULT_HIDDEN_BEFORE_HOUR);
@@ -71,6 +73,24 @@ export function CalendarShell({
   const [adjustingHidden, setAdjustingHidden] = useState(false);
   const [hiddenAdjustFocus, setHiddenAdjustFocus] = useState<HiddenTimeEdge>("top");
   const [draggingHiddenEdge, setDraggingHiddenEdge] = useState<HiddenTimeEdge | null>(null);
+  const [eventMenu, setEventMenu] = useState<{ id: number; x: number; y: number } | null>(null);
+  const eventMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!eventMenu) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!eventMenuRef.current?.contains(event.target as Node)) setEventMenu(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setEventMenu(null); };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [eventMenu]);
+  useEffect(() => {
+    if (typeof localStorage !== "undefined") saveAllDayHeight(localStorage, allDayHeight);
+  }, [allDayHeight]);
   const hiddenDragRef = useRef<{ edge: HiddenTimeEdge; startY: number; startHour: number; otherHour: number } | null>(null);
   const events = useMemo(() => {
     const list = buildCalendarEvents(tasks, projects);
@@ -274,6 +294,10 @@ export function CalendarShell({
     arg.el.setAttribute("role", "button");
     arg.el.setAttribute("aria-label", eventAriaLabel(event));
     arg.el.title = eventAriaLabel(event);
+    arg.el.oncontextmenu = (nativeEvent) => {
+      nativeEvent.preventDefault();
+      setEventMenu({ id: Number(arg.event.id), x: nativeEvent.clientX, y: nativeEvent.clientY });
+    };
   };
 
   const startAllDayResize = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -554,7 +578,7 @@ export function CalendarShell({
           dateClick={dateClick}
           select={select}
           dayCellClassNames={dayCellClassNames}
-          dayMaxEvents={4}
+          dayMaxEvents={Math.max(1, Math.floor((allDayHeight - 22) / 25))}
           nowIndicator
           dayHeaderContent={(arg) => arg.view.type === "dayGridMonth" ? arg.text : <span className="calendar-column-heading"><span>{["周日", "周一", "周二", "周三", "周四", "周五", "周六"][arg.date.getDay()]}</span><strong>{arg.date.getDate()}</strong></span>}
           slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
@@ -562,6 +586,12 @@ export function CalendarShell({
           scrollTime={collapsedScrollTime()}
           {...options}
         />
+        {eventMenu && <div ref={eventMenuRef} className="task-context-menu" role="menu" style={{ left: eventMenu.x, top: eventMenu.y }}>
+          <button type="button" role="menuitem" onClick={() => {
+            void http.delete(`/api/tasks/${eventMenu.id}`).then(() => onTaskDeleted?.());
+            setEventMenu(null);
+          }}>删除任务</button>
+        </div>}
         {view !== "dayGridMonth" && adjustingHidden && (
           <>
             <div className="calendar-hidden-shade calendar-hidden-shade-top" aria-hidden="true" />

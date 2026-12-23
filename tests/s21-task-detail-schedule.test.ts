@@ -25,6 +25,7 @@ describe("feat-002 S-07 任务详情排期接入", () => {
       ...({ tags: [], onTagsChanged: () => {} } as Record<string, unknown>),
     }));
     expect(html).toContain('aria-label="关闭任务详情"');
+    expect(html).not.toContain('class="td-task-delete"');
   });
 
   it("AC-1：摘要覆盖无排期、全天与跨日时间段", () => {
