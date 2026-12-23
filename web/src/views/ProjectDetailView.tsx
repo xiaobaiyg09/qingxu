@@ -71,26 +71,28 @@ export function ProjectDetailView({
     setProjectError(false);
     setSwitchingProject(true);
     try {
-      const [loaded, loadedTasks, loadedProgress, loadedStuck, loadedProjects, loadedStakeholders, loadedLogs] = await Promise.all([
+      const [loaded, loadedTasks] = await Promise.all([
         api.get<Project>(`/api/projects/${id}`),
         api.get<Task[]>(`/api/tasks?project_id=${id}`),
-        api.get<{ percent: number }>(`/api/projects/${id}/progress`),
-        api.get<{ stuck: boolean }>(`/api/projects/${id}/stuck`),
-        api.get<Project[]>("/api/projects"),
-        api.get<Stakeholder[]>(`/api/projects/${id}/stakeholders`),
-        api.get<ProgressLog[]>(`/api/projects/${id}/progress-logs`),
       ]);
       if (sequence !== loadSequence.current) return;
       if (loaded.kind === "list") { navigate(`/list/${loaded.id}`, { replace: true }); return; }
       setProject(loaded);
       setTasks(loadedTasks);
-      setProgress(loadedProgress.percent);
-      setStuck(loadedStuck.stuck);
-      setProjects(loadedProjects);
-      setStakeholders(loadedStakeholders);
-      setProgressLogs(loadedLogs);
+      setProgress(0);
+      setStuck(false);
+      setStakeholders([]);
+      setProgressLogs([]);
       setSubtaskMap({});
       loadedTasks.forEach((t) => loadSubtaskProgress(t.id));
+      setSwitchingProject(false);
+      void Promise.allSettled([
+        api.get<{ percent: number }>(`/api/projects/${id}/progress`).then((value) => { if (sequence === loadSequence.current) setProgress(value.percent); }),
+        api.get<{ stuck: boolean }>(`/api/projects/${id}/stuck`).then((value) => { if (sequence === loadSequence.current) setStuck(value.stuck); }),
+        api.get<Project[]>("/api/projects").then((value) => { if (sequence === loadSequence.current) setProjects(value); }),
+        api.get<Stakeholder[]>(`/api/projects/${id}/stakeholders`).then((value) => { if (sequence === loadSequence.current) setStakeholders(value); }),
+        api.get<ProgressLog[]>(`/api/projects/${id}/progress-logs`).then((value) => { if (sequence === loadSequence.current) setProgressLogs(value); }),
+      ]);
     } catch {
       if (sequence === loadSequence.current) setProjectError(true);
     } finally {
