@@ -74,7 +74,7 @@ export function calendarViewOptions(view: CalendarViewName, selectable = false) 
     slotMaxTime: "24:00:00",
     slotDuration: "00:15:00",
     defaultTimedEventDuration: "00:15:00",
-    snapDuration: "00:15:00",
+    snapDuration: "00:01:00",
     slotLabelInterval: { hours: 1 },
     editable: false,
     selectable,

@@ -52,12 +52,12 @@ export function CalendarDraftPanel({
   useEffect(() => { setSchedule(initialSchedule); }, [scheduleKey]);
 
   useLayoutEffect(() => {
-    if (!anchor || !panelRef.current?.parentElement) {
+    const panelElement = panelRef.current;
+    const parent = panelElement?.parentElement;
+    if (!anchor || !panelElement || !parent) {
       setPosition(null);
       return;
     }
-    const panelElement = panelRef.current;
-    const parent = panelElement.parentElement;
     const bounds = parent.getBoundingClientRect();
     const panel = panelElement.getBoundingClientRect();
     const eventRect = parent.querySelector<HTMLElement>(".calendar-draft-event")?.getBoundingClientRect();

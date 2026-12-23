@@ -12,7 +12,7 @@ function minutes(time: string): number {
   return hour * 60 + minute;
 }
 
-// 拖选按 15 分钟粒度保存；单击空白格至少生成 15 分钟；
+// 创建时间精确到分钟；单击空白格沿用 15 分钟默认时长；
 // 选区跨日时按真实结束时刻保存，超出当天 24:00 的结束时间落到次日对应钟点。
 export function selectionToSchedule(selection: TimeSelection): ScheduleDraft {
   const startDate = selection.start.slice(0, 10);

@@ -14,6 +14,10 @@ const projects: Project[] = [
 ];
 
 describe("feat-002 S-12 空白时间轴快速创建", () => {
+  it("开始与结束时间支持非 15 分钟刻度，单击仍默认 15 分钟", () => {
+    expect(selectionToSchedule({ start: "2026-12-20T14:07", end: "2026-12-20T14:07" })).toMatchObject({ start_time: "14:07", end_time: "14:22" });
+    expect(selectionToSchedule({ start: "2026-12-20T14:07", end: "2026-12-20T14:39" })).toMatchObject({ start_time: "14:07", end_time: "14:39" });
+  });
   it("AC-1：拖选 14:00-15:30 保留完整范围", () => {
     expect(selectionToSchedule({ start: "2026-12-20T14:00", end: "2026-12-20T15:30" })).toEqual({
       schedule_type: "timed", start_date: "2026-12-20", start_time: "14:00",
