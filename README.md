@@ -24,7 +24,7 @@ npm run build
 npm start
 ```
 
-然后打开 <http://127.0.0.1:3000>。目前提供的是 npm 本地运行方式；桌面安装包尚未发布。
+然后打开 <http://127.0.0.1:3000>。macOS Apple Silicon 桌面版 v0.1.1 已发布，可在 [GitHub Releases](https://github.com/xiaobaiyg09/ai-native-task-manager-releases/releases/tag/v0.1.1) 下载。当前版本未签名，首次打开可能需要在 macOS「隐私与安全性」中手动允许。
 
 ## 应用结构
 
