@@ -10,10 +10,12 @@ export async function startServer({
   dbPath,
   port,
   host = "127.0.0.1",
+  staticRoot,
 }: {
   dbPath: string;
   port: number;
   host?: string;
+  staticRoot?: string;
 }) {
   if (dbPath !== ":memory:") await mkdir(dirname(dbPath), { recursive: true });
   const existedBeforeOpen = existsSync(dbPath);
@@ -22,7 +24,7 @@ export async function startServer({
 
   try {
     await initializeDatabase(db, dbPath, existedBeforeOpen);
-    app = buildApp(db, { staticRoot: process.env.SERVE_WEB === "true" ? "./dist" : undefined });
+    app = buildApp(db, { staticRoot: staticRoot ?? (process.env.SERVE_WEB === "true" ? "./dist" : undefined) });
     app.addHook("onClose", async () => db.close());
     await app.listen({ port, host });
     return app;

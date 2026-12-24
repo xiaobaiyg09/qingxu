@@ -8,8 +8,7 @@ import { Icon } from "../icons/Icon";
 import { useLayout } from "./LayoutContext";
 import { scheduleRangeIncludesDate, scheduleRangeOverlaps } from "../scheduleRange";
 
-// 左侧主侧栏（滴答结构）：
-// 智能清单（所有/收集箱/今天/明天）→ 分隔线 → 项目（需关注）→ 标签
+// 左侧主侧栏：收集 → 执行 → 组织 → 浏览
 export function Sidebar({
   projects,
   tasks,
@@ -56,12 +55,14 @@ export function Sidebar({
   ).length;
 
   const smartItems = [
-    { to: "/all", label: "所有", icon: "all-list", count: tasks.filter((t) => t.parent_id === null && t.status !== "done").length },
     { to: "/inbox", label: "收集箱", icon: "inbox-list", count: inboxCount },
+  ];
+  const executionItems = [
     { to: "/today", label: "今天", icon: "today-list", count: todayCount },
     { to: "/week", label: "本周", icon: "tomorrow-list", count: weekCount },
     { to: "/calendar", label: "日历", icon: "today-icon-12" },
   ];
+  const allCount = tasks.filter((t) => t.parent_id === null && t.status !== "done").length;
 
   // 侧栏只展示「需要关注」的项目：手动星标 + 卡住（活跃但无下一步行动）
   // feat-006 S-03：清单不参与关注筛选（PRD C5）
@@ -109,8 +110,21 @@ export function Sidebar({
         </button>
       </div>
       {creatingProject ? <ProjectCreateForm onCreated={() => onProjectsChanged?.()} /> : <div className="sidebar-scroll">
-        {/* 智能清单 */}
+        {/* 浏览 */}
         <div className="sidebar-section">
+          <div className="sidebar-section-title focused-projects-title">浏览</div>
+          <NavLink aria-label="所有任务" to="/all" className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}>
+            <span className="item-icon"><Icon name="all-list" /></span>
+            <span className="item-label">所有任务</span>
+            {allCount > 0 && <span className="item-count">{allCount}</span>}
+          </NavLink>
+        </div>
+
+        <div className="sidebar-divider" />
+
+        {/* 收集 */}
+        <div className="sidebar-section">
+          <div className="sidebar-section-title focused-projects-title">收集</div>
           {smartItems.map((item) => (
             <NavLink
               key={item.to}
@@ -129,62 +143,23 @@ export function Sidebar({
 
         <div className="sidebar-divider" />
 
-        {/* feat-006 S-03：清单分区——无终点的事务容器（PRD C5） */}
+        {/* 执行 */}
         <div className="sidebar-section">
-          <div className="sidebar-section-title sidebar-list-title">
-            <span className="sidebar-section-label">清单</span>
-            <button className="sidebar-title-add" title="新建清单" aria-label="新建清单" onClick={() => setListForm({ open: true, editing: null, name: "", icon: "folder", color: "#0090FF" })}>
-              <Icon name="add-small" />
-            </button>
-          </div>
-          {listForm.open && (
-            <ListForm
-              key={listForm.editing ?? "new"}
-              initial={listForm}
-              onCancel={() => setListForm((f) => ({ ...f, open: false }))}
-              onSaved={() => { setListForm((f) => ({ ...f, open: false })); onProjectsChanged?.(); }}
-            />
-          )}
-          {lists.map((l) => (
-            <div key={l.id} className="sidebar-list-row">
-              <NavLink
-                aria-label={l.name}
-                to={`/list/${l.id}`}
-                className={({ isActive }) => `sidebar-item sidebar-list-item${isActive ? " active" : ""}`}
-              >
-                <span className="item-icon">
-                  <Icon name={l.icon || "folder"} />
-                </span>
-                <span className="item-label">{l.name}</span>
-                <span className="item-color-dot" style={{ background: l.color || "#4772fa" }} />
-              </NavLink>
-              <div className="list-row-actions">
-                <button
-                  className="sidebar-list-action"
-                  title="编辑清单"
-                  aria-label="编辑清单"
-                  onClick={() => setListForm({ open: true, editing: l.id, name: l.name, icon: l.icon || "folder", color: l.color || "#0090FF" })}
-                >
-                  <Icon name="edit" />
-                </button>
-                <button
-                  className="sidebar-list-action"
-                  title="删除清单"
-                  aria-label="删除清单"
-                  onClick={() => deleteList(l)}
-                >
-                  <Icon name="delete" />
-                </button>
-              </div>
-            </div>
+          <div className="sidebar-section-title focused-projects-title">执行</div>
+          {executionItems.map((item) => (
+            <NavLink key={item.to} aria-label={item.label} to={item.to} className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}>
+              <span className="item-icon"><Icon name={item.icon} /></span>
+              <span className="item-label">{item.label}</span>
+              {item.count != null && item.count > 0 && <span className="item-count">{item.count}</span>}
+            </NavLink>
           ))}
-          {lists.length === 0 && !listForm.open && <div className="sidebar-project-empty">暂无清单</div>}
         </div>
 
         <div className="sidebar-divider" />
 
-        {/* 项目目录入口与关注项目是父子层级：全部项目进入完整目录，关注项目作为快捷入口。 */}
+        {/* 组织：项目、清单 */}
         <div className="sidebar-section">
+          <div className="sidebar-section-title focused-projects-title">组织</div>
           <div className="sidebar-project-heading"><NavLink aria-label="全部项目" to="/projects" className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}>
             <span className="item-icon">
               <Icon name="folder" />
@@ -217,6 +192,27 @@ export function Sidebar({
             </NavLink>
           ))}
           {focusedProjects.length === 0 && <div className="sidebar-project-empty">暂无关注项目</div>}
+          <div className="sidebar-section-title sidebar-list-title">
+            <span className="sidebar-section-label">清单</span>
+            <button className="sidebar-title-add" title="新建清单" aria-label="新建清单" onClick={() => setListForm({ open: true, editing: null, name: "", icon: "folder", color: "#0090FF" })}>
+              <Icon name="add-small" />
+            </button>
+          </div>
+          {listForm.open && <ListForm key={listForm.editing ?? "new"} initial={listForm} onCancel={() => setListForm((f) => ({ ...f, open: false }))} onSaved={() => { setListForm((f) => ({ ...f, open: false })); onProjectsChanged?.(); }} />}
+          {lists.map((l) => (
+            <div key={l.id} className="sidebar-list-row">
+              <NavLink aria-label={l.name} to={`/list/${l.id}`} className={({ isActive }) => `sidebar-item sidebar-list-item${isActive ? " active" : ""}`}>
+                <span className="item-icon"><Icon name={l.icon || "folder"} /></span>
+                <span className="item-label">{l.name}</span>
+                <span className="item-color-dot" style={{ background: l.color || "#4772fa" }} />
+              </NavLink>
+              <div className="list-row-actions">
+                <button className="sidebar-list-action" title="编辑清单" aria-label="编辑清单" onClick={() => setListForm({ open: true, editing: l.id, name: l.name, icon: l.icon || "folder", color: l.color || "#0090FF" })}><Icon name="edit" /></button>
+                <button className="sidebar-list-action" title="删除清单" aria-label="删除清单" onClick={() => deleteList(l)}><Icon name="delete" /></button>
+              </div>
+            </div>
+          ))}
+          {lists.length === 0 && !listForm.open && <div className="sidebar-project-empty">暂无清单</div>}
         </div>
 
         {/* 标签 */}
@@ -230,18 +226,10 @@ export function Sidebar({
           {addingTag && (
             <div className="sidebar-tag-add">
               <Icon name="tag" />
-              <input
-                value={newTag}
-                onChange={(e) => setNewTag(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") addTag();
-                  if (e.key === "Escape") { setNewTag(""); setAddingTag(false); }
-                }}
-                onBlur={() => { if (!newTag.trim()) setAddingTag(false); }}
-                placeholder="标签名称"
-                aria-label="标签名称"
-                autoFocus
-              />
+              <input value={newTag} onChange={(e) => setNewTag(e.target.value)} onKeyDown={(e) => {
+                if (e.key === "Enter") addTag();
+                if (e.key === "Escape") { setNewTag(""); setAddingTag(false); }
+              }} onBlur={() => { if (!newTag.trim()) setAddingTag(false); }} placeholder="标签名称" aria-label="标签名称" autoFocus />
             </div>
           )}
           {tags.map((tag) => (
@@ -250,18 +238,12 @@ export function Sidebar({
                 <span className="item-icon"><Icon name="tag" /></span>
                 <span className="item-label">{tag.name}</span>
               </NavLink>
-              <button
-                className="sidebar-tag-delete"
-                title={`删除标签“${tag.name}”`}
-                aria-label={`删除标签“${tag.name}”`}
-                onClick={() => deleteTag(tag)}
-              >
-                <Icon name="delete" />
-              </button>
+              <button className="sidebar-tag-delete" title={`删除标签“${tag.name}”`} aria-label={`删除标签“${tag.name}”`} onClick={() => deleteTag(tag)}><Icon name="delete" /></button>
             </div>
           ))}
           {!addingTag && tags.length === 0 && <div className="sidebar-tag-empty">暂无标签</div>}
         </div>
+
       </div>}
 
     </aside>

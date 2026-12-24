@@ -10,6 +10,7 @@ import { ListView } from "./views/ListView";
 import { ProjectsView } from "./views/ProjectsView";
 import { ProjectDetailView } from "./views/ProjectDetailView";
 import { GlobalCalendarView } from "./views/GlobalCalendarView";
+import { DesktopUpdater } from "./components/DesktopUpdater";
 
 export function App() {
   const location = useLocation();
@@ -72,6 +73,7 @@ export function App() {
     <LayoutContext.Provider value={layout}>
       <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${creatingProject ? " creating-project" : ""}`} style={projectTheme(color) as CSSProperties}>
         <IconSprite />
+        <DesktopUpdater />
         <Sidebar projects={projects} tasks={allTasks} tags={tags} onTagsChanged={loadTags} onProjectsChanged={loadProjects} onListDeleted={(id) => {
           loadAllTasks();
           setTaskRevision((value) => value + 1);

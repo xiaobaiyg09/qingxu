@@ -4071,3 +4071,8 @@ body {
 @media (max-width: 760px) {
   .calendar-view-menu { right: -48px; }
 }
+
+.desktop-updater { position: fixed; top: 18px; right: 24px; z-index: 20; display: flex; align-items: center; gap: 8px; }
+.desktop-updater button { border: 1px solid var(--dida-grey-10); border-radius: 8px; padding: 6px 10px; color: var(--dida-grey-70); background: var(--dida-grey-1); font-size: 12px; cursor: pointer; }
+.desktop-updater button:disabled { cursor: default; opacity: .65; }
+.desktop-updater span { max-width: 220px; color: #b42318; font-size: 12px; }

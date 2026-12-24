@@ -1,0 +1,31 @@
+name: Release macOS desktop app
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release-macos-arm64:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check version and release credentials
+        env:
+          RELEASES_REPO_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          test "${GITHUB_REF_NAME#v}" = "$(node -p 'require("./package.json").version')"
+          test -n "$RELEASES_REPO_TOKEN"
+      - run: npm ci
+      - name: Build and publish unsigned macOS app
+        run: npm run desktop:publish -- --arm64
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
