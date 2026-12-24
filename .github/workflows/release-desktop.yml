@@ -24,8 +24,25 @@ jobs:
           test "${GITHUB_REF_NAME#v}" = "$(node -p 'require("./package.json").version')"
           test -n "$RELEASES_REPO_TOKEN"
       - run: npm ci
-      - name: Build and publish unsigned macOS app
-        run: npm run desktop:publish -- --arm64
+      - name: Build unsigned macOS app
+        run: npm run desktop:package -- --arm64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Create release and upload update assets
         env:
           GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          RELEASES_REPO: xiaobaiyg09/ai-native-task-manager-releases
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --repo "$RELEASES_REPO" --title "$GITHUB_REF_NAME" --notes "Unsigned macOS arm64 desktop release."
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          mv "release/AI 原生任务管理工具-${VERSION}-arm64-mac.zip" "release/ai-native-task-manager-${VERSION}-arm64-mac.zip"
+          mv "release/AI 原生任务管理工具-${VERSION}-arm64-mac.zip.blockmap" "release/ai-native-task-manager-${VERSION}-arm64-mac.zip.blockmap"
+          mv "release/AI 原生任务管理工具-${VERSION}-arm64.dmg" "release/ai-native-task-manager-${VERSION}.dmg"
+          mv "release/AI 原生任务管理工具-${VERSION}-arm64.dmg.blockmap" "release/ai-native-task-manager-${VERSION}.dmg.blockmap"
+          assets=(release/*.dmg release/*.zip release/*.blockmap release/latest-mac.yml)
+          for asset in "${assets[@]}"; do
+            test -s "$asset"
+          done
+          gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --repo "$RELEASES_REPO" --clobber
