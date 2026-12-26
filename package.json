@@ -1,6 +1,6 @@
 {
   "name": "ai-native-task-manager",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "轻序：融合 GTD 理念与现代清单、日历体验的个人任务与时间管理工具。轻松理清，从容推进。",
   "type": "module",
@@ -28,7 +28,6 @@
     "@fullcalendar/react": "6.1.22",
     "@fullcalendar/timegrid": "6.1.22",
     "better-sqlite3": "^13.2.0",
-    "electron-updater": "^6.8.11",
     "fastify": "^5.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

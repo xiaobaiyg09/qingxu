@@ -1,9 +1,8 @@
-import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { mkdir } from "node:fs/promises";
 import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import Database from "better-sqlite3";
-import { autoUpdater } from "electron-updater";
 import { startServer } from "../server/startServer";
 
 let server: Awaited<ReturnType<typeof startServer>> | undefined;
@@ -15,28 +14,8 @@ mkdirSync(legacyUserDataPath, { recursive: true });
 app.setPath("userData", legacyUserDataPath);
 app.setName("轻序");
 
-function sendUpdateStatus(status: { state: string; version?: string; percent?: number; message?: string }): void {
-  for (const window of BrowserWindow.getAllWindows()) window.webContents.send("updater:status", status);
-}
-
-autoUpdater.autoDownload = false;
-autoUpdater.autoInstallOnAppQuit = false;
-autoUpdater.on("checking-for-update", () => sendUpdateStatus({ state: "checking" }));
-autoUpdater.on("update-available", (info) => sendUpdateStatus({ state: "available", version: info.version }));
-autoUpdater.on("update-not-available", () => sendUpdateStatus({ state: "up-to-date" }));
-autoUpdater.on("download-progress", (progress) => sendUpdateStatus({ state: "downloading", percent: progress.percent }));
-autoUpdater.on("update-downloaded", (info) => sendUpdateStatus({ state: "downloaded", version: info.version }));
-autoUpdater.on("error", (error) => sendUpdateStatus({ state: "error", message: error.message }));
-
-ipcMain.handle("updater:check", async () => {
-  if (!app.isPackaged) {
-    sendUpdateStatus({ state: "up-to-date", message: "开发环境不检查发布版本" });
-    return;
-  }
-  await autoUpdater.checkForUpdates();
-});
-ipcMain.handle("updater:download", () => autoUpdater.downloadUpdate());
-ipcMain.handle("updater:install", () => autoUpdater.quitAndInstall(false, true));
+ipcMain.handle("desktop:get-version", () => app.getVersion());
+ipcMain.handle("desktop:open-release-page", () => shell.openExternal("https://github.com/xiaobaiyg09/qingxu/releases/latest"));
 
 async function importExistingDatabase(targetPath: string): Promise<void> {
   const result = await dialog.showMessageBox({
@@ -96,7 +75,6 @@ async function createWindow(): Promise<void> {
     webPreferences: { preload: join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false },
   });
   await window.loadURL(`http://127.0.0.1:${address.port}`);
-  if (app.isPackaged) setTimeout(() => void autoUpdater.checkForUpdates().catch(() => {}), 8000);
 }
 
 app.whenReady().then(createWindow).catch(async (error: unknown) => {
