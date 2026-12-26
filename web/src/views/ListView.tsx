@@ -27,8 +27,27 @@ const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
 
 // 滴答清单列表页：顶部工具栏 + 快速添加栏 + 任务列表（分组暂用单组）
 export function ListView(props: ListViewProps) {
-  if (props.filter === "week") return <WeeklyWorkspace>{context => <ListViewContent {...props} weekContext={context} />}</WeeklyWorkspace>;
+  if (props.filter === "week") return <WeeklyWorkspace beforePlan={context => <ListPageHeading title={props.title} filter={props.filter} allTasks={props.allTasks} weekContext={context} />}>
+    {context => <ListViewContent {...props} weekContext={context} hidePageHeading />}
+  </WeeklyWorkspace>;
   return <ListViewContent {...props} />;
+}
+
+function ListPageHeading({ title, filter, allTasks = false, weekContext, container, tagId, projectId }: {
+  title: string;
+  filter: string;
+  allTasks?: boolean;
+  weekContext?: WeekContext;
+  container?: Project;
+  tagId?: number;
+  projectId?: number;
+}) {
+  const pageTitle = filter === "week" ? (allTasks ? "本周任务 · " : "本周行动 · ") + weekContext?.weekStart : title;
+  const description = projectId != null ? "无终点的事务清单 · 勾选完成不留痕" : tagId ? "按标签筛选的任务" : filter === "all" ? "汇总行动、等待、参考与将来也许；收集箱事项整理后进入" : filter === "today" ? "今天安排的任务" : filter === "week" ? "本周安排的任务" : MODULE_DESCRIPTIONS[filter] ?? "";
+  return <div className="list-page-heading">
+    <div className="list-page-icon"><Icon name={container ? (container.icon || "folder") : tagId ? "tag" : "all-list"} /></div>
+    <div><h1>{pageTitle}</h1><p>{description}</p></div>
+  </div>;
 }
 
 interface ListViewProps {
@@ -54,6 +73,7 @@ function ListViewContent({
   container,
   weekContext,
   allTasks = false,
+  hidePageHeading = false,
 }: {
   title: string;
   filter: string;
@@ -67,6 +87,7 @@ function ListViewContent({
   container?: Project;
   weekContext?: WeekContext;
   allTasks?: boolean;
+  hidePageHeading?: boolean;
 }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -209,13 +230,7 @@ function ListViewContent({
 
       <div className="list-detail-wrap">
         <div className="task-scroll">
-          <div className="list-page-heading">
-            <div className="list-page-icon"><Icon name={container ? (container.icon || "folder") : tagId ? "tag" : "all-list"} /></div>
-            <div>
-              <h1>{filter === "week" ? (allTasks ? "本周任务 · " : "本周行动 · ") + weekContext?.weekStart : title}</h1>
-              <p>{projectId != null ? "无终点的事务清单 · 勾选完成不留痕" : tagId ? "按标签筛选的任务" : filter === "all" ? "汇总行动、等待、参考与将来也许；收集箱事项整理后进入" : filter === "today" ? "今天安排的任务" : filter === "week" ? "本周安排的任务" : MODULE_DESCRIPTIONS[filter] ?? ""}</p>
-            </div>
-          </div>
+          {!hidePageHeading && <ListPageHeading title={title} filter={filter} allTasks={allTasks} weekContext={weekContext} container={container} tagId={tagId} projectId={projectId} />}
           {filter === "reference" && <input aria-label="搜索参考" placeholder="搜索参考标题或备注" value={search} onChange={e=>setSearch(e.target.value)} />}
           {/* 快速添加栏 */}
           <div className="quick-add-bar" data-project-id={projectId ?? undefined}>

@@ -61,7 +61,7 @@ export interface WeekContext {
   returnToThisWeek: () => void;
 }
 
-export function WeeklyWorkspace({ children }: { children: (context: WeekContext) => ReactNode }) {
+export function WeeklyWorkspace({ children, beforePlan }: { children: (context: WeekContext) => ReactNode; beforePlan?: (context: WeekContext) => ReactNode }) {
   const [store] = useState(() => new WeeklyPlanStore(weekRange().start));
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const [focusDate, setFocusDate] = useState(localToday);
@@ -117,7 +117,9 @@ export function WeeklyWorkspace({ children }: { children: (context: WeekContext)
   const selectWeek = (week: string, focus = week) => {
     void transition(() => { if (week !== state.week) void store.load(week); setFocusDate(focus); setNavigationSequence(value => value + 1); });
   };
+  const context: WeekContext = { weekStart: state.week, focusDate, navigationSequence, transition: action => { void transition(action); }, returnToThisWeek: () => selectWeek(weekRange().start, localToday()) };
   return <>
+    {beforePlan?.(context)}
     <section className="weekly-plan" aria-label="周关键结果" aria-busy={transitioning}>
       <div className="weekly-plan-heading">
         <div className="weekly-plan-title"><h1>周关键结果</h1><label htmlFor="weekly-plan-content">这一周要拿到什么关键结果？</label></div>
@@ -142,7 +144,7 @@ export function WeeklyWorkspace({ children }: { children: (context: WeekContext)
         <button className="btn" onClick={() => { if (window.confirm("用本地草稿覆盖另一窗口的内容？")) void store.overwrite(); }}>用本地草稿覆盖</button>
       </div>}
     </section>
-    {children({ weekStart: state.week, focusDate, navigationSequence, transition: action => { void transition(action); }, returnToThisWeek: () => selectWeek(weekRange().start, localToday()) })}
+    {children(context)}
     <dialog ref={dialog} className="weekly-plan-dialog" aria-labelledby="weekly-plan-dialog-title" onCancel={event => { event.preventDefault(); cancel(); }}>
       <h2 id="weekly-plan-dialog-title">内容尚未保存</h2><p>草稿已保留。请重试保存，或明确放弃后继续。已经提交的内容仍可能保存成功。</p>
       {state.status === "conflict" && <p>请先留在当前周，对照双方内容并处理版本冲突。</p>}
