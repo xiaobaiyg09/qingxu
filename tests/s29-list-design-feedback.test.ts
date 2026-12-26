@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { LayoutContext } from "../web/src/components/LayoutContext";
 import { Sidebar } from "../web/src/components/Sidebar";
-import { ListView } from "../web/src/views/ListView";
+import { AllTaskControls, ListView } from "../web/src/views/ListView";
 import { sortTasksBySchedule } from "../web/src/taskSort";
 import type { Project, Tag, Task } from "../web/src/types";
 
@@ -32,12 +32,18 @@ describe("/all 设计反馈验收", () => {
   });
 
   it("只显示一个可切换方向的时间排序按钮，不显示顶栏更多按钮", () => {
+    const controls = renderToStaticMarkup(React.createElement(AllTaskControls, {
+      gtdStateFilter: "all", setGtdStateFilter: () => {}, sortField: "schedule", setSortField: () => {},
+      sortDirection: "asc", setSortDirection: () => {},
+    }));
     const html = renderToStaticMarkup(React.createElement(LayoutContext.Provider, {
       value: { sidebarCollapsed: false, toggleSidebar: () => {}, creatingProject: false, startCreateProject: () => {}, closeCreateProject: () => {}, previewProjectColor: () => {}, setProjectTheme: () => {} },
     }, React.createElement(ListView, {
       title: "所有", filter: "all", tags: [], onTagsChanged: () => {},
     })));
-    expect(html).toContain('aria-label="按时间升序排列，点击切换"');
+    expect(controls).toContain('aria-label="所有任务筛选与排序"');
+    expect(controls).toContain('aria-label="任务排序方式"');
+    expect(controls).toContain('aria-label="当前升序，点击切换为降序"');
     expect(html).not.toContain('title="更多"');
   });
 });

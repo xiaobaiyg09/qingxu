@@ -188,15 +188,15 @@ function ListViewContent({
   useEffect(() => { setToolbarTarget(document.getElementById("action-toolbar-actions")); }, [filter]);
   const actionView = allTasks || ["action", "today", "week"].includes(filter);
   const compactHeader = ["inbox", "action", "waiting", "reference", "someday"].includes(filter);
-  const allTaskControls = <div className="all-task-controls" role="group" aria-label="所有任务筛选与排序">
-    <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" />
-    {(filter !== "week" || weekView === "list") && <>
-      <label className="all-task-control"><span>排序</span><select aria-label="任务排序方式" value={sortField} onChange={event => setSortField(event.target.value as TaskSortField)}>
-        <option value="schedule">排期时间</option><option value="created">创建时间</option><option value="title">名称</option><option value="priority">优先级</option>
-      </select></label>
-      <button className="all-task-sort-direction" aria-label={sortDirection === "asc" ? "当前升序，点击切换为降序" : "当前降序，点击切换为升序"} title={sortDirection === "asc" ? "升序" : "降序"} onClick={() => setSortDirection(value => value === "asc" ? "desc" : "asc")}><Icon name="sort" /><span>{sortDirection === "asc" ? "升序" : "降序"}</span></button>
-    </>}
-  </div>;
+  const allTaskControls = <AllTaskControls
+    gtdStateFilter={gtdStateFilter}
+    setGtdStateFilter={setGtdStateFilter}
+    sortField={sortField}
+    setSortField={setSortField}
+    sortDirection={sortDirection}
+    setSortDirection={setSortDirection}
+    showSorting={filter !== "week" || weekView === "list"}
+  />;
   const weekViewSwitch = <div className="week-view-switch" role="group" aria-label="本周视图"><button className={weekView === "list" ? "active" : ""} aria-pressed={weekView === "list"} onClick={() => changeWeekView("list")}>列表</button><button className={weekView === "timeline" ? "active" : ""} aria-pressed={weekView === "timeline"} onClick={() => changeWeekView("timeline")}>时间线</button></div>;
 
   return (
@@ -297,6 +297,26 @@ function ListViewContent({
       )}
     </>
   );
+}
+
+export function AllTaskControls({ gtdStateFilter, setGtdStateFilter, sortField, setSortField, sortDirection, setSortDirection, showSorting = true }: {
+  gtdStateFilter: TaskGtdFilterValue;
+  setGtdStateFilter: (value: TaskGtdFilterValue) => void;
+  sortField: TaskSortField;
+  setSortField: (value: TaskSortField) => void;
+  sortDirection: "asc" | "desc";
+  setSortDirection: (update: (value: "asc" | "desc") => "asc" | "desc") => void;
+  showSorting?: boolean;
+}) {
+  return <div className="all-task-controls" role="group" aria-label="所有任务筛选与排序">
+    <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" />
+    {showSorting && <>
+      <label className="all-task-control"><span>排序</span><select aria-label="任务排序方式" value={sortField} onChange={event => setSortField(event.target.value as TaskSortField)}>
+        <option value="schedule">排期时间</option><option value="created">创建时间</option><option value="title">名称</option><option value="priority">优先级</option>
+      </select></label>
+      <button className="all-task-sort-direction" aria-label={sortDirection === "asc" ? "当前升序，点击切换为降序" : "当前降序，点击切换为升序"} title={sortDirection === "asc" ? "升序" : "降序"} onClick={() => setSortDirection(value => value === "asc" ? "desc" : "asc")}><Icon name="sort" /><span>{sortDirection === "asc" ? "升序" : "降序"}</span></button>
+    </>}
+  </div>;
 }
 
 // 任务分组显示（滴答 section-header：三角折叠 + 组名 + 计数）
