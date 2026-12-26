@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
 
 type UpdateStatus = { state: string; version?: string; percent?: number; message?: string };
 
@@ -13,11 +15,21 @@ declare global {
   }
 }
 
+export function desktopUpdaterAvailable(): boolean {
+  return typeof window !== "undefined" && Boolean(window.desktopUpdater);
+}
+
 export function DesktopUpdater() {
   const updater = window.desktopUpdater;
+  const location = useLocation();
   const [status, setStatus] = useState<UpdateStatus>({ state: "idle" });
+  const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => updater?.onStatus(setStatus), [updater]);
-  if (!updater) return null;
+  useEffect(() => {
+    const section = new URLSearchParams(location.search).get("section");
+    setHost(location.pathname === "/settings" && section === "updates" ? document.getElementById("desktop-updater-host") : null);
+  }, [location.pathname, location.search]);
+  if (!updater || !host) return null;
 
   const action = () => {
     if (status.state === "available") void updater.downloadUpdate();
@@ -33,12 +45,13 @@ export function DesktopUpdater() {
             : status.state === "error" ? "更新检查失败"
               : "检查更新";
 
-  return (
+  return createPortal(
     <div className="desktop-updater" aria-live="polite">
       <button type="button" onClick={action} disabled={status.state === "checking" || status.state === "downloading"}>
         {label}
       </button>
       {status.state === "error" && <span>{status.message || "请检查网络后重试"}</span>}
-    </div>
+    </div>,
+    host,
   );
 }

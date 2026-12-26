@@ -5,6 +5,7 @@ import type { Project, Tag } from "../types";
 import { ListForm } from "../components/ListForm";
 import { Icon } from "../icons/Icon";
 import { useLayout } from "../components/LayoutContext";
+import { desktopUpdaterAvailable } from "../components/DesktopUpdater";
 
 export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
   projects: Project[];
@@ -21,7 +22,8 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
   const [busy, setBusy] = useState(false);
   const [searchParams] = useSearchParams();
   const requestedSection = searchParams.get("section");
-  const section = requestedSection === "tags" || requestedSection === "about" ? requestedSection : "lists";
+  const section = requestedSection === "tags" || requestedSection === "about" || requestedSection === "updates" ? requestedSection : "lists";
+  const hasDesktopUpdater = desktopUpdaterAvailable();
   const lists = projects.filter(project => project.kind === "list");
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -43,6 +45,7 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
         <Link to="/settings?section=tags" aria-current={section === "tags" ? "page" : undefined} className={"settings-navigation-item" + (section === "tags" ? " is-active" : "")}><Icon name="tag" /><span>标签</span><small>{tags.length}</small></Link>
         <div className="settings-navigation-label settings-about-label">应用</div>
         <Link to="/settings?section=about" aria-current={section === "about" ? "page" : undefined} className={"settings-navigation-item" + (section === "about" ? " is-active" : "")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5m0-9v.5" /></svg><span>关于轻序</span></Link>
+        {hasDesktopUpdater && <Link to="/settings?section=updates" aria-current={section === "updates" ? "page" : undefined} className={"settings-navigation-item" + (section === "updates" ? " is-active" : "")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><span>软件更新</span></Link>}
       </nav>
       <div className="settings-content">
       {error && <p className="settings-error" role="alert">{error}</p>}
@@ -72,6 +75,10 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
           <p>我们相信，可靠的系统能让人放下反复记挂的负担。轻序希望帮助你看清自己的承诺，为重要的事留出时间，也为生活保留余地。当事情得到妥善安放，头脑便有空间产生想法，行动也能更加专注、从容。</p>
         </div>
       </section>
+      {hasDesktopUpdater && <section id="settings-updates" className="settings-card settings-updates" hidden={section !== "updates"} aria-labelledby="settings-updates-title">
+        <header className="settings-card-heading"><div className="settings-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg></div><div><h2 id="settings-updates-title">软件更新</h2><p>检查轻序桌面端的最新版本。</p></div></header>
+        <div className="settings-update-panel"><div><strong>轻序桌面版</strong><p>发现新版本后，可在此下载并重启安装。</p></div><div id="desktop-updater-host" /></div>
+      </section>}
       </div>
     </div>
   </div>;
