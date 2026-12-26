@@ -75,8 +75,6 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
         >
           <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
-        <div className="page-title breadcrumb-title"><span>项目</span><span className="breadcrumb-separator">›</span><span>全部项目</span></div>
-
       </div>
 
       <div className="task-scroll">

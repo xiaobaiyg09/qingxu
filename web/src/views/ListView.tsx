@@ -167,7 +167,7 @@ function ListViewContent({
         >
           <Icon name={sidebarCollapsed ? "sidebar-expand" : "sidebar-collapse"} />
         </button>
-        {!compactHeader && <div className="page-title breadcrumb-title"><span>{projectId != null ? "清单" : "任务"}</span><span className="breadcrumb-separator">›</span><span>{title}</span></div>}
+        {!compactHeader && !(filter === "all" && projectId == null && tagId == null) && <div className="page-title breadcrumb-title"><span>{projectId != null ? "清单" : "任务"}</span><span className="breadcrumb-separator">›</span><span>{title}</span></div>}
         <div className="topbar-actions">
           {filter === "week" && (
             <div className="week-view-switch" role="group" aria-label="本周视图">

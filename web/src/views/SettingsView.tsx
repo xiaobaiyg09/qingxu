@@ -4,6 +4,7 @@ import { api } from "../api";
 import type { Project, Tag } from "../types";
 import { ListForm } from "../components/ListForm";
 import { Icon } from "../icons/Icon";
+import { useLayout } from "../components/LayoutContext";
 
 export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
   projects: Project[];
@@ -11,6 +12,7 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
   onChanged: () => void;
   onTagsChanged: () => void | Promise<void>;
 }) {
+  const { sidebarCollapsed, toggleSidebar } = useLayout();
   const [editing, setEditing] = useState<Project | null | undefined>(undefined);
   const [tagForm, setTagForm] = useState(false);
   const [tagName, setTagName] = useState("");
@@ -30,7 +32,10 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
   };
 
   return <div className="settings-page">
-    <header className="settings-heading"><h1>设置</h1><p>管理你的工作台</p></header>
+    <header className="settings-heading">
+      {sidebarCollapsed && <button type="button" className="action-sidebar-toggle" title="展开侧栏" aria-label="展开侧栏" aria-expanded={false} onClick={toggleSidebar}><Icon name="sidebar-expand" /></button>}
+      <h1>设置</h1><p>管理你的工作台</p>
+    </header>
     <div className="settings-layout">
       <nav className="settings-navigation" aria-label="设置分类">
         <div className="settings-navigation-label">工作组织</div>
