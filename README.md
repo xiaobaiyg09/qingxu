@@ -38,6 +38,24 @@ npm start
 
 然后打开 <http://127.0.0.1:3000>。macOS Apple Silicon 桌面版 v0.2.0，可在 [GitHub Releases](https://github.com/xiaobaiyg09/ai-native-task-manager-releases/releases/tag/v0.2.0) 下载。当前版本未签名及公证，macOS 可能阻止打开或提示应用已损坏；建议手动下载更新，应用内自动安装更新尚未验收。
 
+### macOS 提示“应用已损坏”
+
+先退出旧应用，将从本项目官方 Release 下载的「轻序.app」拖入“应用程序”文件夹。若打开时提示“已损坏”，在终端运行：
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/轻序.app"
+```
+
+然后重新双击打开。这条短命令仅移除轻序的下载隔离标记，不会修改系统全局安全设置或删除任务数据。
+
+如果仍提示已损坏，可修复本地临时签名后再次清除隔离标记：
+
+```bash
+codesign --force --deep --sign - --preserve-metadata=entitlements "/Applications/轻序.app" && xattr -dr com.apple.quarantine "/Applications/轻序.app"
+```
+
+这是本机临时修复，不等于 Apple Developer ID 签名或公证。只对确认来自本项目官方 Release 的应用使用；若安装位置不同，请替换命令中的路径。
+
 ## 应用结构
 
 ```mermaid
