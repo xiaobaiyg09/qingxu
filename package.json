@@ -84,7 +84,7 @@
     "publish": {
       "provider": "github",
       "owner": "xiaobaiyg09",
-      "repo": "ai-native-task-manager",
+      "repo": "qingxu",
       "releaseType": "release"
     }
   },

@@ -18,7 +18,7 @@ qīng xù · 轻盈、现代，有秩序但不制造压迫感。
 
 ## 桌面版下载
 
-源码、版本说明和桌面安装包统一位于本仓库的 [Releases](https://github.com/xiaobaiyg09/ai-native-task-manager/releases)。v0.2.1 汇总 GTD、周规划、轻序品牌与 macOS 临时签名修复；公开前先准备发布草稿。当前提供 macOS Apple Silicon（arm64），其他平台尚未提供安装包。
+源码、版本说明和桌面安装包统一位于本仓库的 [Releases](https://github.com/xiaobaiyg09/qingxu/releases)。v0.2.1 汇总 GTD、周规划、轻序品牌与 macOS 临时签名修复；当前提供 macOS Apple Silicon（arm64），其他平台尚未提供安装包。
 
 ## 最新功能
 
@@ -36,8 +36,8 @@ qīng xù · 轻盈、现代，有秩序但不制造压迫感。
 需要 Node.js `22.12` 或更新版本。
 
 ```bash
-git clone https://github.com/xiaobaiyg09/ai-native-task-manager.git
-cd ai-native-task-manager
+git clone https://github.com/xiaobaiyg09/qingxu.git
+cd qingxu
 npm install
 npm run dev:all
 ```

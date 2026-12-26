@@ -7,7 +7,7 @@ const pkg = require("../package.json");
 const workflow = readFileSync(new URL("../.github/workflows/release-desktop.yml", import.meta.url), "utf8");
 
 it("桌面更新源与源码仓库一致，发布使用当前仓库的短期令牌", () => {
-  expect(pkg.build.publish).toMatchObject({ provider: "github", owner: "xiaobaiyg09", repo: "ai-native-task-manager" });
+  expect(pkg.build.publish).toMatchObject({ provider: "github", owner: "xiaobaiyg09", repo: "qingxu" });
   expect(workflow).toContain("contents: write");
   expect(workflow).toContain("GH_TOKEN: ${{ github.token }}");
   expect(workflow).toContain("RELEASES_REPO: ${{ github.repository }}");
