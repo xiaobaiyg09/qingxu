@@ -12,7 +12,7 @@ describe("feat-006 S-07 跨模块回归", () => {
     const list = (await app.inject({ method: "POST", url: "/api/projects", payload: { name: "生活", kind: "list" } })).json();
     const task = (await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "交电费" } })).json();
     expect((await app.inject("/api/tasks?filter=inbox")).json().map((t: { id: number }) => t.id)).toEqual([task.id]);
-    await app.inject({ method: "PATCH", url: `/api/tasks/${task.id}`, payload: { project_id: list.id } });
+    await app.inject({ method: "PATCH", url: `/api/tasks/${task.id}`, payload: { project_id: list.id, gtd_state: "action" } });
     expect((await app.inject("/api/tasks?filter=inbox")).json()).toEqual([]);
     expect((await app.inject(`/api/tasks?project_id=${list.id}`)).json().map((t: { id: number }) => t.id)).toEqual([task.id]);
     expect((await app.inject("/api/tasks?filter=all")).json().map((t: { id: number }) => t.id)).toEqual([task.id]);

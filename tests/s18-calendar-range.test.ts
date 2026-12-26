@@ -15,7 +15,7 @@ describe("feat-002 S-04 日历范围查询", () => {
   });
 
   async function task(title: string, schedule: Record<string, unknown>) {
-    const res = await app.inject({ method: "POST", url: "/api/tasks", payload: { title, ...schedule } });
+    const res = await app.inject({ method: "POST", url: "/api/tasks", payload: { title, ...schedule, gtd_state: "action" } });
     expect(res.statusCode).toBe(201);
     return res.json();
   }

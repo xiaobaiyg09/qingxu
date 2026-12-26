@@ -1,6 +1,7 @@
 import { FastifyInstance } from "fastify";
 import type Database from "better-sqlite3";
 import { localToday, weekRange } from "../dates";
+import { validateWeekStart } from "./weeklyPlans";
 import {
   hasScheduleInput, isScheduleOverdue, nextLocalDate, normalizeScheduleInput, ScheduleValidationError, validateLocalDate,
 } from "../schedule";
@@ -24,11 +25,17 @@ function addScheduleRangeCondition(
 // 任务 CRUD。project_id 可空（空=收件箱）。删除父任务级联删除子任务（PRD R18）。
 export function registerTaskRoutes(app: FastifyInstance, db: Database.Database): void {
   const now = () => new Date().toISOString();
+  const advanceScheduledTasks = () => db.prepare(
+    "UPDATE tasks SET status='doing',updated_at=? WHERE status='todo' AND COALESCE(start_date,due_date) <= ?"
+  ).run(now(), localToday());
+  app.addHook("preHandler", async (request) => {
+    if (request.url.startsWith("/api/tasks")) advanceScheduledTasks();
+  });
 
   app.get("/api/tasks", async (req, reply) => {
-    const { filter, project_id, parent_id, tag_id, range_start, range_end, project_ids, hide_completed } = req.query as {
+    const { filter, project_id, parent_id, tag_id, range_start, range_end, project_ids, hide_completed, week_start } = req.query as {
       filter?: string; project_id?: string; parent_id?: string; tag_id?: string; range_start?: string; range_end?: string;
-      project_ids?: string; hide_completed?: string;
+      project_ids?: string; hide_completed?: string; week_start?: string;
     };
     let sql = "SELECT * FROM tasks";
     const conds: string[] = [];
@@ -39,6 +46,7 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       return reply.code(400).send({ error: "range_start and range_end are required together" });
     }
     if (hasRangeStart && hasRangeEnd) {
+      conds.push("gtd_state='action'");
       let rangeStart: string;
       let rangeEnd: string;
       try {
@@ -96,12 +104,20 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       conds.push("parent_id IS NULL");
     }
     if (filter === "inbox") {
-      conds.push("project_id IS NULL");
+      conds.push("gtd_state='inbox' AND status!='done'");
+    } else if (["action", "waiting", "reference", "someday"].includes(filter ?? "")) {
+      conds.push("gtd_state=?"); params.push(filter);
     } else if (filter === "today") {
+      conds.push("gtd_state='action'");
       const today = localToday();
       addScheduleRangeCondition(conds, params, today, today);
     } else if (filter === "week") {
-      const { start, end } = weekRange();
+      conds.push("gtd_state='action'");
+      if (week_start !== undefined) {
+        try { validateWeekStart(week_start); }
+        catch { return reply.code(400).send({ error: "week_start must be a valid Monday", field: "week_start" }); }
+      }
+      const { start, end } = weekRange(week_start);
       addScheduleRangeCondition(conds, params, start, end);
     }
     if (conds.length) sql += " WHERE " + conds.join(" AND ");
@@ -137,7 +153,7 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
   });
 
   app.post("/api/tasks", async (req, reply) => {
-    const { title, project_id, status, priority, notes, parent_id, sort_order } = req.body as {
+    const { title, project_id, status, priority, notes, parent_id, sort_order, gtd_state } = req.body as {
       title?: string;
       project_id?: number | null;
       status?: string;
@@ -145,8 +161,12 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       notes?: string;
       parent_id?: number | null;
       sort_order?: number | null;
+      gtd_state?: string;
     };
-    if (!title) return reply.code(400).send({ error: "title is required" });
+    if (typeof title !== "string" || !title.trim()) return reply.code(400).send({ error: "title is required" });
+    if (gtd_state !== undefined && !["inbox", "action", "waiting", "reference", "someday"].includes(gtd_state)) {
+      return reply.code(400).send({ error: "invalid gtd_state", field: "gtd_state" });
+    }
     if (project_id != null && !db.prepare("SELECT id FROM projects WHERE id=?").get(project_id)) {
       return reply.code(400).send({ error: "project not found", field: "project_id" });
     }
@@ -167,8 +187,8 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       .prepare(
         `INSERT INTO tasks(
           title, project_id, status, priority, due_date, schedule_type, start_date, end_date, start_time, end_time,
-          notes, parent_id, sort_order, created_at, updated_at
-        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+          notes, parent_id, sort_order, created_at, updated_at, gtd_state
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
       )
       .run(
         title,
@@ -185,8 +205,10 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
         parent_id ?? null,
         sort_order ?? null,
         ts,
-        ts
+        ts,
+        gtd_state ?? "inbox"
       );
+    advanceScheduledTasks();
     return reply.code(201).send(db.prepare("SELECT * FROM tasks WHERE id=?").get(info.lastInsertRowid));
   });
 
@@ -209,9 +231,18 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
         return reply.code(400).send({ error: "parent task not found", field: "parent_id" });
       }
     }
+    if ("title" in body && (typeof body.title !== "string" || !body.title.trim())) return reply.code(400).send({error:"title is required"});
+    if ("waiting_for" in body && body.waiting_for !== null && typeof body.waiting_for !== "string") return reply.code(400).send({error:"invalid waiting_for"});
     const fields: string[] = [];
     const values: unknown[] = [];
-    const allowed = ["title", "project_id", "status", "priority", "notes", "parent_id", "sort_order"];
+    if ("gtd_state" in body && !["inbox", "action", "waiting", "reference", "someday"].includes(String(body.gtd_state))) {
+      return reply.code(400).send({ error: "invalid gtd_state", field: "gtd_state" });
+    }
+    if ("review_date" in body && body.review_date != null) {
+      try { validateLocalDate(body.review_date, "review_date"); }
+      catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error), field: "review_date" }); }
+    }
+    const allowed = ["title", "project_id", "status", "priority", "notes", "parent_id", "sort_order", "gtd_state", "waiting_for", "review_date"];
     for (const key of allowed) {
       if (key in body) {
         fields.push(`${key}=?`);
@@ -259,6 +290,7 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
       }
     });
     update();
+    advanceScheduledTasks();
     return db.prepare("SELECT * FROM tasks WHERE id=?").get(id);
   });
 

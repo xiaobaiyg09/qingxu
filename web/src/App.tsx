@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
-import { Routes, Route, useParams, useLocation, useNavigate } from "react-router-dom";
+import { Routes, Route, useParams, useLocation, useNavigate, NavLink } from "react-router-dom";
 import { projectTheme } from "./projectTheme";
+import { SettingsView } from "./views/SettingsView";
 import { api } from "./api";
 import type { Project, Tag, Task } from "./types";
+import { Icon } from "./icons/Icon";
 import { IconSprite } from "./icons/Sprite";
 import { Sidebar } from "./components/Sidebar";
 import { LayoutContext } from "./components/LayoutContext";
@@ -38,6 +40,8 @@ export function App() {
       if (request === projectsRequest.current) setProjectsLoading(false);
     });
   };
+
+  useEffect(() => { const refresh = () => loadProjects(); window.addEventListener("gtd-projects-changed", refresh); return () => window.removeEventListener("gtd-projects-changed", refresh); }, []);
 
   const loadAllTasks = () => {
     api.get<Task[]>("/api/tasks?filter=all").then(setAllTasks).catch(() => {});
@@ -81,7 +85,10 @@ export function App() {
         }} />
 
         <main className="main-content">
-          <Routes key={taskRevision}>
+          {["/action", "/today", "/week", "/calendar"].includes(location.pathname) && <nav className="action-view-tabs" aria-label="下一步行动视图">{sidebarCollapsed && <button className="action-sidebar-toggle" title="展开侧栏" aria-label="展开侧栏" onClick={toggleSidebar}><Icon name="sidebar-expand" /></button>}<span>下一步行动</span>{[["/action","全部行动"],["/today","今天"],["/week","本周"],["/calendar","日历"]].map(([path,label]) => <NavLink key={path} to={path} className={({isActive})=>isActive?"active":""}>{label}</NavLink>)}<div id="action-toolbar-actions" /></nav>}
+          <Routes key={location.pathname === "/week" ? "week" : taskRevision}>
+            <Route path="/settings" element={<SettingsView projects={projects} tags={tags} onChanged={() => {loadProjects();loadAllTasks();}} onTagsChanged={loadTags} />} />
+            {([['action','下一步行动'],['waiting','等待'],['reference','参考'],['someday','将来也许']] as const).map(([filter,title]) => <Route key={filter} path={`/${filter}`} element={<ListView title={title} filter={filter} tags={tags} onTagsChanged={loadTags} onChanged={() => {loadAllTasks();loadProjects();}} />} />)}
             <Route path="/inbox" element={<ListView title="收集箱" filter="inbox" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/today" element={<ListView title="今天" filter="today" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/week" element={<ListView title="本周" filter="week" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />

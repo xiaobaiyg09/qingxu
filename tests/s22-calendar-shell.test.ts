@@ -59,7 +59,7 @@ describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
   it("时间轴连续显示完整 24 小时，不再压缩早间或晚间", () => {
     expect(calendarViewOptions("timeGridWeek")).toMatchObject({
       initialView: "timeGridWeek", slotMinTime: "00:00:00", slotMaxTime: "24:00:00",
-      slotDuration: "00:15:00", snapDuration: "00:15:00", editable: false, selectable: false, slotEventOverlap: false,
+      slotDuration: "00:15:00", snapDuration: "00:01:00", editable: false, selectable: false, slotEventOverlap: false,
       slotLabelInterval: { hours: 1 },
     });
     expect(calendarViewOptions("timeGridDay")).toMatchObject({
@@ -121,15 +121,15 @@ describe("feat-002 S-08 FullCalendar 只读画布配置", () => {
     })).toMatchObject({ id: DRAFT_EVENT_ID, start: "2026-12-17", end: "2026-12-18", allDay: true });
   });
 
-  it("AC-3：日历配置为 15 分钟槽和 15 分钟吸附", () => {
+  it("AC-3：日历配置为 15 分钟视觉槽和 1 分钟吸附", () => {
     expect(calendarViewOptions("timeGridWeek")).toMatchObject({
-      slotDuration: "00:15:00", snapDuration: "00:15:00",
+      slotDuration: "00:15:00", snapDuration: "00:01:00",
     });
   });
 
   it("AC-5：时间轴标签每小时显示一次，槽仍为 15 分钟", () => {
     expect(calendarViewOptions("timeGridWeek")).toMatchObject({
-      slotDuration: "00:15:00", snapDuration: "00:15:00", slotLabelInterval: { hours: 1 },
+      slotDuration: "00:15:00", snapDuration: "00:01:00", slotLabelInterval: { hours: 1 },
     });
   });
 

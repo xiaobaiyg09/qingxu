@@ -54,7 +54,7 @@ describe("feat-004 S-01 项目外观持久化", () => {
     const dbPath = join(dir, "app.sqlite");
     const db = new Database(dbPath); databases.push(db);
     initDb(db);
-    db.exec("ALTER TABLE projects DROP COLUMN icon; PRAGMA user_version=1");
+    db.exec("ALTER TABLE projects DROP COLUMN icon; DROP TABLE weekly_plans; PRAGMA user_version=1");
     db.prepare("INSERT INTO projects(name,color,created_at,updated_at) VALUES(?,?,?,?)").run("保留", "#123456", "t", "t");
     db.prepare("INSERT INTO projects(name,color,created_at,updated_at) VALUES(?,?,?,?)").run("无色", null, "t", "t");
     db.prepare("INSERT INTO tasks(title,created_at,updated_at) VALUES(?,?,?)").run("任务", "t", "t");

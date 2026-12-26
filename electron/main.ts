@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { mkdir } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { autoUpdater } from "electron-updater";
@@ -8,6 +8,12 @@ import { startServer } from "../server/startServer";
 
 let server: Awaited<ReturnType<typeof startServer>> | undefined;
 let quitting = false;
+
+// 固定沿用改名前的数据目录，避免产品显示名变化后读不到已有任务。
+const legacyUserDataPath = join(app.getPath("appData"), "ai-native-task-manager");
+mkdirSync(legacyUserDataPath, { recursive: true });
+app.setPath("userData", legacyUserDataPath);
+app.setName("轻序");
 
 function sendUpdateStatus(status: { state: string; version?: string; percent?: number; message?: string }): void {
   for (const window of BrowserWindow.getAllWindows()) window.webContents.send("updater:status", status);

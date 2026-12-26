@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getTimelineDates, getTimelineRange } from "../shared/continuousTimelineRange";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { ListView } from "../web/src/views/ListView";
 
 describe("feat-007 S-01 连续日时间轴", () => {
@@ -20,10 +20,15 @@ describe("feat-007 S-01 连续日时间轴", () => {
 
   it("AC-1：仅本周列表提供列表/时间线视图切换", () => {
     const props = { title: "本周", filter: "week", tags: [], onTagsChanged: () => {} };
-    const week = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(ListView, props)));
-    const today = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(ListView, { ...props, title: "今天", filter: "today" })));
+    const render = (viewProps: typeof props) => renderToStaticMarkup(React.createElement(RouterProvider, { router: createMemoryRouter([{ path: "*", element: React.createElement(ListView, viewProps) }]) }));
+    const week = render(props);
+    const today = render({ ...props, title: "今天", filter: "today" });
+    expect(week).toContain("周关键结果");
+    expect(week).toContain("这一周要拿到什么关键结果");
+    expect(week).toContain("本周视图");
     expect(week).toContain("时间线");
     expect(week).toContain("列表");
     expect(today).not.toContain("时间线");
+    expect(today).not.toContain("周关键结果");
   });
 });

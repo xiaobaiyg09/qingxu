@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLayout } from "../components/LayoutContext";
 import { CalendarShell } from "../components/calendar/CalendarShell";
 import { CalendarFilters } from "../components/calendar/CalendarFilters";
 import { CalendarStatusAnnouncer } from "../components/calendar/CalendarStatusAnnouncer";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { CalendarDraftPanel } from "../components/calendar/CalendarDraftPanel";
-import { Icon } from "../icons/Icon";
 import { api } from "../api";
 import { buildCalendarRangeUrl, loadCalendarPreferences, saveCalendarPreferences } from "../calendar/preferences";
 import type { CalendarViewName } from "../calendar/calendarConfig";
@@ -54,7 +52,6 @@ export function GlobalCalendarView({
   const [detailAnchor, setDetailAnchor] = useState<CalendarAnchor | null>(null);
   const requestId = useRef(0);
   const lastCalendarContext = useRef<{ view: CalendarViewName; date: string | null }>({ view: preferences.view, date: null });
-  const { sidebarCollapsed, toggleSidebar } = useLayout();
 
   const load = useCallback(async (options?: { afterSave?: boolean }) => {
     if (!range) return;
@@ -141,7 +138,7 @@ export function GlobalCalendarView({
     if (selectedTaskId != null && !selectedTask) setSelectedTaskId(null);
   }, [selectedTaskId, selectedTask]);
 
-  const toolbarLeading = sidebarCollapsed ? <button className="calendar-sidebar-toggle" title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} onClick={toggleSidebar}><Icon name="sidebar-expand" /></button> : null;
+  const toolbarLeading = null;
   const toolbarFilters = <CalendarFilters projects={projects} projectIds={preferences.projectIds} hideCompleted={preferences.hideCompleted} onProjectIdsChange={(projectIds) => updatePreferences({ ...preferences, projectIds })} onHideCompletedChange={(hideCompleted) => updatePreferences({ ...preferences, hideCompleted })} />;
 
   return (

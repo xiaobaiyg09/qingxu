@@ -17,6 +17,16 @@ export function registerTagRoutes(app: FastifyInstance, db: Database.Database): 
     return reply.code(201).send(db.prepare("SELECT * FROM tags WHERE id=?").get(info.lastInsertRowid));
   });
 
+  app.patch("/api/tags/:id", async (req, reply) => {
+    const {id} = req.params as {id:string};
+    const {name} = req.body as {name?:unknown};
+    if(typeof name !== "string" || !name.trim()) return reply.code(400).send({error:"标签名称不能为空"});
+    if(!db.prepare("SELECT id FROM tags WHERE id=?").get(id)) return reply.code(404).send({error:"标签不存在"});
+    if(db.prepare("SELECT id FROM tags WHERE name=? AND id!=?").get(name.trim(),id)) return reply.code(409).send({error:"标签名称已存在"});
+    db.prepare("UPDATE tags SET name=? WHERE id=?").run(name.trim(),id);
+    return db.prepare("SELECT * FROM tags WHERE id=?").get(id);
+  });
+
   app.delete("/api/tags/:id", async (req, reply) => {
     const { id } = req.params as { id: string };
     const existing = db.prepare("SELECT * FROM tags WHERE id=?").get(id);

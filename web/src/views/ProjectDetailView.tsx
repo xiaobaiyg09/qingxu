@@ -58,6 +58,23 @@ export function ProjectDetailView({
   const [stakeholders, setStakeholders] = useState<Stakeholder[]>([]);
   const [progressLogs, setProgressLogs] = useState<ProgressLog[]>([]);
   const { sidebarCollapsed, toggleSidebar, setProjectTheme } = useLayout();
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    let seenDate = new Date().toDateString();
+    const refresh = async () => {
+      try {
+        const latest = await api.get<Task[]>(`/api/tasks?project_id=${id}`);
+        if (active) setTasks(latest);
+      } catch { /* 保留当前看板；下一次聚焦或跨天时重试。 */ }
+    };
+    const timer = window.setInterval(() => {
+      const date = new Date().toDateString();
+      if (date !== seenDate) { seenDate = date; void refresh(); }
+    }, 1000);
+    window.addEventListener("focus", refresh);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [id]);
   const [nextActionSaving, setNextActionSaving] = useState(false);
   const [nextActionError, setNextActionError] = useState("");
   const [projectError, setProjectError] = useState(false);

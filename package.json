@@ -1,7 +1,8 @@
 {
   "name": "ai-native-task-manager",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
+  "description": "轻序：融合 GTD 理念与现代清单、日历体验的个人任务与时间管理工具。轻松理清，从容推进。",
   "type": "module",
   "main": "dist-electron/main.cjs",
   "scripts": {
@@ -53,7 +54,7 @@
   },
   "build": {
     "appId": "com.yinggao.ainativetaskmanager",
-    "productName": "AI 原生任务管理工具",
+    "productName": "轻序",
     "directories": {
       "output": "release"
     },
@@ -66,11 +67,15 @@
       "**/better-sqlite3/**/*"
     ],
     "mac": {
-      "icon": "build/icon.icns",
+      "icon": "build/qingxu/icon.icns",
+      "artifactName": "ai-native-task-manager-${version}-${arch}-mac.${ext}",
       "target": [
         "dmg",
         "zip"
       ]
+    },
+    "dmg": {
+      "artifactName": "ai-native-task-manager-${version}.${ext}"
     },
     "publish": {
       "provider": "github",

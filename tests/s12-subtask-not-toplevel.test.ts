@@ -29,7 +29,7 @@ describe("S-12 子任务不进入顶层任务列表", () => {
   it("AC-2：智能清单也不含子任务", async () => {
     const today = new Date();
     const ds = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    const parent = await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "父", due_date: ds } });
+    const parent = await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "父", gtd_state: "action", due_date: ds } });
     await app.inject({ method: "POST", url: "/api/tasks", payload: { title: "子", parent_id: parent.json().id, due_date: ds } });
 
     const res = await app.inject({ method: "GET", url: "/api/tasks?filter=today" });

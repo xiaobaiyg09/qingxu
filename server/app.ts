@@ -1,3 +1,4 @@
+import { registerGtdRoutes } from "./routes/gtd";
 import Fastify, { FastifyInstance } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { resolve } from "node:path";
@@ -7,6 +8,7 @@ import { registerTaskRoutes } from "./routes/tasks";
 import { registerTagRoutes } from "./routes/tags";
 import { registerStakeholderRoutes } from "./routes/stakeholders";
 import { registerLogRoutes } from "./routes/logs";
+import { registerWeeklyPlanRoutes } from "./routes/weeklyPlans";
 
 // buildApp：构建 Fastify 实例并注册路由。传入 db 以便测试注入内存库。
 export function buildApp(db: Database.Database, { staticRoot }: { staticRoot?: string } = {}): FastifyInstance {
@@ -18,9 +20,11 @@ export function buildApp(db: Database.Database, { staticRoot }: { staticRoot?: s
 
   registerProjectRoutes(app, db);
   registerTaskRoutes(app, db);
+  registerGtdRoutes(app, db);
   registerTagRoutes(app, db);
   registerStakeholderRoutes(app, db);
   registerLogRoutes(app, db);
+  registerWeeklyPlanRoutes(app, db);
 
   if (staticRoot) {
     app.register(fastifyStatic, { root: resolve(staticRoot), wildcard: false });

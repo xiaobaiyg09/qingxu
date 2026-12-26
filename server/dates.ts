@@ -11,8 +11,8 @@ export function localToday(): string {
 }
 
 // 本周起止（周一至周日）
-export function weekRange(): { start: string; end: string } {
-  const now = new Date();
+export function weekRange(anchor = localToday()): { start: string; end: string } {
+  const now = new Date(`${anchor}T12:00:00`);
   const dayOfWeek = now.getDay(); // 0=周日
   const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
   const monday = new Date(now);

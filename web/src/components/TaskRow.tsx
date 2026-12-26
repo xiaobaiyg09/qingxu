@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { Task } from "../types";
 import { Icon } from "../icons/Icon";
 
@@ -32,6 +33,8 @@ export function TaskRow({
   onToggle,
   onOpen,
   onSetNextAction,
+  onReprocess,
+  onDelete,
   isNextAction = false,
   nextActionSaving = false,
 }: {
@@ -41,9 +44,20 @@ export function TaskRow({
   onToggle: () => void;
   onOpen: () => void;
   onSetNextAction?: () => void;
+  onReprocess?: () => void;
+  onDelete?: () => void;
   isNextAction?: boolean;
   nextActionSaving?: boolean;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: MouseEvent) => { if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("mousedown", close); document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", escape); };
+  }, [menuOpen]);
   const done = task.status === "done";
   const overdue = task.overdue && !done;
   const hasSubtasks = subtaskInfo && subtaskInfo.total > 0;
@@ -72,6 +86,7 @@ export function TaskRow({
           <div className="task-title">{task.title}</div>
         </div>
         <div className="task-tips">
+          {task.gtd_state === "waiting" && <span className="task-tip">{task.waiting_for ? `等待：${task.waiting_for}` : "等待外部条件"}{task.review_date ? ` · 跟进 ${task.review_date}` : ""}</span>}
           {projectName && (
             <span className="task-tip project-hint">{projectName}</span>
           )}
@@ -100,9 +115,13 @@ export function TaskRow({
         title={done ? "已完成任务不能设为下一步" : overdue ? "已逾期任务不能设为下一步" : undefined}
         onClick={(event) => { event.stopPropagation(); onSetNextAction(); }}
       >{isNextAction ? "已设为下一步" : "设为下一步"}</button>}
-      <span className="task-more">
-        <Icon name="more-for-task" />
-      </span>
+      {(onReprocess || onDelete) ? <div className="task-row-menu" ref={menuRef} onClick={event => event.stopPropagation()}>
+        <button type="button" className="task-more" aria-label={`任务操作：${task.title}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><Icon name="more-for-task" /></button>
+        {menuOpen && <div className="task-row-menu-popover" role="menu">
+          {onReprocess && <button role="menuitem" onClick={() => { setMenuOpen(false); onReprocess(); }}>更改去向</button>}
+          {onDelete && <button role="menuitem" onClick={() => { setMenuOpen(false); onDelete(); }}>删除任务</button>}
+        </div>}
+      </div> : <span className="task-more"><Icon name="more-for-task" /></span>}
     </div>
   );
 }

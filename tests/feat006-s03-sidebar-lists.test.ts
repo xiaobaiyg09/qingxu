@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { Sidebar } from "../web/src/components/Sidebar";
 import type { Project, Tag, Task } from "../web/src/types";
 
-// feat-006 S-03：侧栏清单分区（PRD C1/C4/C5）
+// feat-008 将清单管理移入设置；关注项目仍沿用 feat-006 C5。
 function project(id: number, kind: "project" | "list", overrides: Partial<Project> = {}): Project {
   return {
     id, kind, name: `容器${id}`, color: "#4772fa", icon: "folder", group_name: null,
@@ -22,23 +22,19 @@ function renderSidebar(projects: Project[]) {
   })));
 }
 
-describe("feat-006 S-03 侧栏清单分区", () => {
-  it("AC-1：清单分区位于智能清单与项目区之间，清单行无星标无警示", () => {
+describe("清单移入设置后的侧栏", () => {
+  it("侧栏通过设置管理清单，保留全部项目和关注项目入口", () => {
     const html = renderSidebar([
       project(1, "list", { name: "工作事务" }),
       project(2, "list", { name: "生活事务" }),
       project(3, "project", { name: "某项目", pinned: 1, stuck: true }),
     ]);
-    const listSection = html.indexOf("清单");
-    const projectSection = html.indexOf("全部项目");
-    const tagSection = html.indexOf("标签");
-    expect(listSection).toBeGreaterThan(-1);
-    expect(listSection).toBeLessThan(projectSection);
-    expect(projectSection).toBeLessThan(tagSection);
-    // 清单行存在且链接到 /list/:id
-    expect(html).toContain('href="/list/1"');
-    expect(html).toContain("工作事务");
-    expect(html).toContain("生活事务");
+    expect(html).toContain('href="/settings"');
+    expect(html).toContain('href="/projects"');
+    expect(html).toContain('href="/project/3"');
+    expect(html).not.toContain('href="/list/1"');
+    expect(html).not.toContain("工作事务");
+    expect(html).not.toContain("生活事务");
   });
 
   it("AC-6：关注项目过滤排除清单（即使清单 stuck/pinned 伪造为真）", () => {
@@ -46,19 +42,21 @@ describe("feat-006 S-03 侧栏清单分区", () => {
       project(1, "list", { name: "伪卡住清单", stuck: true, pinned: 1 } as Partial<Project>),
       project(2, "project", { name: "真关注项目", pinned: 1 }),
     ]);
-    // 清单链接到 /list/1，不应出现在关注项目区（关注区渲染 /project/:id 链接）
-    expect(html).toContain('href="/list/1"');
+    expect(html).not.toContain("伪卡住清单");
     expect(html).not.toContain('href="/project/1"');
     expect(html).toContain("真关注项目");
   });
 
-  it("AC-7：无清单时分区显示空态提示", () => {
+  it("无容器时仍可进入设置，侧栏只提示暂无关注项目", () => {
     const html = renderSidebar([]);
-    expect(html).toContain("暂无清单");
+    expect(html).toContain('href="/settings"');
+    expect(html).toContain("暂无关注项目");
+    expect(html).not.toContain("暂无清单");
   });
 
-  it("AC-1b：清单分区标题旁有新建入口", () => {
+  it("侧栏保留新建项目，清单新建由设置页承接", () => {
     const html = renderSidebar([project(1, "list", { name: "工作事务" })]);
-    expect(html).toContain('aria-label="新建清单"');
+    expect(html).toContain('aria-label="新建项目"');
+    expect(html).not.toContain('aria-label="新建清单"');
   });
 });

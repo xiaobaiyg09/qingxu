@@ -42,13 +42,17 @@ function getMonths(dates: string[]) {
   return months;
 }
 
-export function WeekTimelineView({ tags, onTagsChanged, onChanged }: {
+export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, focusDate, navigationSequence, onReturnToThisWeek }: {
   tags: Tag[];
   onTagsChanged: () => void | Promise<void>;
   onChanged: () => void;
+  weekStart?: string;
+  focusDate?: string;
+  navigationSequence?: number;
+  onReturnToThisWeek?: () => void;
 }) {
   const today = localToday();
-  const [timelineRange, setTimelineRange] = useState<TimelineRange>(() => getTimelineRange(today));
+  const [timelineRange, setTimelineRange] = useState<TimelineRange>(() => getTimelineRange(weekStart ?? today));
   const rangeRef = useRef(timelineRange);
   const dates = getTimelineDates(timelineRange);
   const months = getMonths(dates);
@@ -73,6 +77,9 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged }: {
   const initialScrollDone = useRef(false);
   const loadingEdge = useRef(false);
   const pendingPrepend = useRef(0);
+  const generation = useRef(0);
+  const requestSequence = useRef(0);
+  const pendingFocus = useRef(focusDate ?? weekStart ?? today);
 
   const loadContainers = () => {
     setContainersError(false);
@@ -81,16 +88,30 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged }: {
   useEffect(loadContainers, []);
 
   const load = () => {
+    const token = generation.current;
+    const request = ++requestSequence.current;
     setLoading(true);
     setError(false);
     const range = rangeRef.current;
     api.get<Task[]>(`/api/tasks?range_start=${range.start}&range_end=${range.end}`)
-      .then(setTasks)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+      .then(list => { if (token === generation.current && request === requestSequence.current) setTasks(list); })
+      .catch(() => { if (token === generation.current && request === requestSequence.current) setError(true); })
+      .finally(() => { if (token === generation.current && request === requestSequence.current) setLoading(false); });
   };
   const refreshTasks = () => { load(); onChanged(); };
-  useEffect(load, []);
+  useEffect(() => {
+    generation.current++;
+    loadingEdge.current = false; setEdgeLoading(false); pendingPrepend.current = 0;
+    initialScrollDone.current = false; pendingFocus.current = focusDate ?? weekStart ?? today;
+    setSelectedId(null); setDraft(null); setOperationError(null);
+    const current = rangeRef.current;
+    const start = weekStart ?? today;
+    if (start < current.start || shiftTimelineDate(start, 6) > current.end) {
+      const next = getTimelineRange(start); rangeRef.current = next; setTimelineRange(next); setTasks([]);
+    }
+    load();
+    return () => { generation.current++; };
+  }, [weekStart, navigationSequence]);
 
   useEffect(() => {
     rangeRef.current = timelineRange;
@@ -106,6 +127,7 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged }: {
     if (loadingEdge.current) return;
     loadingEdge.current = true;
     setEdgeLoading(true);
+    const token = generation.current;
     const current = rangeRef.current;
     const next = extendTimelineRange(current, side);
     const addedRange = side === "before"
@@ -114,33 +136,38 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged }: {
     const addedDates = 31;
     try {
       const addedTasks = await api.get<Task[]>(`/api/tasks?range_start=${addedRange.start}&range_end=${addedRange.end}`);
+      if (token !== generation.current) return;
       setTasks((previous) => [...new Map([...previous, ...addedTasks].map((task) => [task.id, task])).values()]);
       if (side === "before") pendingPrepend.current = addedDates;
       setOperationError(null);
       rangeRef.current = next;
       setTimelineRange(next);
     } catch {
-      setOperationError("load");
+      if (token === generation.current) setOperationError("load");
     } finally {
-      loadingEdge.current = false;
-      setEdgeLoading(false);
+      if (token === generation.current) { loadingEdge.current = false; setEdgeLoading(false); }
     }
   };
 
-  const scrollToToday = () => {
+  const scrollToDate = (date: string) => {
+    const token = generation.current;
     const board = boardRef.current;
-    const index = dates.indexOf(today);
+    const index = dates.indexOf(date);
     if (!board || index < 0) return;
     const dateViewportWidth = board.clientWidth - 200;
     const left = Math.max(0, index * DAY_WIDTH - dateViewportWidth * 0.38);
-    board.scrollTo({ left, behavior: "smooth" });
-    setVisibleMonth(today.slice(0, 7));
+    board.scrollTo({ left, behavior: "auto" });
+    requestAnimationFrame(() => {
+      if (token !== generation.current || boardRef.current !== board) return;
+      if (board.scrollLeft !== left) board.scrollLeft = left;
+      setVisibleMonth(date.slice(0, 7));
+    });
   };
 
   useEffect(() => {
     if (!loading && !error && !initialScrollDone.current) {
       initialScrollDone.current = true;
-      scrollToToday();
+      scrollToDate(pendingFocus.current);
     }
   }, [loading, error]);
 
@@ -292,7 +319,7 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged }: {
     <section className="week-timeline-page">
       <div className="week-timeline-nav">
         <span className="week-timeline-period">{Number(visibleMonth.slice(5, 7))}月</span>
-        <button className="btn week-timeline-today" onClick={scrollToToday}>今天</button>
+        {!onReturnToThisWeek && <button className="btn week-timeline-today" onClick={() => scrollToDate(today)}>今天</button>}
       </div>
       {containersError && <div className="week-timeline-warning">清单／项目暂时无法加载，部分任务按容器编号显示。<button className="btn" onClick={loadContainers}>重试</button></div>}
       {operationError && <div className="week-timeline-warning" role="alert" aria-live="polite">{getWeekActionErrorMessage(operationError)}</div>}

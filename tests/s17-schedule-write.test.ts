@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Database from "better-sqlite3";
 import { buildApp } from "../server/app";
 import { initDb } from "../server/db";
 
 describe("feat-002 S-03 排期写入校验与旧调用兼容", () => {
+  afterEach(() => vi.useRealTimers());
   let db: Database.Database;
   let app: ReturnType<typeof buildApp>;
 
@@ -14,6 +15,8 @@ describe("feat-002 S-03 排期写入校验与旧调用兼容", () => {
   });
 
   it("AC-1：POST 一次原子创建有效时间段任务", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 26, 10));
     const project = await app.inject({
       method: "POST",
       url: "/api/projects",
@@ -39,7 +42,7 @@ describe("feat-002 S-03 排期写入校验与旧调用兼容", () => {
     expect(res.json()).toMatchObject({
       title: "写 PRD",
       project_id: projectId,
-      status: "todo",
+      status: "doing",
       schedule_type: "timed",
       start_date: "2026-12-17",
       start_time: "20:00",

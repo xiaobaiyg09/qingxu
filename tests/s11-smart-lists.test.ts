@@ -25,8 +25,8 @@ describe("S-11 智能清单（今天/本周/全部）", () => {
     const now = new Date().toISOString();
     db.prepare(`
       INSERT INTO tasks(
-        title, due_date, schedule_type, start_date, end_date, status, created_at, updated_at
-      ) VALUES(?,?,?,?,?,?,?,?)
+        gtd_state, title, due_date, schedule_type, start_date, end_date, status, created_at, updated_at
+      ) VALUES('action',?,?,?,?,?,?,?,?)
     `).run(title, due_date, "all_day", due_date, due_date, status, now, now);
   }
 

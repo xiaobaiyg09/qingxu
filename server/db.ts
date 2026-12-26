@@ -84,7 +84,8 @@ CREATE TABLE IF NOT EXISTS progress_logs (
 
 export function initDb(db: Database.Database): void {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version >= 4) return;
+  if (version > 6) throw new Error("数据库版本高于当前程序支持的版本");
+  if (version === 6) return;
   migrateToLatest(db);
 }
 
@@ -176,6 +177,20 @@ function migrateProjectKind(db: Database.Database): void {
   }
 }
 
+// feat-008 S-01：旧任务去向无法从旧字段可靠推断，统一保留为待处理收件箱事项。
+function migrateGtdState(db: Database.Database): void {
+  const columns = db.prepare("PRAGMA table_info(tasks)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "gtd_state")) {
+    db.exec("ALTER TABLE tasks ADD COLUMN gtd_state TEXT NOT NULL DEFAULT 'inbox'");
+  }
+  if (!columns.some((c) => c.name === "waiting_for")) {
+    db.exec("ALTER TABLE tasks ADD COLUMN waiting_for TEXT");
+  }
+  if (!columns.some((c) => c.name === "review_date")) {
+    db.exec("ALTER TABLE tasks ADD COLUMN review_date TEXT");
+  }
+}
+
 function migrateToLatest(db: Database.Database): void {
   db.transaction(() => {
     if ((db.pragma("user_version", { simple: true }) as number) < 1) migrateToScheduleV1(db);
@@ -186,7 +201,15 @@ function migrateToLatest(db: Database.Database): void {
     migrateProjectInitiatives(db);
     migrateProgressLogSource(db);
     migrateProjectKind(db);
-    db.pragma("user_version = 4");
+    migrateGtdState(db);
+    db.exec(`CREATE TABLE weekly_plans (
+      week_start TEXT PRIMARY KEY,
+      content TEXT NOT NULL,
+      revision INTEGER NOT NULL CHECK (revision > 0),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`);
+    db.pragma("user_version = 6");
   })();
 }
 
@@ -197,7 +220,8 @@ export async function initializeDatabase(
   now = new Date()
 ): Promise<void> {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version >= 4) return;
+  if (version > 6) throw new Error("数据库版本高于当前程序支持的版本");
+  if (version === 6) return;
 
   if (!existedBeforeOpen || dbPath === ":memory:") {
     migrateToLatest(db);

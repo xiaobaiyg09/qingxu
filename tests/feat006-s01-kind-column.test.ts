@@ -33,7 +33,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     });
     const db = new Database(dbPath);
     initDb(db);
-    db.exec("ALTER TABLE projects DROP COLUMN kind; PRAGMA user_version = 3;");
+    db.exec("ALTER TABLE projects DROP COLUMN kind; DROP TABLE weekly_plans; PRAGMA user_version = 3;");
     db.prepare(
       "INSERT INTO projects(name, color, group_name, status, goal, notes, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?)"
     ).run("旧项目", "#0090FF", "工作项目", "active", "goal 内容", "notes 内容", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z");
@@ -42,7 +42,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     const reopened = new Database(dbPath);
     await initializeDatabase(reopened, dbPath, true);
 
-    expect(reopened.pragma("user_version", { simple: true })).toBe(4);
+    expect(reopened.pragma("user_version", { simple: true })).toBe(6);
     const row = reopened.prepare("SELECT name, group_name, goal, kind FROM projects").get() as { name: string; group_name: string; goal: string; kind: string };
     expect(row).toEqual({ name: "旧项目", group_name: "工作项目", goal: "goal 内容", kind: "project" });
     await initializeDatabase(reopened, dbPath, true);
@@ -65,7 +65,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     await initializeDatabase(db, dbPath, true);
     const after = (db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]).filter((c) => c.name === "kind").length;
     await initializeDatabase(db, dbPath, true);
-    expect(db.pragma("user_version", { simple: true })).toBe(4);
+    expect(db.pragma("user_version", { simple: true })).toBe(6);
     expect((db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]).filter((c) => c.name === "kind").length).toBe(after);
     db.close();
   });

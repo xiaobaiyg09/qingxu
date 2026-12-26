@@ -2,6 +2,14 @@
 
 export type ContainerKind = "project" | "list";
 
+export interface WeeklyPlan {
+  week_start: string;
+  content: string;
+  revision: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
 export type ProjectStatus =
   | "active"
   | "paused"
@@ -13,6 +21,7 @@ export type TaskStatus = "todo" | "doing" | "done";
 
 export type TaskPriority = "none" | "low" | "medium" | "high";
 export type ScheduleType = "none" | "all_day" | "timed";
+export type GtdState = "inbox" | "action" | "waiting" | "reference" | "someday";
 
 export type Influence = "high" | "medium" | "low";
 
@@ -39,6 +48,9 @@ export interface Task {
   id: number;
   title: string;
   project_id: number | null;
+  gtd_state: GtdState;
+  waiting_for: string | null;
+  review_date: string | null;
   status: TaskStatus;
   priority: TaskPriority;
   due_date: string | null;
