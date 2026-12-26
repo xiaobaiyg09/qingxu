@@ -1,0 +1,23 @@
+name: Migrate historical desktop assets
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy published historical assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for tag in v0.1.1 v0.2.0; do
+            mkdir -p "$RUNNER_TEMP/$tag"
+            gh release download "$tag" --repo xiaobaiyg09/ai-native-task-manager-releases --dir "$RUNNER_TEMP/$tag"
+            if ! gh release view "$tag" --repo "$TARGET_REPO" >/dev/null 2>&1; then
+              gh release create "$tag" --repo "$TARGET_REPO" --verify-tag --title "轻序 $tag（历史版本）" --notes '历史安装包归档。建议安装最新版本：https://github.com/xiaobaiyg09/qingxu/releases/latest 。旧版本内的更新源仍为旧仓库，请手动安装 v0.2.1 或更新版本完成迁移。' --latest=false
+            fi
+            gh release upload "$tag" "$RUNNER_TEMP/$tag/"* --repo "$TARGET_REPO" --clobber
+          done
