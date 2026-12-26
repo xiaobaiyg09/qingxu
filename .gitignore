@@ -13,3 +13,6 @@ backups/
 
 # 原始参考页已备份至项目外，不进入公开仓库
 参考页面/
+
+# 本地产品协作技能，不上传 GitHub
+/yg-product-collaboration-agent/
