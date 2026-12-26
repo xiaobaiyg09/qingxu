@@ -17,6 +17,7 @@ export interface CalendarDisplayEvent {
   textColor: string;
   extendedProps: {
     projectName: string;
+    gtdState?: Task["gtd_state"];
     status: Task["status"];
     priority: Task["priority"];
   };
@@ -60,6 +61,7 @@ export function buildCalendarEvents(tasks: Task[], projects: Project[]): Calenda
       textColor: theme["--space-text"],
       extendedProps: {
         projectName: project?.name || "收件箱",
+        gtdState: task.gtd_state,
         status: task.status,
         priority: task.priority,
       },

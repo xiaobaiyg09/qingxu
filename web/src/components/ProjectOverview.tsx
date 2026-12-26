@@ -113,15 +113,15 @@ export function ProjectOverview({
       <div className={`info-panel overview-next-action${nextAction ? " has-next-action" : ""}`} aria-busy={completing}>
         <span className="next-action-mark" aria-hidden="true"><Icon name="flags" /></span>
         <div className="next-action-copy" key={nextAction?.id ?? "empty"}>
-          <span className="next-action-eyebrow">下一步行动</span>
+          <span className="next-action-eyebrow">项目下一步</span>
           {nextAction ? <>
             <h3>{nextAction.title}</h3>
             {nextAction.due_date && <span className="next-action-date"><Icon name="date-unselected" />{nextAction.due_date}</span>}
-          </> : <p className="muted">{project.next_action_text ? `旧文本：${project.next_action_text}` : "尚未指定下一步 · 在待办中标记"}</p>}
+          </> : <p className="muted">{project.next_action_text ? `旧文本：${project.next_action_text}` : "尚未指定项目下一步 · 在待办中选择“设为项目下一步”"}</p>}
         </div>
         {nextAction
           ? <button type="button" className="btn next-action-complete" disabled={completing} onClick={() => void completeNextAction()}><Icon name="completed" /><span>{completing ? "完成中…" : "完成"}</span></button>
-          : <button type="button" className="btn next-action-start" onClick={onGoToTodo}>去待办标记<span aria-hidden="true">↗</span></button>}
+          : <button type="button" className="btn next-action-start" onClick={onGoToTodo}>去待办选择<span aria-hidden="true">↗</span></button>}
         {completeError && <p className="next-action-error" role="alert">{completeError}</p>}
       </div>
 

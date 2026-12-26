@@ -44,7 +44,7 @@ export function App() {
   useEffect(() => { const refresh = () => loadProjects(); window.addEventListener("gtd-projects-changed", refresh); return () => window.removeEventListener("gtd-projects-changed", refresh); }, []);
 
   const loadAllTasks = () => {
-    api.get<Task[]>("/api/tasks?filter=all").then(setAllTasks).catch(() => {});
+    api.get<Task[]>("/api/tasks").then(setAllTasks).catch(() => {});
   };
 
   const loadTags = () => {
@@ -70,6 +70,7 @@ export function App() {
   const layout = useMemo(() => ({ sidebarCollapsed, toggleSidebar, creatingProject, startCreateProject,
     closeCreateProject, previewProjectColor: setPreviewColor, setProjectTheme }),
     [sidebarCollapsed, toggleSidebar, creatingProject, startCreateProject, closeCreateProject]);
+  const allTasksView = location.pathname === "/all" || location.pathname.startsWith("/all/");
   const routeId = /^\/project\/(\d+)$/.exec(location.pathname)?.[1];
   const color = creatingProject ? previewColor : (activeTheme && String(activeTheme.id) === routeId ? activeTheme.color : null);
 
@@ -85,14 +86,22 @@ export function App() {
         }} />
 
         <main className="main-content">
-          {["/action", "/today", "/week", "/calendar"].includes(location.pathname) && <nav className="action-view-tabs" aria-label="下一步行动视图">{sidebarCollapsed && <button className="action-sidebar-toggle" title="展开侧栏" aria-label="展开侧栏" onClick={toggleSidebar}><Icon name="sidebar-expand" /></button>}<span>下一步行动</span>{[["/action","全部行动"],["/today","今天"],["/week","本周"],["/calendar","日历"]].map(([path,label]) => <NavLink key={path} to={path} className={({isActive})=>isActive?"active":""}>{label}</NavLink>)}<div id="action-toolbar-actions" /></nav>}
+          {(allTasksView || ["/action", "/today", "/week", "/calendar"].includes(location.pathname)) && <nav className="action-view-tabs" aria-label={allTasksView ? "所有任务视图" : "行动视图"}>
+            {sidebarCollapsed && <button className="action-sidebar-toggle" title="展开侧栏" aria-label="展开侧栏" onClick={toggleSidebar}><Icon name="sidebar-expand" /></button>}
+            <span>{allTasksView ? "所有任务" : "行动"}</span>
+            {(allTasksView ? [["/all", "全部"], ["/all/today", "今天"], ["/all/week", "本周"], ["/all/calendar", "日历"]] : [["/action", "全部"], ["/today", "今天"], ["/week", "本周"], ["/calendar", "日历"]]).map(([path, label]) => <NavLink end key={path} to={path} className={({ isActive }) => isActive ? "active" : ""}>{label}</NavLink>)}
+            <div id="action-toolbar-actions" />
+          </nav>}
           <Routes key={location.pathname === "/week" ? "week" : taskRevision}>
             <Route path="/settings" element={<SettingsView projects={projects} tags={tags} onChanged={() => {loadProjects();loadAllTasks();}} onTagsChanged={loadTags} />} />
-            {([['action','下一步行动'],['waiting','等待'],['reference','参考'],['someday','将来也许']] as const).map(([filter,title]) => <Route key={filter} path={`/${filter}`} element={<ListView title={title} filter={filter} tags={tags} onTagsChanged={loadTags} onChanged={() => {loadAllTasks();loadProjects();}} />} />)}
+            {([['action','行动'],['waiting','等待'],['reference','参考'],['someday','将来也许']] as const).map(([filter,title]) => <Route key={filter} path={`/${filter}`} element={<ListView title={title} filter={filter} tags={tags} onTagsChanged={loadTags} onChanged={() => {loadAllTasks();loadProjects();}} />} />)}
             <Route path="/inbox" element={<ListView title="收集箱" filter="inbox" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/today" element={<ListView title="今天" filter="today" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/week" element={<ListView title="本周" filter="week" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
-            <Route path="/all" element={<ListView title="所有" filter="all" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
+            <Route path="/all" element={<ListView allTasks title="所有任务" filter="all" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
+            <Route path="/all/today" element={<ListView allTasks title="今天" filter="today" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
+            <Route path="/all/week" element={<ListView allTasks title="本周" filter="week" tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
+            <Route path="/all/calendar" element={<GlobalCalendarView allTasks projects={projects} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/calendar" element={<GlobalCalendarView projects={projects} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/tag/:id" element={<TagListRoute tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />
             <Route path="/list/:id" element={<ListRoute projects={projects} tags={tags} onTagsChanged={loadTags} onChanged={loadAllTasks} />} />

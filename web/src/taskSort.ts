@@ -44,3 +44,18 @@ export function sortTasksBySchedule(tasks: Task[], direction: "asc" | "desc" = "
     return compareStable(a, b);
   });
 }
+
+export type TaskSortField = "schedule" | "created" | "title" | "priority";
+
+export function sortTasks(tasks: Task[], field: TaskSortField, direction: "asc" | "desc" = "asc"): Task[] {
+  if (field === "schedule") return sortTasksBySchedule(tasks, direction);
+  const sign = direction === "asc" ? 1 : -1;
+  const priorityOrder = { none: 0, low: 1, medium: 2, high: 3 };
+  return [...tasks].sort((a, b) => {
+    let order = 0;
+    if (field === "created") order = a.created_at.localeCompare(b.created_at);
+    if (field === "title") order = a.title.localeCompare(b.title, "zh-CN");
+    if (field === "priority") order = priorityOrder[a.priority] - priorityOrder[b.priority];
+    return order ? order * sign : compareStable(a, b);
+  });
+}

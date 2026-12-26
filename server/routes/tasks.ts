@@ -33,20 +33,22 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
   });
 
   app.get("/api/tasks", async (req, reply) => {
-    const { filter, project_id, parent_id, tag_id, range_start, range_end, project_ids, hide_completed, week_start } = req.query as {
+    const { filter, project_id, parent_id, tag_id, range_start, range_end, project_ids, hide_completed, week_start, scope } = req.query as {
       filter?: string; project_id?: string; parent_id?: string; tag_id?: string; range_start?: string; range_end?: string;
-      project_ids?: string; hide_completed?: string; week_start?: string;
+      project_ids?: string; hide_completed?: string; week_start?: string; scope?: string;
     };
+    if (scope !== undefined && scope !== "all") return reply.code(400).send({ error: "invalid scope", field: "scope" });
     let sql = "SELECT * FROM tasks";
     const conds: string[] = [];
     const params: unknown[] = [];
+    if (filter === "all" || scope === "all") conds.push("gtd_state IN ('action','waiting','reference','someday')");
     const hasRangeStart = range_start !== undefined;
     const hasRangeEnd = range_end !== undefined;
     if (hasRangeStart !== hasRangeEnd) {
       return reply.code(400).send({ error: "range_start and range_end are required together" });
     }
     if (hasRangeStart && hasRangeEnd) {
-      conds.push("gtd_state='action'");
+      if (scope !== "all") conds.push("gtd_state='action'");
       let rangeStart: string;
       let rangeEnd: string;
       try {
@@ -108,11 +110,11 @@ export function registerTaskRoutes(app: FastifyInstance, db: Database.Database):
     } else if (["action", "waiting", "reference", "someday"].includes(filter ?? "")) {
       conds.push("gtd_state=?"); params.push(filter);
     } else if (filter === "today") {
-      conds.push("gtd_state='action'");
+      if (scope !== "all") conds.push("gtd_state='action'");
       const today = localToday();
       addScheduleRangeCondition(conds, params, today, today);
     } else if (filter === "week") {
-      conds.push("gtd_state='action'");
+      if (scope !== "all") conds.push("gtd_state='action'");
       if (week_start !== undefined) {
         try { validateWeekStart(week_start); }
         catch { return reply.code(400).send({ error: "week_start must be a valid Monday", field: "week_start" }); }

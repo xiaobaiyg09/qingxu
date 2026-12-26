@@ -5,6 +5,7 @@ import { api } from "../api";
 import type { Project, Task, Tag, ProgressLog, Stakeholder, CommunicationLog } from "../types";
 import { Icon } from "../icons/Icon";
 import { TaskRow } from "../components/TaskRow";
+import { TaskGtdFilter, type TaskGtdFilterValue } from "../components/TaskGtdFilter";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { KanbanBoard } from "../components/KanbanBoard";
 import { ProjectCalendarView } from "../components/calendar/ProjectCalendarView";
@@ -44,6 +45,7 @@ export function ProjectDetailView({
   const [progress, setProgress] = useState(0);
   const [stuck, setStuck] = useState(false);
   const [view, setView] = useState<"list" | "kanban" | "calendar">("list");
+  const [gtdStateFilter, setGtdStateFilter] = useState<TaskGtdFilterValue>("all");
   const [calendarRefresh, setCalendarRefresh] = useState(0);
   const [detailAnchor, setDetailAnchor] = useState<CalendarAnchor | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -145,7 +147,8 @@ export function ProjectDetailView({
   }, [showStatusMenu]);
 
   const notify = () => onChanged?.();
-  const selectedTask = tasks.find((task) => task.id === expandedId) ?? null;
+  const visibleTasks = gtdStateFilter === "all" ? tasks : tasks.filter(task => task.gtd_state === gtdStateFilter);
+  const selectedTask = visibleTasks.find((task) => task.id === expandedId) ?? null;
 
   const toggleTask = async (task: Task) => {
     const newStatus = task.status === "done" ? "todo" : "done";
@@ -324,6 +327,7 @@ export function ProjectDetailView({
                   {v === "list" ? "列表" : v === "kanban" ? "看板" : "日历"}
                 </button>
               ))}
+              <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" />
             </div>
 
             <div className="project-task-workspace">
@@ -343,8 +347,10 @@ export function ProjectDetailView({
             <div className="task-list">
               {tasks.length === 0 ? (
                 <div className="empty-state"><p>暂无任务，添加一个开始</p></div>
+              ) : visibleTasks.length === 0 ? (
+                <div className="empty-state"><p>没有符合条件的任务</p></div>
               ) : (
-                tasks.map((t) => (
+                visibleTasks.map((t) => (
                   <div key={t.id} className={expandedId === t.id ? "task-row-selected" : ""}>
                     <TaskRow
                       task={t}
@@ -364,7 +370,7 @@ export function ProjectDetailView({
           {view === "kanban" && (
             <div className="task-scroll">
               <KanbanBoard
-                tasks={tasks}
+                tasks={visibleTasks}
                 onOpen={setExpandedId}
                 onMove={(taskId, status) => api.patch(`/api/tasks/${taskId}`, { status }).then(() => { load(); notify(); })}
               />
@@ -374,6 +380,7 @@ export function ProjectDetailView({
             <ProjectCalendarView
               projectId={Number(id)}
               projects={projects}
+              gtdStateFilter={gtdStateFilter}
               onOpenTask={setExpandedId}
               onChanged={() => { load(); notify(); }}
               refreshToken={calendarRefresh}

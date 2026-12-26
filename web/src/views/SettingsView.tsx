@@ -67,7 +67,7 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
       <section id="settings-about" className="settings-card settings-about" hidden={section !== "about"} aria-labelledby="settings-about-title">
         <header className="settings-about-heading"><p className="settings-about-kicker">任务与时间管理</p><div className="settings-about-brand"><img src="/brand/mark.svg?v=cards" alt="" width="84" height="84" /><div><h2 id="settings-about-title">轻序</h2><p className="settings-about-pronunciation">qīng xù</p></div></div><p className="settings-about-tagline">轻松理清，从容推进。</p><p className="settings-about-meaning">轻盈、现代，有秩序但不制造压迫感。</p></header>
         <div className="settings-about-description">
-          <p>轻序是一款融合 GTD 理念与现代清单、日历体验的个人任务与时间管理工具。它源于一个真实的需要：随手记下工作与生活中的大小事，也能看清每个项目的进展、下一步行动，以及需要跟进的人和事，让零散待办与长期目标有一个共同的归处。</p>
+          <p>轻序是一款融合 GTD 理念与现代清单、日历体验的个人任务与时间管理工具。它源于一个真实的需要：随手记下工作与生活中的大小事，也能看清每个项目的进展、项目下一步，以及需要跟进的人和事，让零散待办与长期目标有一个共同的归处。</p>
           <p>在轻序，你可以先把脑中的想法放进收集箱，再逐步理清：希望达成什么结果，下一步可以做什么，哪些需要等待，哪些留待将来。从项目到行动，从本周的关键结果到每天的时间安排，让想做的事逐渐成为做得动的计划。</p>
           <p>我们相信，可靠的系统能让人放下反复记挂的负担。轻序希望帮助你看清自己的承诺，为重要的事留出时间，也为生活保留余地。当事情得到妥善安放，头脑便有空间产生想法，行动也能更加专注、从容。</p>
         </div>

@@ -4195,6 +4195,17 @@ body {
 .action-sidebar-toggle {display:grid;place-items:center;width:30px;height:30px;cursor:pointer;border-radius:6px;color:inherit;flex-shrink:0;}
 .action-sidebar-toggle svg {width:18px;height:18px;}.action-sidebar-toggle:hover {background:var(--dida-grey-8);}
 #action-toolbar-actions {margin-left:auto;display:flex;align-items:center;}
+.all-task-controls {display:flex;align-items:center;gap:8px;}
+.all-task-control {display:flex;align-items:center;gap:5px;color:#77857c;font-size:11px;}
+.all-task-control select {height:30px;max-width:132px;padding:0 8px;border:1px solid #e1e8e3;border-radius:7px;background:#fff;color:#35463d;font:inherit;font-size:12px;cursor:pointer;}
+.all-task-control select:focus-visible,.all-task-sort-direction:focus-visible {outline:2px solid #6c9a7c;outline-offset:2px;}
+.all-task-sort-direction {display:flex;align-items:center;gap:5px;height:30px;padding:0 9px;border:1px solid #e1e8e3;border-radius:7px;background:#fff;color:#52665a;font-size:11px;cursor:pointer;}
+.all-task-sort-direction:hover,.all-task-control select:hover {background:#f5f8f5;border-color:#cad8ce;}
+.all-task-sort-direction svg {width:14px;height:14px;}
+.all-task-sort-direction:active {transform:translateY(1px);}
+.project-detail .view-tabs .all-task-control {margin-left:auto;align-self:center;padding-bottom:6px;}
+.calendar-toolbar-filters {display:flex;align-items:center;gap:8px;}
+@media(max-width:600px){.all-task-controls {gap:5px;}.all-task-control {gap:3px;}.all-task-control select {max-width:100px;padding:0 5px;font-size:11px;}.all-task-sort-direction {padding:0 6px;}.all-task-sort-direction span {display:none;}}
 .weekly-plan { flex: 0 0 auto; margin: 12px 24px 8px; padding: 12px 16px; background: #f1f5f2; border: 1px solid #e0e7e2; border-radius: 11px; max-height: 40vh; overflow-y: auto; color: #293b38; }
 .weekly-plan-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 6px; }
 .weekly-plan-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
@@ -4264,3 +4275,24 @@ body {
   .weekly-plan-editor-footer { gap: 6px; }
   .weekly-plan-done kbd { display: none; }
 }
+
+/* GTD 去向在任务行中直接可见，使用原生选择器保留键盘操作。 */
+.task-gtd-control {display:flex;align-items:center;gap:6px;flex-shrink:0;margin-right:32px;position:relative;}
+.task-gtd-badge {font:inherit;font-size:11px;line-height:20px;min-width:72px;padding:2px 8px;border:1px solid transparent;border-radius:20px;background:#edf1f2;color:#64737b;cursor:pointer;}
+.task-gtd-badge.is-action {background:#e8f2ed;color:#396a55;}
+.task-gtd-badge.is-waiting {background:#faf0df;color:#8b6326;}
+.task-gtd-badge.is-reference {background:#eaf0f8;color:#4c698e;}
+.task-gtd-badge.is-someday {background:#f1edf7;color:#77618f;}
+.task-gtd-badge:focus-visible {outline:2px solid #477d73;outline-offset:3px;}
+.task-gtd-badge:disabled {opacity:.6;cursor:wait;}
+.task-gtd-feedback {position:absolute;right:0;top:100%;font-size:10px;white-space:nowrap;z-index:5;background:white;padding:2px 6px;border-radius:4px;box-shadow:0 2px 8px #0001;}
+.task-gtd-feedback.is-error {color:#b24c42;}
+.timeline-gtd-label {display:block;font-size:10px;opacity:.7;margin-top:3px;}
+.calendar-event-gtd {font-size:10px;opacity:.8;}
+.action-view-tabs .action-icon {display:grid;place-items:center;width:30px;height:30px;cursor:pointer;border-radius:6px;}
+.action-view-tabs .action-icon svg {width:18px;height:18px;}
+.action-view-tabs .action-icon:hover {background:var(--dida-grey-8);}
+.action-view-tabs .action-icon.sort-desc svg {transform:rotate(180deg);}
+
+.collection-notice {margin:8px 24px;padding:10px 12px;border-radius:8px;background:#edf4ef;color:#466d59;font-size:12px;line-height:1.6;}
+.collection-notice a {margin-left:10px;text-decoration:underline;}

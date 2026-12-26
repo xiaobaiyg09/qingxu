@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { Task } from "../types";
+import { GTD_LABELS } from "../gtdLabels";
+import type { GtdState, Task } from "../types";
 import { Icon } from "../icons/Icon";
 
 // 滴答 checkbox 图标随优先级着色（p0 灰/p1 蓝/p2 橙/p3 红）
@@ -34,6 +35,7 @@ export function TaskRow({
   onOpen,
   onSetNextAction,
   onReprocess,
+  onGtdStateChange,
   onDelete,
   isNextAction = false,
   nextActionSaving = false,
@@ -45,11 +47,14 @@ export function TaskRow({
   onOpen: () => void;
   onSetNextAction?: () => void;
   onReprocess?: () => void;
+  onGtdStateChange?: (state: GtdState) => Promise<void>;
   onDelete?: () => void;
   isNextAction?: boolean;
   nextActionSaving?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [savingGtd, setSavingGtd] = useState(false);
+  const [gtdError, setGtdError] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menuOpen) return;
@@ -107,14 +112,33 @@ export function TaskRow({
         </div>
       </div>
 
+      {task.gtd_state && <div className="task-gtd-control" onClick={event => event.stopPropagation()}>
+        {onGtdStateChange ? <select
+          className={"task-gtd-badge is-" + task.gtd_state}
+          aria-label={"更改任务去向：" + task.title}
+          value={task.gtd_state}
+          disabled={savingGtd}
+          onChange={async event => {
+            const next = event.target.value as GtdState;
+            if (next === task.gtd_state) return;
+            setSavingGtd(true); setGtdError("");
+            try { await onGtdStateChange(next); }
+            catch { setGtdError("去向保存失败，请重试"); }
+            finally { setSavingGtd(false); }
+          }}
+        >{Object.entries(GTD_LABELS).map(([state, label]) => <option key={state} value={state}>{label}</option>)}</select>
+          : <span className={"task-gtd-badge is-" + task.gtd_state}>{GTD_LABELS[task.gtd_state]}</span>}
+        {savingGtd && <span className="task-gtd-feedback" role="status">保存中…</span>}
+        {gtdError && <span className="task-gtd-feedback is-error" role="alert">{gtdError}</span>}
+      </div>}
       {onSetNextAction && <button
         type="button"
         className="task-next-action"
         aria-pressed={isNextAction}
         disabled={done || overdue || isNextAction || nextActionSaving}
-        title={done ? "已完成任务不能设为下一步" : overdue ? "已逾期任务不能设为下一步" : undefined}
+        title={done ? "已完成任务不能设为项目下一步" : overdue ? "已逾期任务不能设为项目下一步" : isNextAction ? "当前选定的项目下一步" : "设为项目下一步；若项目已有选择，将替换当前项"}
         onClick={(event) => { event.stopPropagation(); onSetNextAction(); }}
-      >{isNextAction ? "已设为下一步" : "设为下一步"}</button>}
+      >{isNextAction ? "项目下一步" : "设为项目下一步"}</button>}
       {(onReprocess || onDelete) ? <div className="task-row-menu" ref={menuRef} onClick={event => event.stopPropagation()}>
         <button type="button" className="task-more" aria-label={`任务操作：${task.title}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><Icon name="more-for-task" /></button>
         {menuOpen && <div className="task-row-menu-popover" role="menu">

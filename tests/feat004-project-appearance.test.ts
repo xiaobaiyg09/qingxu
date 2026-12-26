@@ -67,7 +67,7 @@ describe("feat-004 S-01 项目外观持久化", () => {
     expect(backups.some((name) => name.endsWith(".bak"))).toBe(true);
     await initializeDatabase(db, dbPath, true);
     expect(await readdir(join(dir, "backups"))).toEqual(backups);
-    expect((await app.inject({ method: "GET", url: "/api/tasks?filter=all" })).json()).toHaveLength(1);
+    expect((await app.inject({ method: "GET", url: "/api/tasks" })).json()).toHaveLength(1);
   });
 
 });

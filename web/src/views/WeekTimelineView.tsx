@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { extendTimelineRange, getTimelineDates, getTimelineRange, shiftTimelineDate, type TimelineRange } from "../../../shared/continuousTimelineRange";
+import { GTD_LABELS } from "../gtdLabels";
 import { api } from "../api";
-import type { Project, Tag, Task, TaskPriority } from "../types";
+import type { Project, Tag, Task, TaskPriority, GtdState } from "../types";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { CalendarDraftPanel } from "../components/calendar/CalendarDraftPanel";
@@ -42,7 +43,9 @@ function getMonths(dates: string[]) {
   return months;
 }
 
-export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, focusDate, navigationSequence, onReturnToThisWeek }: {
+export function WeekTimelineView({ allTasks = false, gtdStateFilter = "all", tags, onTagsChanged, onChanged, weekStart, focusDate, navigationSequence, onReturnToThisWeek }: {
+  allTasks?: boolean;
+  gtdStateFilter?: GtdState | "all";
   tags: Tag[];
   onTagsChanged: () => void | Promise<void>;
   onChanged: () => void;
@@ -63,6 +66,7 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, fo
   const [containersError, setContainersError] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(today.slice(0, 7));
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [collectionNotice, setCollectionNotice] = useState(false);
   const [draft, setDraft] = useState<{ date: string; containerId: number | null; anchor: { top: number; left: number; width: number; height: number } } | null>(null);
   const [detailPosition, setDetailPosition] = useState<{ left: number; top: number } | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -93,7 +97,7 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, fo
     setLoading(true);
     setError(false);
     const range = rangeRef.current;
-    api.get<Task[]>(`/api/tasks?range_start=${range.start}&range_end=${range.end}`)
+    api.get<Task[]>(`/api/tasks?range_start=${range.start}&range_end=${range.end}` + (allTasks ? "&scope=all" : ""))
       .then(list => { if (token === generation.current && request === requestSequence.current) setTasks(list); })
       .catch(() => { if (token === generation.current && request === requestSequence.current) setError(true); })
       .finally(() => { if (token === generation.current && request === requestSequence.current) setLoading(false); });
@@ -111,7 +115,7 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, fo
     }
     load();
     return () => { generation.current++; };
-  }, [weekStart, navigationSequence]);
+  }, [weekStart, navigationSequence, allTasks]);
 
   useEffect(() => {
     rangeRef.current = timelineRange;
@@ -135,7 +139,7 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, fo
       : { start: shiftTimelineDate(current.end, 1), end: next.end };
     const addedDates = 31;
     try {
-      const addedTasks = await api.get<Task[]>(`/api/tasks?range_start=${addedRange.start}&range_end=${addedRange.end}`);
+      const addedTasks = await api.get<Task[]>(`/api/tasks?range_start=${addedRange.start}&range_end=${addedRange.end}` + (allTasks ? "&scope=all" : ""));
       if (token !== generation.current) return;
       setTasks((previous) => [...new Map([...previous, ...addedTasks].map((task) => [task.id, task])).values()]);
       if (side === "before") pendingPrepend.current = addedDates;
@@ -171,7 +175,8 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, fo
     }
   }, [loading, error]);
 
-  const groups = buildWeekTimelineGroups(tasks, containers).sort((a, b) => {
+  const visibleTasks = gtdStateFilter === "all" ? tasks : tasks.filter(task => task.gtd_state === gtdStateFilter);
+  const groups = buildWeekTimelineGroups(visibleTasks, containers).sort((a, b) => {
     const aIndex = groupOrder.indexOf(a.key);
     const bIndex = groupOrder.indexOf(b.key);
     if (aIndex < 0 && bIndex < 0) return 0;
@@ -179,17 +184,19 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, fo
     if (bIndex < 0) return -1;
     return aIndex - bIndex;
   });
-  const selectedTask = tasks.find((task) => task.id === selectedId) ?? null;
+  const selectedTask = visibleTasks.find((task) => task.id === selectedId) ?? null;
   const createTask = async (input: { title: string; projectId: number | null; notes: string | null; priority: TaskPriority; schedule: ScheduleDraft }) => {
     try {
       const created = await api.post<Task>("/api/tasks", {
+        gtd_state: allTasks ? "inbox" : "action",
         title: input.title,
         project_id: input.projectId,
         notes: input.notes,
         priority: input.priority,
         ...input.schedule,
       });
-      setTasks((previous) => [...previous.filter((task) => task.id !== created.id), created]);
+      if (allTasks) setCollectionNotice(true);
+      else setTasks((previous) => [...previous.filter((task) => task.id !== created.id), created]);
       setDraft(null);
       onChanged();
       return true;
@@ -322,6 +329,7 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, fo
         {!onReturnToThisWeek && <button className="btn week-timeline-today" onClick={() => scrollToDate(today)}>今天</button>}
       </div>
       {containersError && <div className="week-timeline-warning">清单／项目暂时无法加载，部分任务按容器编号显示。<button className="btn" onClick={loadContainers}>重试</button></div>}
+      {collectionNotice && <p className="collection-notice" role="status">已加入收集箱，整理后出现在所有任务及日期视图。</p>}
       {operationError && <div className="week-timeline-warning" role="alert" aria-live="polite">{getWeekActionErrorMessage(operationError)}</div>}
       {error ? (
         <div className="week-timeline-empty" role="alert" aria-live="polite"><span>加载失败 <button className="btn" onClick={load}>重试</button></span></div>
@@ -353,7 +361,7 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, fo
             </div>
           </div>
           <div className="week-timeline-body">
-            {groups.length === 0 && <div className="week-timeline-empty-row"><div className="week-timeline-group-label" /><div>这段时间暂无已排期任务；可以继续横向浏览其他日期。</div></div>}
+            {groups.length === 0 && <div className="week-timeline-empty-row"><div className="week-timeline-group-label" /><div>{gtdStateFilter === "all" ? "这段时间暂无已排期任务；可以继续横向浏览其他日期。" : "没有符合筛选条件的已排期任务。"}</div></div>}
             {groups.map((group) => <div className={"week-timeline-row" + (collapsed[group.key] ? " is-collapsed" : "") + (dropTarget?.type === "group" && dropTarget.key === group.key ? ` drop-${dropTarget.side}` : "")} key={group.key} onDragOver={(event) => {
               if (!event.dataTransfer.types.includes("application/x-week-group")) return;
               event.preventDefault();
@@ -416,7 +424,7 @@ export function WeekTimelineView({ tags, onTagsChanged, onChanged, weekStart, fo
                     setDropTarget(null);
                   }}>
                     <button className="week-timeline-check" aria-label={task.status === "done" ? "标记未完成" : "标记完成"} onClick={() => toggleTask(task)}>{task.status === "done" ? "✓" : ""}</button>
-                    <button className="week-timeline-task-title" onClick={() => { setDraft(null); setSelectedId(task.id); }}>{task.title}</button>
+                    <button className="week-timeline-task-title" onClick={() => { setDraft(null); setSelectedId(task.id); }}>{task.title}{task.gtd_state && <span className={"timeline-gtd-label is-" + task.gtd_state}>{GTD_LABELS[task.gtd_state]}</span>}</button>
                   </div>;
                   })}
                   {!collapsed[group.key] && draft?.date === date && draft.containerId === group.containerId && <div className="week-timeline-task week-timeline-task-draft" aria-hidden="true"><span className="week-timeline-task-draft-check" /><span>新任务</span></div>}

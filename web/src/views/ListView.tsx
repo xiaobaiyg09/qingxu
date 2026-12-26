@@ -1,20 +1,23 @@
+import { localToday } from "../../../server/dates";
+import { Link } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { WeeklyWorkspace, type WeekContext } from "../components/WeeklyPlanPanel";
 import { GtdProcessPanel } from "../components/GtdProcessPanel";
+import { TaskGtdFilter, type TaskGtdFilterValue } from "../components/TaskGtdFilter";
 import { api } from "../api";
-import type { Task, Project, Tag } from "../types";
+import type { Task, Project, Tag, GtdState } from "../types";
 import { Icon } from "../icons/Icon";
 import { TaskRow } from "../components/TaskRow";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { EmptyState } from "../components/EmptyState";
 import { useLayout } from "../components/LayoutContext";
-import { sortTasksBySchedule } from "../taskSort";
+import { sortTasks, type TaskSortField } from "../taskSort";
 import { WeekTimelineView } from "./WeekTimelineView";
 
 const MODULE_DESCRIPTIONS: Record<string, string> = {
   inbox: "先记下想到的事情，再逐条整理：创建项目、开始行动、等待、留作参考，或以后再考虑。",
-  action: "已经决定要做的具体事情，有无日期都放在这里。可切换今天、本周或日历查看安排。",
+  action: "已经决定要做的具体事情。有无日期，都可以放在这里。",
   waiting: "正在等别人回复或某个条件就绪的事情。记下等待对象和跟进日期，方便之后跟进。",
   reference: "不需要采取行动、但以后可能用到的信息，保存在这里，随时查阅。",
   someday: "现在还不承诺去做的想法，先留在这里。决定开始时，再转为行动或项目。",
@@ -37,6 +40,7 @@ interface ListViewProps {
   onChanged?: () => void;
   projectId?: number;
   container?: Project;
+  allTasks?: boolean;
 }
 
 function ListViewContent({
@@ -49,6 +53,7 @@ function ListViewContent({
   projectId,
   container,
   weekContext,
+  allTasks = false,
 }: {
   title: string;
   filter: string;
@@ -61,6 +66,7 @@ function ListViewContent({
   /** feat-006 S-04：清单容器对象（标题图标与副标题） */
   container?: Project;
   weekContext?: WeekContext;
+  allTasks?: boolean;
 }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -69,7 +75,10 @@ function ListViewContent({
   const [search, setSearch] = useState("");
   const [reprocess, setReprocess] = useState(false);
   const [quickAdd, setQuickAdd] = useState("");
-  const [timeSortDirection, setTimeSortDirection] = useState<"asc" | "desc">("asc");
+  const [collectionNotice, setCollectionNotice] = useState(false);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [gtdStateFilter, setGtdStateFilter] = useState<TaskGtdFilterValue>("all");
+  const [sortField, setSortField] = useState<TaskSortField>("schedule");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [subtaskMap, setSubtaskMap] = useState<Record<number, { done: number; total: number }>>({});
   const [weekView, setWeekView] = useState<"list" | "timeline">(() => {
@@ -95,7 +104,7 @@ function ListViewContent({
     setError(false);
     const url = tagId ? `/api/tasks?tag_id=${tagId}` : projectId != null ? `/api/tasks?project_id=${projectId}` : filter ? `/api/tasks?filter=${filter}` : "/api/tasks";
     api
-      .get<Task[]>(url + (filter === "week" && weekContext ? `&week_start=${weekContext.weekStart}` : ""))
+      .get<Task[]>(url + (allTasks ? "&scope=all" : "") + (filter === "week" && weekContext ? `&week_start=${weekContext.weekStart}` : ""))
       .then((list) => {
         if (sequence !== loadSequence.current) return;
         setTasks(list);
@@ -115,7 +124,7 @@ function ListViewContent({
     load();
     api.get<Project[]>("/api/projects").then(setProjects).catch(() => {});
     return () => { loadSequence.current++; };
-  }, [filter, tagId, projectId, weekContext?.weekStart]);
+  }, [filter, tagId, projectId, weekContext?.weekStart, allTasks]);
 
   const notify = () => {
     onChanged?.();
@@ -125,9 +134,10 @@ function ListViewContent({
     if (!quickAdd.trim()) return;
     // feat-006 S-04：清单页快速添加默认归属本清单（PRD R3）
     try {
-    const task = await api.post<Task>("/api/tasks", { title: quickAdd.trim(), gtd_state: ["action", "waiting", "reference", "someday"].includes(filter) ? filter : "inbox", ...(projectId != null ? { project_id: projectId } : {}) });
+    const task = await api.post<Task>("/api/tasks", { title: quickAdd.trim(), gtd_state: ["action", "waiting", "reference", "someday"].includes(filter) ? filter : "inbox", ...(allTasks && ["today", "week"].includes(filter) ? { due_date: filter === "week" ? weekContext?.focusDate ?? localToday() : localToday() } : {}), ...(projectId != null ? { project_id: projectId } : {}) });
     if (tagId) await api.put(`/api/tasks/${task.id}/tags`, { tag_ids: [tagId] });
     setQuickAdd("");
+    setCollectionNotice(allTasks);
     load();
     notify();
     } catch { setError(true); }
@@ -147,13 +157,25 @@ function ListViewContent({
     load();
   };
 
-  const selectedTask = tasks.find((t) => t.id === selectedId) ?? null;
-  const displayTasks = (filter === "all" && tagId == null ? sortTasksBySchedule(tasks, timeSortDirection) : tasks).filter(t => !search || `${t.title} ${t.notes ?? ""}`.toLowerCase().includes(search.toLowerCase()));
+  const hasMixedGtdStates = allTasks || tagId != null || projectId != null;
+  const gtdFilteredTasks = hasMixedGtdStates && gtdStateFilter !== "all" ? tasks.filter(task => task.gtd_state === gtdStateFilter) : tasks;
+  const displayTasks = (allTasks ? sortTasks(gtdFilteredTasks, sortField, sortDirection) : gtdFilteredTasks)
+    .filter(t => !search || `${t.title} ${t.notes ?? ""}`.toLowerCase().includes(search.toLowerCase()));
+  const selectedTask = gtdFilteredTasks.find((task) => task.id === selectedId) ?? null;
 
   const [toolbarTarget, setToolbarTarget] = useState<HTMLElement | null>(null);
   useEffect(() => { setToolbarTarget(document.getElementById("action-toolbar-actions")); }, [filter]);
-  const actionView = ["action", "today", "week"].includes(filter);
+  const actionView = allTasks || ["action", "today", "week"].includes(filter);
   const compactHeader = ["inbox", "action", "waiting", "reference", "someday"].includes(filter);
+  const allTaskControls = <div className="all-task-controls" role="group" aria-label="所有任务筛选与排序">
+    <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" />
+    {(filter !== "week" || weekView === "list") && <>
+      <label className="all-task-control"><span>排序</span><select aria-label="任务排序方式" value={sortField} onChange={event => setSortField(event.target.value as TaskSortField)}>
+        <option value="schedule">排期时间</option><option value="created">创建时间</option><option value="title">名称</option><option value="priority">优先级</option>
+      </select></label>
+      <button className="all-task-sort-direction" aria-label={sortDirection === "asc" ? "当前升序，点击切换为降序" : "当前降序，点击切换为升序"} title={sortDirection === "asc" ? "升序" : "降序"} onClick={() => setSortDirection(value => value === "asc" ? "desc" : "asc")}><Icon name="sort" /><span>{sortDirection === "asc" ? "升序" : "降序"}</span></button>
+    </>}
+  </div>;
   const weekViewSwitch = <div className="week-view-switch" role="group" aria-label="本周视图"><button className={weekView === "list" ? "active" : ""} aria-pressed={weekView === "list"} onClick={() => changeWeekView("list")}>列表</button><button className={weekView === "timeline" ? "active" : ""} aria-pressed={weekView === "timeline"} onClick={() => changeWeekView("timeline")}>时间线</button></div>;
 
   return (
@@ -175,23 +197,14 @@ function ListViewContent({
               <button className={weekView === "timeline" ? "active" : ""} aria-pressed={weekView === "timeline"} onClick={() => changeWeekView("timeline")}>时间线</button>
             </div>
           )}
-          {filter === "all" && tagId == null && (
-            <button
-              className={"action-icon" + (timeSortDirection === "desc" ? " sort-desc" : "")}
-              title={"按时间" + (timeSortDirection === "asc" ? "升序" : "降序") + "排列，点击切换"}
-              aria-label={"按时间" + (timeSortDirection === "asc" ? "升序" : "降序") + "排列，点击切换"}
-              aria-pressed={timeSortDirection === "desc"}
-              onClick={() => setTimeSortDirection((value) => value === "asc" ? "desc" : "asc")}
-            >
-              <Icon name="sort" />
-            </button>
-          )}
+          {!allTasks && hasMixedGtdStates && <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" />}
         </div>
       </div>}
 
+      {allTasks && toolbarTarget && createPortal(allTaskControls, toolbarTarget)}
       {filter === "week" && (toolbarTarget ? createPortal(weekViewSwitch, toolbarTarget) : weekViewSwitch)}
       {filter === "week" && weekView === "timeline" ? (
-        <WeekTimelineView tags={tags} onTagsChanged={onTagsChanged} onChanged={() => { load(); notify(); }} weekStart={weekContext?.weekStart} focusDate={weekContext?.focusDate} navigationSequence={weekContext?.navigationSequence} onReturnToThisWeek={weekContext?.returnToThisWeek} />
+        <WeekTimelineView allTasks={allTasks} gtdStateFilter={gtdStateFilter} tags={tags} onTagsChanged={onTagsChanged} onChanged={() => { load(); notify(); }} weekStart={weekContext?.weekStart} focusDate={weekContext?.focusDate} navigationSequence={weekContext?.navigationSequence} onReturnToThisWeek={weekContext?.returnToThisWeek} />
       ) : (
 
       <div className="list-detail-wrap">
@@ -199,8 +212,8 @@ function ListViewContent({
           <div className="list-page-heading">
             <div className="list-page-icon"><Icon name={container ? (container.icon || "folder") : tagId ? "tag" : "all-list"} /></div>
             <div>
-              <h1>{filter === "week" ? "本周行动 · " + weekContext?.weekStart : title}</h1>
-              <p>{projectId != null ? "无终点的事务清单 · 勾选完成不留痕" : tagId ? "按标签筛选的任务" : filter === "all" ? "所有未完成任务" : filter === "today" ? "今天安排的任务" : filter === "week" ? "本周安排的任务" : MODULE_DESCRIPTIONS[filter] ?? ""}</p>
+              <h1>{filter === "week" ? (allTasks ? "本周任务 · " : "本周行动 · ") + weekContext?.weekStart : title}</h1>
+              <p>{projectId != null ? "无终点的事务清单 · 勾选完成不留痕" : tagId ? "按标签筛选的任务" : filter === "all" ? "汇总行动、等待、参考与将来也许；收集箱事项整理后进入" : filter === "today" ? "今天安排的任务" : filter === "week" ? "本周安排的任务" : MODULE_DESCRIPTIONS[filter] ?? ""}</p>
             </div>
           </div>
           {filter === "reference" && <input aria-label="搜索参考" placeholder="搜索参考标题或备注" value={search} onChange={e=>setSearch(e.target.value)} />}
@@ -219,6 +232,7 @@ function ListViewContent({
             />
           </div>
 
+          {collectionNotice && <p className="collection-notice" role="status">已加入收集箱，整理后出现在所有任务。<Link to="/inbox">前往整理 →</Link></p>}
           {loading ? (
             <div className="empty-state">加载中…</div>
           ) : error ? (
@@ -228,6 +242,8 @@ function ListViewContent({
             </div>
           ) : tasks.length === 0 ? (
             <EmptyState title={`${title}没有任务`} />
+          ) : displayTasks.length === 0 ? (
+            <EmptyState title="没有符合条件的任务" />
           ) : (
             <div className="task-list">
               <GroupedTasks
@@ -235,6 +251,11 @@ function ListViewContent({
                 projectNameMap={projectNameMap}
                 subtaskMap={subtaskMap}
                 selectedId={selectedId}
+                onGtdStateChange={async (id, state) => {
+                  await api.patch('/api/tasks/' + id, { gtd_state: state });
+                  if (allTasks && state === "inbox") { setSelectedId(null); setCollectionNotice(true); }
+                  load(); notify(); window.dispatchEvent(new Event("gtd-projects-changed"));
+                }}
                 onReprocess={(id) => { setSelectedId(id); setReprocess(true); }}
                 onDelete={async (id) => { try { await api.delete(`/api/tasks/${id}`); if (selectedId === id) setSelectedId(null); load(); notify(); } catch { setError(true); } }}
                 onToggle={toggleTask}
@@ -272,6 +293,7 @@ function GroupedTasks({
   onToggle,
   onOpen,
   onReprocess,
+  onGtdStateChange,
   onDelete,
 }: {
   tasks: Task[];
@@ -281,6 +303,7 @@ function GroupedTasks({
   onToggle: (t: Task) => void;
   onOpen: (id: number) => void;
   onReprocess: (id: number) => void;
+  onGtdStateChange: (id: number, state: GtdState) => Promise<void>;
   onDelete: (id: number) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -319,6 +342,7 @@ function GroupedTasks({
                   subtaskInfo={subtaskMap[t.id]}
                   onToggle={() => onToggle(t)}
                   onOpen={() => onOpen(t.id)}
+                  onGtdStateChange={state => onGtdStateChange(t.id, state)}
                   onReprocess={() => onReprocess(t.id)}
                   onDelete={() => onDelete(t.id)}
                 />

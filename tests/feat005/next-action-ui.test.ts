@@ -10,13 +10,13 @@ function render(extra: Partial<Task> = {}, isNextAction = false) {
 }
 describe("项目待办下一步入口", () => {
   it("未完成且未逾期的任务可设为下一步", () => {
-    expect(render()).toContain("设为下一步");
+    expect(render()).toContain("设为项目下一步");
     expect(render()).not.toMatch(/class="task-next-action"[^>]*disabled/);
   });
   it("已完成和逾期任务禁止标记，当前下一步有明确状态", () => {
     expect(render({ status: "done" })).toMatch(/class="task-next-action"[^>]*disabled/);
     expect(render({ overdue: true })).toMatch(/class="task-next-action"[^>]*disabled/);
     expect(render({}, true)).toContain('aria-pressed="true"');
-    expect(render({}, true)).toContain("已设为下一步");
+    expect(render({}, true)).toContain("项目下一步");
   });
 });

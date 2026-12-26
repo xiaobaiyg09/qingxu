@@ -4,7 +4,7 @@ import type { Project, Tag, Task } from "../types";
 import { Icon } from "../icons/Icon";
 import { useLayout } from "./LayoutContext";
 
-// 左侧主侧栏：收集 → 执行 → 组织 → 浏览
+// 左侧主侧栏：收集 → 执行 → 组织
 export function Sidebar({
   projects,
   tasks,
@@ -27,14 +27,14 @@ export function Sidebar({
     { to: "/inbox", label: "收集箱", icon: "inbox-list", count: inboxCount },
   ];
   const executionItems: Array<{to:string;label:string;icon:string}> = [
-    { to: "/action", label: "下一步行动", icon: "all-list" },
+    { to: "/action", label: "行动", icon: "all-list" },
     { to: "/waiting", label: "等待", icon: "all-list" },
     { to: "/reference", label: "参考", icon: "all-list" },
     { to: "/someday", label: "将来也许", icon: "all-list" },
   ];
-  const allCount = tasks.filter((t) => t.parent_id === null && t.status !== "done").length;
+  const allCount = tasks.filter((t) => ["action", "waiting", "reference", "someday"].includes(t.gtd_state ?? "") && t.parent_id === null && t.status !== "done").length;
 
-  // 侧栏只展示「需要关注」的项目：手动星标 + 卡住（活跃但无下一步行动）
+  // 侧栏只展示「需要关注」的项目：手动星标 + 卡住（活跃但无行动）
   // feat-006 S-03：清单不参与关注筛选（PRD C5）
   const focusedProjects = projects.filter(
     (p) => p.kind === "project" && p.status === "active" && (p.pinned === 1 || p.stuck === true)
@@ -54,18 +54,6 @@ export function Sidebar({
         </button>
       </div>
       {creatingProject ? <ProjectCreateForm onCreated={() => onProjectsChanged?.()} /> : <div className="sidebar-scroll">
-        {/* 浏览 */}
-        <div className="sidebar-section">
-          <div className="sidebar-section-title focused-projects-title">浏览</div>
-          <NavLink aria-label="所有任务" to="/all" className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}>
-            <span className="item-icon"><Icon name="all-list" /></span>
-            <span className="item-label">所有任务</span>
-            {allCount > 0 && <span className="item-count">{allCount}</span>}
-          </NavLink>
-        </div>
-
-        <div className="sidebar-divider" />
-
         {/* 收集 */}
         <div className="sidebar-section">
           <div className="sidebar-section-title focused-projects-title">收集</div>
@@ -90,6 +78,11 @@ export function Sidebar({
         {/* 执行 */}
         <div className="sidebar-section">
           <div className="sidebar-section-title focused-projects-title">执行</div>
+          <NavLink aria-label="所有任务" to="/all" className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}>
+            <span className="item-icon"><Icon name="all-list" /></span>
+            <span className="item-label">所有任务</span>
+            {allCount > 0 && <span className="item-count">{allCount}</span>}
+          </NavLink>
           {executionItems.map((item) => (
             <NavLink key={item.to} aria-label={item.label} to={item.to} className={({ isActive }) => `sidebar-item${isActive || (item.to === "/action" && ["/today", "/week", "/calendar"].includes(location.pathname)) ? " active" : ""}`}>
               <span className="item-icon"><Icon name={item.icon} /></span>
@@ -122,7 +115,7 @@ export function Sidebar({
               </span>
               <span className="item-label">{p.name}</span>
               {p.stuck === true && (
-                <span className="item-warn" title="卡住：活跃项目缺少下一步行动">
+                <span className="item-warn" title="卡住：活跃项目缺少项目下一步">
                   <Icon name="warning" />
                 </span>
               )}

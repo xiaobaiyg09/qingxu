@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarShell } from "../components/calendar/CalendarShell";
 import { CalendarFilters } from "../components/calendar/CalendarFilters";
+import { TaskGtdFilter, type TaskGtdFilterValue } from "../components/TaskGtdFilter";
 import { CalendarStatusAnnouncer } from "../components/calendar/CalendarStatusAnnouncer";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { CalendarDraftPanel } from "../components/calendar/CalendarDraftPanel";
@@ -30,8 +31,9 @@ function visibleProjects(projects: Project[], ids: Array<number | "inbox"> | nul
 }
 
 export function GlobalCalendarView({
-  projects, tags, onTagsChanged, onChanged,
+  projects, tags, onTagsChanged, onChanged, allTasks = false,
 }: {
+  allTasks?: boolean;
   projects: Project[];
   tags: Tag[];
   onTagsChanged: () => void | Promise<void>;
@@ -39,6 +41,7 @@ export function GlobalCalendarView({
 }) {
   const [preferences, setPreferences] = useState(() => loadCalendarPreferences(getStorage()));
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [gtdStateFilter, setGtdStateFilter] = useState<TaskGtdFilterValue>("all");
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -59,7 +62,7 @@ export function GlobalCalendarView({
     if (!options?.afterSave) setLoading(true);
     setError("");
     try {
-      const list = await api.get<Task[]>(buildCalendarRangeUrl(range.start, range.end, preferences.projectIds, preferences.hideCompleted));
+      const list = await api.get<Task[]>(buildCalendarRangeUrl(range.start, range.end, preferences.projectIds, preferences.hideCompleted) + (allTasks ? "&scope=all" : ""));
       if (id === requestId.current) {
         setTasks(list);
         setMessage(options?.afterSave ? "日历已刷新" : "");
@@ -74,7 +77,7 @@ export function GlobalCalendarView({
     } finally {
       if (id === requestId.current && !options?.afterSave) setLoading(false);
     }
-  }, [range, preferences.projectIds, preferences.hideCompleted]);
+  }, [range, preferences.projectIds, preferences.hideCompleted, allTasks]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { saveCalendarPreferences(getStorage(), preferences); }, [preferences]);
@@ -109,14 +112,19 @@ export function GlobalCalendarView({
     try {
       const rawAnchor = selection?.anchor ?? dateAnchor;
       const createAnchor = rawAnchor ? { ...rawAnchor, width: 0, height: 0 } : null;
-      const created = await api.post<Task>("/api/tasks", { title: input.title, project_id: input.projectId, notes: input.notes ?? null, priority: input.priority ?? "none", ...input.schedule });
+      const created = await api.post<Task>("/api/tasks", { gtd_state: allTasks ? "inbox" : "action", title: input.title, project_id: input.projectId, notes: input.notes ?? null, priority: input.priority ?? "none", ...input.schedule });
       setSelection(null);
       setDateDraft(null);
       setDateAnchor(null);
       await load({ afterSave: true });
       onChanged();
-      setDetailAnchor(createAnchor);
-      setSelectedTaskId(created.id);
+      if (allTasks) {
+        setMessage("已加入收集箱，整理后出现在所有任务及日期视图");
+        setMessageTone("success");
+      } else {
+        setDetailAnchor(createAnchor);
+        setSelectedTaskId(created.id);
+      }
       return true;
     } catch {
       setMessage("任务创建失败，请重试");
@@ -124,9 +132,9 @@ export function GlobalCalendarView({
       return false;
     }
   };
-  const visible = tasks.filter((task) => task.project_id == null
+  const visible = tasks.filter((task) => (gtdStateFilter === "all" || task.gtd_state === gtdStateFilter) && (task.project_id == null
     ? preferences.projectIds == null || preferences.projectIds.includes("inbox")
-    : visibleProjects(projects, preferences.projectIds).some((project) => project.id === task.project_id));
+    : visibleProjects(projects, preferences.projectIds).some((project) => project.id === task.project_id)));
   const selectedTask = visible.find((task) => task.id === selectedTaskId) ?? null;
   const draftSchedule: ScheduleDraft | null = selection
     ? selectionToSchedule(selection)
@@ -139,7 +147,10 @@ export function GlobalCalendarView({
   }, [selectedTaskId, selectedTask]);
 
   const toolbarLeading = null;
-  const toolbarFilters = <CalendarFilters projects={projects} projectIds={preferences.projectIds} hideCompleted={preferences.hideCompleted} onProjectIdsChange={(projectIds) => updatePreferences({ ...preferences, projectIds })} onHideCompletedChange={(hideCompleted) => updatePreferences({ ...preferences, hideCompleted })} />;
+  const toolbarFilters = <div className="calendar-toolbar-filters">
+    {allTasks && <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" />}
+    <CalendarFilters projects={projects} projectIds={preferences.projectIds} hideCompleted={preferences.hideCompleted} onProjectIdsChange={(projectIds) => updatePreferences({ ...preferences, projectIds })} onHideCompletedChange={(hideCompleted) => updatePreferences({ ...preferences, hideCompleted })} />
+  </div>;
 
   return (
     <div className="global-calendar-page">

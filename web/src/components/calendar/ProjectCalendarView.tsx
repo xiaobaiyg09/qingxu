@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
-import type { Project, Task, TaskPriority } from "../../types";
+import type { Project, Task, TaskPriority, GtdState } from "../../types";
 import type { CalendarViewName } from "../../calendar/calendarConfig";
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import type { TimeSelection } from "../../calendar/quickCreate";
@@ -12,10 +12,11 @@ import { CalendarStatusAnnouncer } from "./CalendarStatusAnnouncer";
 
 // 项目日历：复用全局同一套 CalendarShell 与保存规则，范围锁定当前项目。
 export function ProjectCalendarView({
-  projectId, projects, onOpenTask, onChanged, refreshToken, onOpenAnchor, onStartDraft,
+  projectId, projects, gtdStateFilter = "all", onOpenTask, onChanged, refreshToken, onOpenAnchor, onStartDraft,
 }: {
   projectId: number;
   projects: Project[];
+  gtdStateFilter?: GtdState | "all";
   onOpenTask: (taskId: number) => void;
   onChanged: () => void;
   refreshToken?: number;
@@ -107,6 +108,8 @@ export function ProjectCalendarView({
     }
   };
 
+  const visibleTasks = gtdStateFilter === "all" ? tasks : tasks.filter(task => task.gtd_state === gtdStateFilter);
+
   return (
     <div className="project-calendar">
       {loading && <div className="calendar-loading">加载中…</div>}
@@ -115,7 +118,7 @@ export function ProjectCalendarView({
       ) : (
         <>
           <CalendarShell
-            tasks={tasks} projects={projects}
+            tasks={visibleTasks} projects={projects}
             view={view} activeDate={activeDate ?? undefined}
             onViewChange={setView}
             onOpen={onOpenTask}
@@ -136,8 +139,8 @@ export function ProjectCalendarView({
             }}
             onOpenAnchor={onOpenAnchor}
           />
-          {!loading && !error && tasks.length === 0 && range && (
-            <div className="calendar-empty">此项目在当前范围暂无排期</div>
+          {!loading && !error && visibleTasks.length === 0 && range && (
+            <div className="calendar-empty">{gtdStateFilter === "all" ? "此项目在当前范围暂无排期" : "没有符合筛选条件的排期"}</div>
           )}
         </>
       )}
