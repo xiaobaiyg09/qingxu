@@ -6,7 +6,7 @@ on:
       - "v*"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release-macos-arm64:
@@ -17,12 +17,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Check version and release credentials
-        env:
-          RELEASES_REPO_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+      - name: Check release version
         run: |
           test "${GITHUB_REF_NAME#v}" = "$(node -p 'require("./package.json").version')"
-          test -n "$RELEASES_REPO_TOKEN"
       - run: npm ci
       - name: Validate release
         run: |
@@ -39,8 +36,8 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/verify-mac-signature/轻序.app"
       - name: Create release and upload update assets
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
-          RELEASES_REPO: xiaobaiyg09/ai-native-task-manager-releases
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_REPO: ${{ github.repository }}
         run: |
           if ! gh release view "$GITHUB_REF_NAME" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
             gh release create "$GITHUB_REF_NAME" --repo "$RELEASES_REPO" --draft --title "轻序 $GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
@@ -50,4 +47,8 @@ jobs:
             test -s "$asset"
           done
           gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --repo "$RELEASES_REPO" --clobber
-          gh release edit "$GITHUB_REF_NAME" --repo "$RELEASES_REPO" --draft=false --latest --title "轻序 $GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+          if [ "$(gh repo view "$RELEASES_REPO" --json visibility --jq .visibility)" = "PUBLIC" ]; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$RELEASES_REPO" --draft=false --latest --title "轻序 $GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+          else
+            echo "Release assets prepared as a draft; repository visibility is private."
+          fi
