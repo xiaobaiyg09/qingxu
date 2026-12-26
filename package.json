@@ -66,6 +66,7 @@
       "**/better-sqlite3/**/*"
     ],
     "mac": {
+      "icon": "build/icon.icns",
       "target": [
         "dmg",
         "zip"

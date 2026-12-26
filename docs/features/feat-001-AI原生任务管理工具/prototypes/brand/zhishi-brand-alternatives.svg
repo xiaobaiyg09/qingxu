@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1100" viewBox="0 0 1800 1100" fill="none">
+  <defs>
+    <linearGradient id="pageBg" x1="80" y1="30" x2="1700" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAF9"/>
+      <stop offset="1" stop-color="#EAF1EF"/>
+    </linearGradient>
+    <linearGradient id="shiBg" x1="160" y1="110" x2="870" y2="920" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#416F67"/>
+      <stop offset="1" stop-color="#203F3A"/>
+    </linearGradient>
+    <linearGradient id="nextBg" x1="180" y1="120" x2="850" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#547F82"/>
+      <stop offset="1" stop-color="#29484D"/>
+    </linearGradient>
+    <linearGradient id="homeBg" x1="160" y1="120" x2="850" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FBFAF6"/>
+      <stop offset="1" stop-color="#EEE9DC"/>
+    </linearGradient>
+    <filter id="shadowDark" x="20" y="32" width="984" height="1012" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="20" stdDeviation="22" flood-color="#183C37" flood-opacity="0.22"/>
+    </filter>
+    <filter id="shadowLight" x="20" y="32" width="984" height="1012" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="20" stdDeviation="22" flood-color="#675F4E" flood-opacity="0.14"/>
+    </filter>
+
+    <symbol id="shiIcon" viewBox="0 0 1024 1024">
+      <g filter="url(#shadowDark)">
+        <rect x="72" y="72" width="880" height="880" rx="210" fill="url(#shiBg)"/>
+        <rect x="73" y="73" width="878" height="878" rx="209" stroke="#D9EEEA" stroke-opacity="0.22" stroke-width="2"/>
+      </g>
+      <g stroke="#FAF8F2" stroke-width="46" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="268" y="330" width="190" height="310" rx="30"/>
+        <path d="M270 485H456"/>
+        <path d="M550 420H768"/>
+        <path d="M652 272V674C652 704 636 720 606 720H578"/>
+      </g>
+      <path d="M548 566L600 618" stroke="#A9D1CC" stroke-width="48" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="nextIcon" viewBox="0 0 1024 1024">
+      <g filter="url(#shadowDark)">
+        <rect x="72" y="72" width="880" height="880" rx="210" fill="url(#nextBg)"/>
+        <rect x="73" y="73" width="878" height="878" rx="209" stroke="#D9EEEA" stroke-opacity="0.22" stroke-width="2"/>
+      </g>
+      <rect x="278" y="282" width="152" height="152" rx="42" fill="#A9D1CC"/>
+      <rect x="278" y="590" width="152" height="152" rx="42" stroke="#A9D1CC" stroke-width="34"/>
+      <path d="M500 512H742M630 390L752 512L630 634" stroke="#FAFBFB" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <symbol id="homeIcon" viewBox="0 0 1024 1024">
+      <g filter="url(#shadowLight)">
+        <rect x="72" y="72" width="880" height="880" rx="210" fill="url(#homeBg)"/>
+        <rect x="73" y="73" width="878" height="878" rx="209" stroke="#DCD6C8" stroke-width="2"/>
+      </g>
+      <circle cx="512" cy="344" r="108" fill="#A9D1CC"/>
+      <path d="M262 396H384L438 476H586L640 396H762V642C762 712 714 760 644 760H380C310 760 262 712 262 642V396Z" fill="#4D7E76"/>
+      <path d="M384 396L438 476H586L640 396" stroke="#365F59" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>
+    </symbol>
+  </defs>
+
+  <rect width="1800" height="1100" rx="36" fill="url(#pageBg)"/>
+  <text x="70" y="72" fill="#4D7E76" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="20" font-weight="600" letter-spacing="4">ZHISHI · ALTERNATIVE DIRECTIONS</text>
+  <text x="70" y="136" fill="#202126" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="44" font-weight="650">知时 · 另外三个图标方向</text>
+
+  <rect x="54" y="190" width="528" height="844" rx="30" fill="#FFFFFF" fill-opacity="0.66"/>
+  <rect x="636" y="190" width="528" height="844" rx="30" fill="#FFFFFF" fill-opacity="0.66"/>
+  <rect x="1218" y="190" width="528" height="844" rx="30" fill="#FFFFFF" fill-opacity="0.66"/>
+
+  <use href="#shiIcon" x="104" y="224" width="428" height="428"/>
+  <text x="104" y="724" fill="#202126" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="38" font-weight="650">02 · 时字印记</text>
+  <text x="104" y="784" fill="#365F59" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="29" font-weight="550">让每件事，都有其时。</text>
+  <text x="104" y="838" fill="#61736F" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="22">中文品牌识别最强</text>
+  <text x="104" y="874" fill="#61736F" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="22">像一枚现代、清醒的中文印章。</text>
+  <text x="104" y="944" fill="#82938F" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="17" letter-spacing="2">SMALL SIZE</text>
+  <use href="#shiIcon" x="104" y="956" width="64" height="64"/>
+  <use href="#shiIcon" x="190" y="964" width="56" height="56"/>
+  <use href="#shiIcon" x="272" y="972" width="48" height="48"/>
+  <use href="#shiIcon" x="350" y="980" width="40" height="40"/>
+
+  <use href="#nextIcon" x="686" y="224" width="428" height="428"/>
+  <text x="686" y="724" fill="#202126" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="38" font-weight="650">03 · 下一步</text>
+  <text x="686" y="784" fill="#365F59" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="29" font-weight="550">从下一步，到每一天。</text>
+  <text x="686" y="838" fill="#61736F" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="22">GTD 与项目推进感最强</text>
+  <text x="686" y="874" fill="#61736F" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="22">两个事项，一个明确的下一步。</text>
+  <text x="686" y="944" fill="#82938F" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="17" letter-spacing="2">SMALL SIZE</text>
+  <use href="#nextIcon" x="686" y="956" width="64" height="64"/>
+  <use href="#nextIcon" x="772" y="964" width="56" height="56"/>
+  <use href="#nextIcon" x="854" y="972" width="48" height="48"/>
+  <use href="#nextIcon" x="932" y="980" width="40" height="40"/>
+
+  <use href="#homeIcon" x="1268" y="224" width="428" height="428"/>
+  <text x="1268" y="724" fill="#202126" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="38" font-weight="650">04 · 归处</text>
+  <text x="1268" y="784" fill="#365F59" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="29" font-weight="550">把事安放，把心留白。</text>
+  <text x="1268" y="838" fill="#61736F" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="22">最温和，也最有长期品牌感</text>
+  <text x="1268" y="874" fill="#61736F" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="22">把事放进系统，把心留给自己。</text>
+  <text x="1268" y="944" fill="#82938F" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="17" letter-spacing="2">SMALL SIZE</text>
+  <use href="#homeIcon" x="1268" y="956" width="64" height="64"/>
+  <use href="#homeIcon" x="1354" y="964" width="56" height="56"/>
+  <use href="#homeIcon" x="1436" y="972" width="48" height="48"/>
+  <use href="#homeIcon" x="1514" y="980" width="40" height="40"/>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="188" y1="142" x2="842" y2="906" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5B8C83"/>
+      <stop offset="0.55" stop-color="#4D7E76"/>
+      <stop offset="1" stop-color="#365F59"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0" cy="0" r="1" gradientTransform="translate(300 222) rotate(49) scale(760)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="20" y="32" width="984" height="1012" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#183C37" flood-opacity="0.22"/>
+    </filter>
+    <filter id="symbolShadow" x="190" y="176" width="650" height="690" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#183C37" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <rect x="72" y="72" width="880" height="880" rx="210" fill="url(#bg)"/>
+    <rect x="73" y="73" width="878" height="878" rx="209" stroke="#D9EEEA" stroke-opacity="0.24" stroke-width="2"/>
+    <rect x="72" y="72" width="880" height="880" rx="210" fill="url(#light)"/>
+  </g>
+
+  <g filter="url(#symbolShadow)" stroke="#FAFBFB" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M624 273C590 257 552 248 512 248C366 248 248 366 248 512C248 658 366 776 512 776C658 776 776 658 776 512C776 480 770 450 760 422"/>
+    <path d="M350 515L470 635L699 365"/>
+  </g>
+</svg>
