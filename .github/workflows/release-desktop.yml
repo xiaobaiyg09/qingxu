@@ -29,10 +29,14 @@ jobs:
           npm run typecheck
           npx tsc --noEmit -p web/tsconfig.json
           npm test
-      - name: Build unsigned macOS app
+      - name: Build ad-hoc signed macOS app
         run: npm run desktop:package -- --arm64
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Verify packaged ZIP signature
+        run: |
+          ditto -x -k "release/ai-native-task-manager-${GITHUB_REF_NAME#v}-arm64-mac.zip" "$RUNNER_TEMP/verify-mac-signature"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/verify-mac-signature/轻序.app"
       - name: Create release and upload update assets
         env:
           GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}

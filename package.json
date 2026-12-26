@@ -53,6 +53,8 @@
     "node": ">=22.12.0"
   },
   "build": {
+    "forceCodeSigning": true,
+    "afterSign": "scripts/verify-mac-signature.cjs",
     "appId": "com.yinggao.ainativetaskmanager",
     "productName": "轻序",
     "directories": {
@@ -67,6 +69,8 @@
       "**/better-sqlite3/**/*"
     ],
     "mac": {
+      "identity": "-",
+      "notarize": false,
       "icon": "build/qingxu/icon.icns",
       "artifactName": "ai-native-task-manager-${version}-${arch}-mac.${ext}",
       "target": [
