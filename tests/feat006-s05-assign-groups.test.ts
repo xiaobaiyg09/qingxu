@@ -33,7 +33,7 @@ function renderDetail(projects: Project[], selected: Task) {
 }
 
 describe("feat-006 S-05 归属下拉分区", () => {
-  it("AC-1：选项顺序为收集箱 → 清单组 → 项目组", () => {
+  it("AC-1：选项顺序为未分类 → 清单组 → 项目组", () => {
     const projects = [
       container(11, "project", "项目A"),
       container(21, "list", "工作事务"),
@@ -41,11 +41,11 @@ describe("feat-006 S-05 归属下拉分区", () => {
       container(12, "project", "项目B"),
     ];
     const html = renderDetail(projects, task());
-    const inboxPos = html.search(/<option[^>]*value=""[^>]*>收集箱<\/option>/);
+    const unclassifiedPos = html.search(/<option[^>]*value=""[^>]*>未分类<\/option>/);
     const listGroup = html.indexOf('<optgroup label="清单">');
     const projectGroup = html.indexOf('<optgroup label="项目">');
-    expect(inboxPos).toBeGreaterThan(-1);
-    expect(listGroup).toBeGreaterThan(inboxPos);
+    expect(unclassifiedPos).toBeGreaterThan(-1);
+    expect(listGroup).toBeGreaterThan(unclassifiedPos);
     expect(projectGroup).toBeGreaterThan(listGroup);
     // 清单组在前两个列表项，项目组在后面
     expect(html.indexOf("工作事务")).toBeGreaterThan(listGroup);

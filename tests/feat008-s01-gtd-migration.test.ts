@@ -22,12 +22,12 @@ describe("feat-008 S-01 GTD 状态迁移", () => {
 
     const db = new Database(dbPath);
     await initializeDatabase(db, dbPath, true);
-    expect(db.pragma("user_version", { simple: true })).toBe(6);
+    expect(db.pragma("user_version", { simple: true })).toBe(7);
     expect(db.prepare("SELECT title, status, due_date, notes, gtd_state FROM tasks").get()).toEqual({
       title: "旧任务", status: "todo", due_date: "2026-12-28", notes: "原备注", gtd_state: "inbox",
     });
     await initializeDatabase(db, dbPath, true);
-    expect(db.pragma("user_version", { simple: true })).toBe(6);
+    expect(db.pragma("user_version", { simple: true })).toBe(7);
     db.close();
   });
 });

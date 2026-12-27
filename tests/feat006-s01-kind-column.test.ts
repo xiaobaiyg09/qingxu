@@ -42,7 +42,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     const reopened = new Database(dbPath);
     await initializeDatabase(reopened, dbPath, true);
 
-    expect(reopened.pragma("user_version", { simple: true })).toBe(6);
+    expect(reopened.pragma("user_version", { simple: true })).toBe(7);
     const row = reopened.prepare("SELECT name, group_name, goal, kind FROM projects").get() as { name: string; group_name: string; goal: string; kind: string };
     expect(row).toEqual({ name: "旧项目", group_name: "工作项目", goal: "goal 内容", kind: "project" });
     await initializeDatabase(reopened, dbPath, true);
@@ -65,7 +65,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     await initializeDatabase(db, dbPath, true);
     const after = (db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]).filter((c) => c.name === "kind").length;
     await initializeDatabase(db, dbPath, true);
-    expect(db.pragma("user_version", { simple: true })).toBe(6);
+    expect(db.pragma("user_version", { simple: true })).toBe(7);
     expect((db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]).filter((c) => c.name === "kind").length).toBe(after);
     db.close();
   });
