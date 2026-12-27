@@ -7,8 +7,8 @@ const destinations: Array<{ value: GtdState; label: string }> = [
   { value: "inbox", label: "收集箱" }, { value: "action", label: "行动" }, { value: "waiting", label: "等待" },
   { value: "reference", label: "参考" }, { value: "someday", label: "将来也许" },
 ];
-type ShortcutState = { config: { mode: "double-modifier"; modifier: "Shift" | "Ctrl" } | { mode: "combo"; accelerator: string }; status: string; message: string };
-declare global { interface Window { desktopQuickCapture?: { close: () => Promise<void>; notifyTasksChanged: () => Promise<void>; getState: () => Promise<ShortcutState>; setShortcut: (config: ShortcutState["config"]) => Promise<ShortcutState>; onOpen: (callback: () => void) => () => void; onTasksChanged: (callback: () => void) => () => void; onState: (callback: (state: ShortcutState) => void) => () => void } } }
+type ShortcutState = { config: { mode: "double-modifier"; modifier: "Shift" | "Ctrl" } | { mode: "combo"; accelerator: string }; status: string; message: string; activeShortcut: string | null };
+declare global { interface Window { desktopQuickCapture?: { close: () => Promise<void>; notifyTasksChanged: () => Promise<void>; getState: () => Promise<ShortcutState>; setShortcut: (config: ShortcutState["config"]) => Promise<ShortcutState>; openAccessibilitySettings: () => Promise<void>; onOpen: (callback: () => void) => () => void; onTasksChanged: (callback: () => void) => () => void; onState: (callback: (state: ShortcutState) => void) => () => void } } }
 
 export function QuickCapture({ projects }: { projects: Project[] }) {
   const [open, setOpen] = useState(false); const [kind, setKind] = useState<Kind>("task"); const [content, setContent] = useState("");

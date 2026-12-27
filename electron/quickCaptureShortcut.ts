@@ -1,6 +1,6 @@
 import { app, BrowserWindow, globalShortcut, ipcMain } from "electron";
-import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { UiohookKey, uIOhook } from "uiohook-napi";
 
 const fallbackShortcut = "CommandOrControl+Alt+M";
@@ -9,28 +9,30 @@ const modifierKeys = new Map<number, "Shift" | "Ctrl">([
   [UiohookKey.Ctrl, "Ctrl"], [UiohookKey.CtrlRight, "Ctrl"],
 ]);
 type Config = { mode: "double-modifier"; modifier: "Shift" | "Ctrl" } | { mode: "combo"; accelerator: string };
-type State = { config: Config; status: "registered" | "modifier-unavailable" | "conflict"; message: string };
-let state: State = { config: { mode: "double-modifier", modifier: "Shift" }, status: "modifier-unavailable", message: "快捷键尚未初始化" };
+type State = { config: Config; status: "registered" | "modifier-unavailable" | "conflict"; message: string; activeShortcut: string | null };
+let state: State = { config: { mode: "double-modifier", modifier: "Shift" }, status: "modifier-unavailable", message: "快捷键尚未初始化", activeShortcut: null };
 let hookAvailable = false;
+let hookError = "";
 let initialized = false;
 let registeredCombo: string | null = null;
 const lastDown = new Map<string, number>();
+const heldModifiers = new Set<string>();
 let openWindow: () => void = () => {};
 export function setQuickCaptureOpener(callback: () => void): void { openWindow = callback; }
 const settingsPath = () => join(app.getPath("userData"), "quick-capture-shortcut.json");
 
 function publish(): void { for (const window of BrowserWindow.getAllWindows()) window.webContents.send("quick-capture:state", state); }
-function openCapture(): void {
-  openWindow();
-}
+function openCapture(): void { openWindow(); }
 function registerCombo(accelerator: string): boolean {
+  if (registeredCombo === accelerator) return true;
   try { if (!globalShortcut.register(accelerator, openCapture)) return false; }
   catch { return false; }
   const previous = registeredCombo;
   registeredCombo = accelerator;
-  if (previous && previous !== accelerator) globalShortcut.unregister(previous);
+  if (previous) globalShortcut.unregister(previous);
   return true;
 }
+function registerFallback(): boolean { return registeredCombo === fallbackShortcut || registerCombo(fallbackShortcut); }
 async function loadConfig(): Promise<Config> {
   try {
     const value = JSON.parse(await readFile(settingsPath(), "utf8")) as Record<string, unknown>;
@@ -39,40 +41,65 @@ async function loadConfig(): Promise<Config> {
   } catch { /* use default */ }
   return { mode: "double-modifier", modifier: "Shift" };
 }
+async function saveConfig(config: Config): Promise<void> {
+  const path = settingsPath();
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify(config), "utf8");
+}
+function modifierPermissionMessage(modifier: "Shift" | "Ctrl", fallbackActive: boolean): string {
+  const reason = hookError ? `（${hookError}）` : "";
+  return `双击 ${modifier} 不可用${reason}。请在 macOS“系统设置 → 隐私与安全性 → 辅助功能”允许轻序后重启应用。${fallbackActive ? ` 当前可用：${fallbackShortcut}` : " 当前没有可用快捷键，请录制组合快捷键。"}`;
+}
 
 export async function initializeQuickCaptureShortcut(): Promise<void> {
   if (initialized) return;
   initialized = true;
   const saved = await loadConfig();
   uIOhook.on("keydown", event => {
-    if (!hookAvailable || state.config.mode !== "double-modifier") return;
     const key = modifierKeys.get(event.keycode);
-    if (key !== state.config.modifier) return;
+    if (!key || heldModifiers.has(key)) return;
+    heldModifiers.add(key);
+    if (!hookAvailable || state.config.mode !== "double-modifier" || key !== state.config.modifier) return;
     const now = Date.now(); const previous = lastDown.get(key);
     if (previous !== undefined && now - previous <= 400) { lastDown.delete(key); openCapture(); }
     else lastDown.set(key, now);
   });
-  try { uIOhook.start(); hookAvailable = true; } catch { hookAvailable = false; }
+  uIOhook.on("keyup", event => {
+    const key = modifierKeys.get(event.keycode);
+    if (key) heldModifiers.delete(key);
+  });
+  try { uIOhook.start(); hookAvailable = true; }
+  catch (error) { hookAvailable = false; hookError = error instanceof Error ? error.message : String(error); }
+
   if (saved.mode === "combo") {
-    if (registerCombo(saved.accelerator)) state = { config: saved, status: "registered", message: "组合快捷键已启用" };
+    if (registerCombo(saved.accelerator)) {
+      state = { config: saved, status: "registered", message: "快捷键已启用", activeShortcut: saved.accelerator };
+    } else {
+      const fallbackActive = registerFallback();
+      state = { config: saved, status: "conflict", message: `保存的组合快捷键 ${saved.accelerator} 无法注册，可能与其他应用冲突。${fallbackActive ? ` 当前回退快捷键：${fallbackShortcut}` : " 当前没有可用快捷键，请重新录制。"}`, activeShortcut: fallbackActive ? fallbackShortcut : null };
+    }
   } else if (hookAvailable) {
-    state = { config: saved, status: "registered", message: `双击 ${saved.modifier} 已启用` };
-    if (!registerCombo(fallbackShortcut)) state.message += "；备用组合快捷键注册失败";
-  } else if (registerCombo(fallbackShortcut)) {
-    state = { config: saved, status: "modifier-unavailable", message: `双击 ${saved.modifier} 不可用；备用组合快捷键 ${fallbackShortcut} 已启用` };
+    const fallbackActive = registerFallback();
+    state = { config: saved, status: "registered", message: `双击 ${saved.modifier} 已启用${fallbackActive ? `；备用组合键 ${fallbackShortcut}` : "；备用组合键注册失败"}`, activeShortcut: `双击 ${saved.modifier}` };
+  } else {
+    const fallbackActive = registerFallback();
+    state = { config: saved, status: "modifier-unavailable", message: modifierPermissionMessage(saved.modifier, fallbackActive), activeShortcut: fallbackActive ? fallbackShortcut : null };
   }
   ipcMain.handle("quick-capture:get-state", () => state);
   ipcMain.handle("quick-capture:set-shortcut", async (_event, value: unknown) => {
     if (!value || typeof value !== "object") return state;
     const next = value as Record<string, unknown>;
     if (next.mode === "double-modifier" && (next.modifier === "Shift" || next.modifier === "Ctrl")) {
-      if (!hookAvailable) {
-        state = { ...state, status: "modifier-unavailable", message: `双击 ${next.modifier} 不可用；备用组合快捷键 ${registeredCombo ?? fallbackShortcut} 仍可使用` };
-        publish(); return state;
-      }
       const config: Config = { mode: "double-modifier", modifier: next.modifier };
-      await writeFile(settingsPath(), JSON.stringify(config), "utf8");
-      state = { config, status: "registered", message: `双击 ${config.modifier} 已启用` }; publish(); return state;
+      await saveConfig(config);
+      if (!hookAvailable) {
+        const fallbackActive = registerFallback();
+        state = { config, status: "modifier-unavailable", message: modifierPermissionMessage(config.modifier, fallbackActive), activeShortcut: fallbackActive ? fallbackShortcut : null };
+      } else {
+        const fallbackActive = registerFallback();
+        state = { config, status: "registered", message: `双击 ${config.modifier} 已启用${fallbackActive ? `；备用组合键 ${fallbackShortcut}` : "；备用组合键注册失败"}`, activeShortcut: `双击 ${config.modifier}` };
+      }
+      publish(); return state;
     }
     if (next.mode === "combo" && typeof next.accelerator === "string" && /^[A-Za-z0-9+]+$/.test(next.accelerator) && next.accelerator.length <= 80) {
       const accelerator = next.accelerator.split("+");
@@ -82,11 +109,16 @@ export async function initializeQuickCaptureShortcut(): Promise<void> {
         state = { ...state, status: "conflict", message: "快捷键格式无效，请至少包含一个修饰键和一个主键" }; publish(); return state;
       }
       if (!registerCombo(next.accelerator)) {
-        state = { ...state, status: "conflict", message: "快捷键不可用，原快捷键仍保持生效" }; publish(); return state;
+        state = { ...state, status: "conflict", message: `组合快捷键 ${next.accelerator} 无法注册，当前设置仍保留；已生效：${state.activeShortcut ?? "无"}` }; publish(); return state;
       }
       const config: Config = { mode: "combo", accelerator: next.accelerator };
-      await writeFile(settingsPath(), JSON.stringify(config), "utf8");
-      state = { config, status: "registered", message: "组合快捷键已启用" }; publish();
+      try { await saveConfig(config); }
+      catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        state = { ...state, status: "conflict", message: `快捷键已注册，但无法保存设置：${message}`, activeShortcut: next.accelerator };
+        publish(); return state;
+      }
+      state = { config, status: "registered", message: "组合快捷键已启用并保存", activeShortcut: next.accelerator }; publish();
     }
     return state;
   });
@@ -94,7 +126,7 @@ export async function initializeQuickCaptureShortcut(): Promise<void> {
 
 export function disposeQuickCaptureShortcut(): void {
   try { uIOhook.stop(); } catch { /* hook not started */ }
-  globalShortcut.unregisterAll(); registeredCombo = null; lastDown.clear();
+  globalShortcut.unregisterAll(); registeredCombo = null; lastDown.clear(); heldModifiers.clear();
   ipcMain.removeHandler("quick-capture:get-state"); ipcMain.removeHandler("quick-capture:set-shortcut");
   initialized = false;
 }

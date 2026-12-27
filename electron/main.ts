@@ -35,6 +35,7 @@ app.setName("轻序");
 
 ipcMain.handle("desktop:get-version", () => app.getVersion());
 ipcMain.handle("desktop:open-release-page", () => shell.openExternal("https://github.com/xiaobaiyg09/qingxu/releases/latest"));
+ipcMain.handle("quick-capture:open-accessibility-settings", () => shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
 ipcMain.handle("quick-capture:close", () => quickCaptureWindow?.close());
 ipcMain.handle("quick-capture:tasks-saved", () => {
   for (const window of BrowserWindow.getAllWindows()) {

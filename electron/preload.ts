@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("desktopQuickCapture", {
   notifyTasksChanged: () => ipcRenderer.invoke("quick-capture:tasks-saved"),
   getState: () => ipcRenderer.invoke("quick-capture:get-state"),
   setShortcut: (config: { mode: "double-modifier"; modifier: "Shift" | "Ctrl" } | { mode: "combo"; accelerator: string }) => ipcRenderer.invoke("quick-capture:set-shortcut", config),
+  openAccessibilitySettings: () => ipcRenderer.invoke("quick-capture:open-accessibility-settings"),
   onOpen: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on("quick-capture:open", listener);
