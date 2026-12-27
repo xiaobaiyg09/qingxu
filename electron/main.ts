@@ -1,13 +1,31 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell, screen } from "electron";
 import { mkdir } from "node:fs/promises";
 import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { startServer } from "../server/startServer";
-import { disposeQuickCaptureShortcut, initializeQuickCaptureShortcut } from "./quickCaptureShortcut";
+import { disposeQuickCaptureShortcut, initializeQuickCaptureShortcut, setQuickCaptureOpener } from "./quickCaptureShortcut";
 
 let server: Awaited<ReturnType<typeof startServer>> | undefined;
 let quitting = false;
+let serverPort = 0;
+let quickCaptureWindow: BrowserWindow | undefined;
+
+export function showQuickCaptureWindow(): void {
+  if (quickCaptureWindow && !quickCaptureWindow.isDestroyed()) {
+    quickCaptureWindow.show(); quickCaptureWindow.focus(); quickCaptureWindow.webContents.send("quick-capture:open"); return;
+  }
+  const area = screen.getPrimaryDisplay().workArea;
+  quickCaptureWindow = new BrowserWindow({ width: 500, height: 520, minWidth: 440, maxWidth: 560, minHeight: 460, maxHeight: 680,
+    x: area.x + area.width - 524, y: area.y + area.height - 544, show: false, frame: false, resizable: true,
+    transparent: true, backgroundColor: "#00000000", hasShadow: false,
+    webPreferences: { preload: join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false } });
+  quickCaptureWindow.on("closed", () => { quickCaptureWindow = undefined; });
+  void quickCaptureWindow.loadURL(`http://127.0.0.1:${serverPort}/?quick-capture=1`).then(() => {
+    quickCaptureWindow?.show(); quickCaptureWindow?.focus(); quickCaptureWindow?.webContents.send("quick-capture:open");
+  });
+}
+setQuickCaptureOpener(showQuickCaptureWindow);
 
 // 固定沿用改名前的数据目录，避免产品显示名变化后读不到已有任务。
 const legacyUserDataPath = join(app.getPath("appData"), "ai-native-task-manager");
@@ -17,6 +35,12 @@ app.setName("轻序");
 
 ipcMain.handle("desktop:get-version", () => app.getVersion());
 ipcMain.handle("desktop:open-release-page", () => shell.openExternal("https://github.com/xiaobaiyg09/qingxu/releases/latest"));
+ipcMain.handle("quick-capture:close", () => quickCaptureWindow?.close());
+ipcMain.handle("quick-capture:tasks-saved", () => {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (window !== quickCaptureWindow && !window.isDestroyed()) window.webContents.send("quick-capture:tasks-changed");
+  }
+});
 
 async function importExistingDatabase(targetPath: string): Promise<void> {
   const result = await dialog.showMessageBox({
@@ -67,6 +91,7 @@ async function createWindow(): Promise<void> {
   server ??= await startServer({ dbPath, port: 0, staticRoot });
   const address = server.server.address();
   if (!address || typeof address === "string") throw new Error("无法获取本地服务地址");
+  serverPort = address.port;
 
   const window = new BrowserWindow({
     width: 1280,

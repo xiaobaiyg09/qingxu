@@ -15,14 +15,13 @@ let hookAvailable = false;
 let initialized = false;
 let registeredCombo: string | null = null;
 const lastDown = new Map<string, number>();
+let openWindow: () => void = () => {};
+export function setQuickCaptureOpener(callback: () => void): void { openWindow = callback; }
 const settingsPath = () => join(app.getPath("userData"), "quick-capture-shortcut.json");
 
 function publish(): void { for (const window of BrowserWindow.getAllWindows()) window.webContents.send("quick-capture:state", state); }
 function openCapture(): void {
-  const window = BrowserWindow.getAllWindows()[0];
-  if (!window || window.isDestroyed()) return;
-  if (window.isMinimized()) window.restore();
-  window.show(); window.focus(); window.webContents.send("quick-capture:open");
+  openWindow();
 }
 function registerCombo(accelerator: string): boolean {
   try { if (!globalShortcut.register(accelerator, openCapture)) return false; }

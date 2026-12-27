@@ -59,6 +59,11 @@ export function App() {
     loadTags();
   }, []);
 
+  useEffect(() => window.desktopQuickCapture?.onTasksChanged(() => {
+    loadAllTasks();
+    setTaskRevision((value) => value + 1);
+  }), []);
+
   const startCreateProject = useCallback(() => {
     setSidebarCollapsed(false);
     setPreviewColor("#0090FF");
@@ -73,6 +78,7 @@ export function App() {
   const allTasksView = location.pathname === "/all" || location.pathname.startsWith("/all/");
   const routeId = /^\/project\/(\d+)$/.exec(location.pathname)?.[1];
   const color = creatingProject ? previewColor : (activeTheme && String(activeTheme.id) === routeId ? activeTheme.color : null);
+  if (new URLSearchParams(location.search).get("quick-capture") === "1") return <QuickCapture projects={projects} />;
 
   return (
     <LayoutContext.Provider value={layout}>

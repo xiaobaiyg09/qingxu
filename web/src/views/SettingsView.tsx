@@ -16,8 +16,13 @@ declare global {
       openReleasePage: () => Promise<void>;
     };
     desktopQuickCapture?: {
+      close: () => Promise<void>;
+      notifyTasksChanged: () => Promise<void>;
       getState: () => Promise<QuickShortcutState>;
       setShortcut: (config: QuickShortcut) => Promise<QuickShortcutState>;
+      onOpen: (callback: () => void) => () => void;
+      onTasksChanged: (callback: () => void) => () => void;
+      onState: (callback: (state: QuickShortcutState) => void) => () => void;
     };
   }
 }
