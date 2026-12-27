@@ -6,11 +6,18 @@ import { ListForm } from "../components/ListForm";
 import { Icon } from "../icons/Icon";
 import { useLayout } from "../components/LayoutContext";
 
+type QuickShortcut = { mode: "double-modifier"; modifier: "Shift" | "Ctrl" } | { mode: "combo"; accelerator: string };
+type QuickShortcutState = { config: QuickShortcut; status: string; message: string };
+
 declare global {
   interface Window {
     desktopRelease?: {
       getVersion: () => Promise<string>;
       openReleasePage: () => Promise<void>;
+    };
+    desktopQuickCapture?: {
+      getState: () => Promise<QuickShortcutState>;
+      setShortcut: (config: QuickShortcut) => Promise<QuickShortcutState>;
     };
   }
 }
@@ -31,12 +38,32 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
   const [desktopVersion, setDesktopVersion] = useState("");
   const [searchParams] = useSearchParams();
   const requestedSection = searchParams.get("section");
-  const section = requestedSection === "tags" || requestedSection === "about" || requestedSection === "updates" ? requestedSection : "lists";
+  const section = requestedSection === "tags" || requestedSection === "about" || requestedSection === "updates" || requestedSection === "shortcuts" || requestedSection === "activity" ? requestedSection : "lists";
   const hasDesktopRelease = typeof window !== "undefined" && Boolean(window.desktopRelease);
+  const hasQuickCapture = typeof window !== "undefined" && Boolean(window.desktopQuickCapture);
+  const [shortcutState, setShortcutState] = useState<QuickShortcutState | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [recorded, setRecorded] = useState("");
+  const [activityRows, setActivityRows] = useState<Array<{id:number;content:string;start_at:string;end_at:string;project_name:string|null}>>([]);
   const lists = projects.filter(project => project.kind === "list");
   useEffect(() => {
     if (window.desktopRelease) void window.desktopRelease.getVersion().then(setDesktopVersion);
   }, []);
+  useEffect(() => { if (section === "shortcuts") void window.desktopQuickCapture?.getState().then(setShortcutState); }, [section]);
+  useEffect(() => {
+    if (!recording) return;
+    const listener = (event: KeyboardEvent) => {
+      if (event.key === "Shift" || event.key === "Control") {
+        event.preventDefault(); setRecorded(event.key); return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        const parts = [event.metaKey ? "Command" : "", event.ctrlKey ? "Control" : "", event.altKey ? "Alt" : "", event.shiftKey ? "Shift" : "", event.key.length === 1 ? event.key.toUpperCase() : event.key].filter(Boolean);
+        if (parts.length > 1) { event.preventDefault(); setRecorded(parts.join("+")); }
+      }
+    };
+    window.addEventListener("keydown", listener); return () => window.removeEventListener("keydown", listener);
+  }, [recording]);
+  useEffect(() => { if (section === "activity") void api.get<typeof activityRows>("/api/activity-entries").then(setActivityRows).catch(() => setError("无法加载时间记录")); }, [section]);
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError("");
@@ -56,6 +83,8 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
         <Link to="/settings?section=lists" aria-current={section === "lists" ? "page" : undefined} className={"settings-navigation-item" + (section === "lists" ? " is-active" : "")}><Icon name="folder" /><span>清单</span><small>{lists.length}</small></Link>
         <Link to="/settings?section=tags" aria-current={section === "tags" ? "page" : undefined} className={"settings-navigation-item" + (section === "tags" ? " is-active" : "")}><Icon name="tag" /><span>标签</span><small>{tags.length}</small></Link>
         <div className="settings-navigation-label settings-about-label">应用</div>
+        {hasQuickCapture && <Link to="/settings?section=shortcuts" aria-current={section === "shortcuts" ? "page" : undefined} className={"settings-navigation-item" + (section === "shortcuts" ? " is-active" : "")}><span>⌨</span><span>快捷键</span></Link>}
+        {hasQuickCapture && <Link to="/settings?section=activity" aria-current={section === "activity" ? "page" : undefined} className={"settings-navigation-item" + (section === "activity" ? " is-active" : "")}><span>◷</span><span>时间记录</span></Link>}
         <Link to="/settings?section=about" aria-current={section === "about" ? "page" : undefined} className={"settings-navigation-item" + (section === "about" ? " is-active" : "")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5m0-9v.5" /></svg><span>关于轻序</span></Link>
         {hasDesktopRelease && <Link to="/settings?section=updates" aria-current={section === "updates" ? "page" : undefined} className={"settings-navigation-item" + (section === "updates" ? " is-active" : "")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4" /><path d="M5 17v4h14v-4" /></svg><span>软件更新</span></Link>}
       </nav>
@@ -71,6 +100,8 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
         </div>)}{!lists.length && <div className="settings-empty"><span className="settings-empty-symbol"><Icon name="folder" /></span><strong>还没有清单</strong><p>例如“工作事务”或“生活琐事”，<br />创建后即可在任务详情中归类。</p><button onClick={() => setEditing(null)}>创建第一个清单 →</button></div>}</div></div>
         <footer className="settings-card-footer">清单用于整理事务，不影响事项的处理去向。</footer>
       </section>
+      {hasQuickCapture && <section className="settings-card" hidden={section !== "shortcuts"} aria-labelledby="settings-shortcuts-title"><header className="settings-card-heading"><div><h2 id="settings-shortcuts-title">快捷键</h2><p>轻序在后台运行时也能打开快速记录。</p></div></header><div className="settings-resource-list"><div className="settings-list-heading">快速记录入口</div><div className="settings-list"><p className="settings-card-footer">{shortcutState?.message ?? "正在读取快捷键状态…"}</p><div className="settings-row"><button className="settings-add" onClick={() => { setRecording(true); setRecorded(""); }}>录制组合快捷键</button>{recording && <span>请按下组合键；按 Esc 取消</span>}</div>{recorded.includes("+") && <button className="settings-add" onClick={() => { void window.desktopQuickCapture?.setShortcut({ mode: "combo", accelerator: recorded }).then(value => { setShortcutState(value); setRecording(false); }); }}>保存 {recorded}</button>}<div className="settings-row"><label>双击修饰键 <select value={shortcutState?.config.mode === "double-modifier" ? shortcutState.config.modifier : "Shift"} onChange={event => { void window.desktopQuickCapture?.setShortcut({ mode: "double-modifier", modifier: event.target.value as "Shift" | "Ctrl" }).then(setShortcutState); }}><option value="Shift">Shift</option><option value="Ctrl">Ctrl</option></select></label></div></div></div></section>}
+      {hasQuickCapture && <section className="settings-card" hidden={section !== "activity"} aria-labelledby="settings-activity-title"><header className="settings-card-heading"><div><h2 id="settings-activity-title">时间记录</h2><p>你记录的工作时间段。</p></div></header><div className="settings-resource-list"><div className="settings-list-heading">最近记录 · {activityRows.length} 条</div><div className="settings-list">{activityRows.map(row => <div className="settings-row" key={row.id}><div className="settings-item-name"><strong>{row.content}</strong><small style={{display:"block",color:"#78877e"}}>{row.start_at.replace("T"," ")} – {row.end_at.replace("T"," ")}{row.project_name ? ` · ${row.project_name}` : " · 个人工作"}</small></div></div>)}{!activityRows.length && <div className="settings-empty"><strong>还没有时间记录</strong><p>用快速记录快捷键补记一段工作。</p></div>}</div></div></section>}
       <section id="settings-tags" className="settings-card" hidden={section !== "tags"} aria-labelledby="settings-tags-title">
         <header className="settings-card-heading"><div><h2 id="settings-tags-title">标签管理</h2><p>用关键词串联不同清单和项目中的事项。</p></div><button className="settings-add" onClick={() => { setTagId(null); setTagName(""); setTagForm(true); }}>＋ 新建标签</button></header>
         {tagForm && <form className="settings-editor" onSubmit={event => { event.preventDefault(); if (tagName.trim()) void run(async () => { if (tagId) await api.patch(`/api/tags/${tagId}`, { name: tagName.trim() }); else await api.post("/api/tags", { name: tagName.trim() }); setTagName(""); setTagId(null); setTagForm(false); }); }}>

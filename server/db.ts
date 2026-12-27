@@ -84,9 +84,30 @@ CREATE TABLE IF NOT EXISTS progress_logs (
 
 export function initDb(db: Database.Database): void {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version > 6) throw new Error("数据库版本高于当前程序支持的版本");
-  if (version === 6) return;
+  if (version > 7) throw new Error("数据库版本高于当前程序支持的版本");
+  if (version === 7) return;
+  if (version === 6) {
+    db.transaction(() => {
+      db.exec(`CREATE TABLE activity_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL,
+        start_at TEXT NOT NULL, end_at TEXT NOT NULL, project_id INTEGER,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        CHECK (end_at > start_at)
+      ); CREATE INDEX activity_entries_start_at_idx ON activity_entries(start_at);
+      CREATE INDEX activity_entries_project_id_idx ON activity_entries(project_id);`);
+      db.pragma("user_version = 7");
+    })();
+    return;
+  }
   migrateToLatest(db);
+  db.exec(`CREATE TABLE IF NOT EXISTS activity_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL,
+    start_at TEXT NOT NULL, end_at TEXT NOT NULL, project_id INTEGER,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    CHECK (end_at > start_at)
+  ); CREATE INDEX IF NOT EXISTS activity_entries_start_at_idx ON activity_entries(start_at);
+  CREATE INDEX IF NOT EXISTS activity_entries_project_id_idx ON activity_entries(project_id);`);
+  db.pragma("user_version = 7");
 }
 
 function migrateProjectPinned(db: Database.Database): void {
@@ -220,13 +241,28 @@ export async function initializeDatabase(
   now = new Date()
 ): Promise<void> {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version > 6) throw new Error("数据库版本高于当前程序支持的版本");
-  if (version === 6) return;
+  if (version > 7) throw new Error("数据库版本高于当前程序支持的版本");
+  if (version === 7) return;
+
+  const migrateActivityEntries = () => {
+    db.exec(`CREATE TABLE IF NOT EXISTS activity_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL,
+      start_at TEXT NOT NULL, end_at TEXT NOT NULL, project_id INTEGER,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+      CHECK (end_at > start_at)
+    ); CREATE INDEX IF NOT EXISTS activity_entries_start_at_idx ON activity_entries(start_at);
+    CREATE INDEX IF NOT EXISTS activity_entries_project_id_idx ON activity_entries(project_id);`);
+    db.pragma("user_version = 7");
+  };
 
   if (!existedBeforeOpen || dbPath === ":memory:") {
     migrateToLatest(db);
+    migrateActivityEntries();
     return;
   }
 
-  await runMigrationWithBackup(db, dbPath, () => migrateToLatest(db), now);
+  await runMigrationWithBackup(db, dbPath, () => {
+    if (version < 6) migrateToLatest(db);
+    migrateActivityEntries();
+  }, now);
 }

@@ -217,6 +217,7 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     ).run(id);
     db.prepare("DELETE FROM stakeholders WHERE project_id=?").run(id);
     db.prepare("DELETE FROM progress_logs WHERE project_id=?").run(id);
+    db.prepare("UPDATE activity_entries SET project_id=NULL, updated_at=? WHERE project_id=?").run(new Date().toISOString(), id);
     db.prepare("DELETE FROM tasks WHERE project_id=?").run(id);
     db.prepare("DELETE FROM projects WHERE id=?").run(id);
     return reply.code(204).send();

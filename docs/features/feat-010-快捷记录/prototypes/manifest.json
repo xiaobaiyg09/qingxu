@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mode": "fast",
+  "project": "轻序",
+  "brief": "桌面全局快捷记录：快速选择待办或时间段工作记录，并能进入快捷键设置",
+  "round": "01",
+  "candidates": [
+    {"id":"quick-capture","name":"方向 A · 即写即走","concept":"像一张随手贴，入口出现后立刻开始输入，类型切换保持轻量。","typography":"系统无衬线；标题与输入内容同一阅读轴。","palette":["#1b1b1b","#272727","#8c7aff"],"traits":["窄幅浮窗","顶端类型切换","输入框是主角"],"kind":"html","source":"candidates/quick-capture.html","interactive":true,"baseline":false},
+    {"id":"two-lanes","name":"方向 B · 两条记录通道","concept":"把两种记录变成并列通道，先选目的，再进入对应表单。","typography":"紧凑标题配清楚的字段标签；类型名称突出。","palette":["#f2efe9","#ffffff","#315e50"],"traits":["双卡片选择","分步编辑","暖纸色底"],"kind":"html","source":"candidates/two-lanes.html","interactive":true,"baseline":true},
+    {"id":"day-ledger","name":"方向 C · 今日记录簿","concept":"快速入口像当天工作记录页的一角，记录时能看到最近条目作为上下文。","typography":"大号时间数字搭配规整正文；强化时间流。","palette":["#101827","#19273a","#56c8cf"],"traits":["今日时间线","左侧记录类型","最近记录上下文"],"kind":"html","source":"candidates/day-ledger.html","interactive":true,"baseline":false}
+  ]
+}

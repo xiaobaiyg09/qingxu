@@ -4,6 +4,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { startServer } from "../server/startServer";
+import { disposeQuickCaptureShortcut, initializeQuickCaptureShortcut } from "./quickCaptureShortcut";
 
 let server: Awaited<ReturnType<typeof startServer>> | undefined;
 let quitting = false;
@@ -75,6 +76,7 @@ async function createWindow(): Promise<void> {
     webPreferences: { preload: join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false },
   });
   await window.loadURL(`http://127.0.0.1:${address.port}`);
+  await initializeQuickCaptureShortcut();
 }
 
 app.whenReady().then(createWindow).catch(async (error: unknown) => {
@@ -94,6 +96,7 @@ app.on("before-quit", (event) => {
   if (quitting || !server) return;
   event.preventDefault();
   quitting = true;
+  disposeQuickCaptureShortcut();
   void server.close().finally(() => {
     server = undefined;
     app.quit();
