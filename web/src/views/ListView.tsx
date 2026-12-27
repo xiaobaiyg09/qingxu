@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { WeeklyWorkspace, type WeekContext } from "../components/WeeklyPlanPanel";
 import { GtdProcessPanel } from "../components/GtdProcessPanel";
+import { InboxGuidedPanel } from "../components/InboxGuidedPanel";
 import { TaskGtdFilter, type TaskGtdFilterValue } from "../components/TaskGtdFilter";
 import { api } from "../api";
 import type { Task, Project, Tag, GtdState } from "../types";
@@ -24,6 +25,7 @@ const MODULE_DESCRIPTIONS: Record<string, string> = {
 };
 
 const PRIORITY_CYCLE = ["none", "low", "medium", "high"] as const;
+type InboxQueueState = { ids: number[]; index: number };
 
 // 滴答清单列表页：顶部工具栏 + 快速添加栏 + 任务列表（分组暂用单组）
 export function ListView(props: ListViewProps) {
@@ -95,6 +97,7 @@ function ListViewContent({
   const [error, setError] = useState(false);
   const [search, setSearch] = useState("");
   const [reprocess, setReprocess] = useState(false);
+  const [inboxQueue, setInboxQueue] = useState<InboxQueueState | null>(null);
   const [quickAdd, setQuickAdd] = useState("");
   const [collectionNotice, setCollectionNotice] = useState(false);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -184,6 +187,36 @@ function ListViewContent({
     .filter(t => !search || `${t.title} ${t.notes ?? ""}`.toLowerCase().includes(search.toLowerCase()));
   const selectedTask = gtdFilteredTasks.find((task) => task.id === selectedId) ?? null;
 
+  const startInboxQueue = () => {
+    const ids = displayTasks.filter(task => task.gtd_state === "inbox" && task.status !== "done").map(task => task.id);
+    if (ids.length === 0) return;
+    setInboxQueue({ ids, index: 0 });
+    setSelectedId(ids[0]);
+    setReprocess(false);
+  };
+
+  const closeInboxQueue = () => {
+    setInboxQueue(null);
+    setSelectedId(null);
+    setReprocess(false);
+  };
+
+  const advanceInboxQueue = (saved: boolean) => {
+    if (!inboxQueue) return;
+    if (saved) {
+      load();
+      notify();
+      window.dispatchEvent(new Event("gtd-projects-changed"));
+    }
+    const nextIndex = inboxQueue.ids.findIndex((id, index) => index > inboxQueue.index && gtdFilteredTasks.some(task => task.id === id && task.gtd_state === "inbox" && task.status !== "done"));
+    if (nextIndex < 0) {
+      closeInboxQueue();
+      return;
+    }
+    setInboxQueue({ ...inboxQueue, index: nextIndex });
+    setSelectedId(inboxQueue.ids[nextIndex]);
+  };
+
   const [toolbarTarget, setToolbarTarget] = useState<HTMLElement | null>(null);
   useEffect(() => { setToolbarTarget(document.getElementById("action-toolbar-actions")); }, [filter]);
   const actionView = allTasks || ["action", "today", "week"].includes(filter);
@@ -231,6 +264,7 @@ function ListViewContent({
       <div className="list-detail-wrap">
         <div className="task-scroll">
           {!hidePageHeading && <ListPageHeading title={title} filter={filter} allTasks={allTasks} weekContext={weekContext} container={container} tagId={tagId} projectId={projectId} />}
+          {filter === "inbox" && displayTasks.length > 0 && <div className="inbox-queue-start"><button className="btn btn-primary" onClick={startInboxQueue}>整理收集箱（{displayTasks.length}）</button></div>}
           {filter === "reference" && <input aria-label="搜索参考" placeholder="搜索参考标题或备注" value={search} onChange={e=>setSearch(e.target.value)} />}
           {/* 快速添加栏 */}
           <div className="quick-add-bar" data-project-id={projectId ?? undefined}>
@@ -266,22 +300,22 @@ function ListViewContent({
                 projectNameMap={projectNameMap}
                 subtaskMap={subtaskMap}
                 selectedId={selectedId}
-                onGtdStateChange={async (id, state) => {
+                onGtdStateChange={filter === "inbox" ? undefined : async (id, state) => {
                   await api.patch('/api/tasks/' + id, { gtd_state: state });
                   if (allTasks && state === "inbox") { setSelectedId(null); setCollectionNotice(true); }
                   load(); notify(); window.dispatchEvent(new Event("gtd-projects-changed"));
                 }}
-                onReprocess={(id) => { setSelectedId(id); setReprocess(true); }}
+                onReprocess={(id) => { setInboxQueue(null); setSelectedId(id); setReprocess(true); }}
                 onDelete={async (id) => { try { await api.delete(`/api/tasks/${id}`); if (selectedId === id) setSelectedId(null); load(); notify(); } catch { setError(true); } }}
                 onToggle={toggleTask}
-                onOpen={(id) => { setReprocess(false); setSelectedId(id); }}
+                onOpen={(id) => { setInboxQueue(null); setReprocess(false); setSelectedId(id); }}
               />
             </div>
           )}
         </div>
 
         {/* 右侧常驻详情面板（滴答：36% 宽） */}
-        {selectedTask && (reprocess || filter === "inbox" ? <GtdProcessPanel key={selectedTask.id} task={selectedTask} projects={projects} onClose={() => {setSelectedId(null);setReprocess(false);}} onSaved={() => { const next = tasks.find(t => t.id !== selectedTask.id && t.status !== "done"); setSelectedId(filter === "inbox" ? next?.id ?? null : null); setReprocess(false); load(); notify(); window.dispatchEvent(new Event("gtd-projects-changed")); }} /> : (
+        {selectedTask && (inboxQueue ? <InboxGuidedPanel key={selectedTask.id} task={selectedTask} projects={projects} position={inboxQueue.index + 1} total={inboxQueue.ids.length} onClose={closeInboxQueue} onSkip={() => advanceInboxQueue(false)} onSaved={() => advanceInboxQueue(true)} /> : reprocess ? <GtdProcessPanel key={selectedTask.id} task={selectedTask} projects={projects} onClose={() => {setSelectedId(null);setReprocess(false);}} onSaved={() => { setSelectedId(null); setReprocess(false); load(); notify(); window.dispatchEvent(new Event("gtd-projects-changed")); }} /> : (
           <TaskDetailPanel
             key={selectedTask.id}
             task={selectedTask}
@@ -338,7 +372,7 @@ function GroupedTasks({
   onToggle: (t: Task) => void;
   onOpen: (id: number) => void;
   onReprocess: (id: number) => void;
-  onGtdStateChange: (id: number, state: GtdState) => Promise<void>;
+  onGtdStateChange?: (id: number, state: GtdState) => Promise<void>;
   onDelete: (id: number) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -377,7 +411,7 @@ function GroupedTasks({
                   subtaskInfo={subtaskMap[t.id]}
                   onToggle={() => onToggle(t)}
                   onOpen={() => onOpen(t.id)}
-                  onGtdStateChange={state => onGtdStateChange(t.id, state)}
+                  onGtdStateChange={onGtdStateChange ? state => onGtdStateChange(t.id, state) : undefined}
                   onReprocess={() => onReprocess(t.id)}
                   onDelete={() => onDelete(t.id)}
                 />
