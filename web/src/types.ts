@@ -23,6 +23,9 @@ export interface Project {
   color: string | null;
   icon: "folder" | "flags" | "calendar-classic" | "people-body" | "timeline" | "tag";
   group_name: string | null;
+  group_id?: number | null;
+  priority?: number;
+  sort_order?: number;
   status: ProjectStatus;
   goal: string | null;
   notes: string | null;

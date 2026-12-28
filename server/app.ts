@@ -4,6 +4,7 @@ import fastifyStatic from "@fastify/static";
 import { resolve } from "node:path";
 import type Database from "better-sqlite3";
 import { registerProjectRoutes } from "./routes/projects";
+import { registerProjectGroupRoutes } from "./routes/projectGroups";
 import { registerTaskRoutes } from "./routes/tasks";
 import { registerTagRoutes } from "./routes/tags";
 import { registerStakeholderRoutes } from "./routes/stakeholders";
@@ -20,6 +21,7 @@ export function buildApp(db: Database.Database, { staticRoot }: { staticRoot?: s
   });
 
   registerProjectRoutes(app, db);
+  registerProjectGroupRoutes(app, db);
   registerTaskRoutes(app, db);
   registerGtdRoutes(app, db);
   registerTagRoutes(app, db);

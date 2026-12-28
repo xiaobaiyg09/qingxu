@@ -84,8 +84,12 @@ CREATE TABLE IF NOT EXISTS progress_logs (
 
 export function initDb(db: Database.Database): void {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version > 7) throw new Error("数据库版本高于当前程序支持的版本");
-  if (version === 7) return;
+  if (version > 8) throw new Error("数据库版本高于当前程序支持的版本");
+  if (version === 8) return;
+  if (version === 7) {
+    migrateProjectGroupsV8(db);
+    return;
+  }
   if (version === 6) {
     db.transaction(() => {
       db.exec(`CREATE TABLE activity_entries (
@@ -96,6 +100,7 @@ export function initDb(db: Database.Database): void {
       ); CREATE INDEX activity_entries_start_at_idx ON activity_entries(start_at);
       CREATE INDEX activity_entries_project_id_idx ON activity_entries(project_id);`);
       db.pragma("user_version = 7");
+      migrateProjectGroupsV8(db);
     })();
     return;
   }
@@ -108,6 +113,23 @@ export function initDb(db: Database.Database): void {
   ); CREATE INDEX IF NOT EXISTS activity_entries_start_at_idx ON activity_entries(start_at);
   CREATE INDEX IF NOT EXISTS activity_entries_project_id_idx ON activity_entries(project_id);`);
   db.pragma("user_version = 7");
+  migrateProjectGroupsV8(db);
+}
+
+function migrateProjectGroupsV8(db: Database.Database): void {
+  db.transaction(() => {
+    db.exec(`CREATE TABLE IF NOT EXISTS project_groups (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, sort_order INTEGER NOT NULL DEFAULT 0);`);
+    const columns = new Set((db.prepare("PRAGMA table_info(projects)").all() as {name:string}[]).map(c => c.name));
+    if (!columns.has("group_id")) db.exec("ALTER TABLE projects ADD COLUMN group_id INTEGER REFERENCES project_groups(id) ON DELETE SET NULL");
+    if (!columns.has("priority")) db.exec("ALTER TABLE projects ADD COLUMN priority INTEGER NOT NULL DEFAULT 3 CHECK(priority BETWEEN 1 AND 5)");
+    if (!columns.has("sort_order")) db.exec("ALTER TABLE projects ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0");
+    const groups = db.prepare("SELECT DISTINCT trim(group_name) AS legacy_group FROM projects WHERE group_name IS NOT NULL AND trim(group_name) <> '' ORDER BY 1").all() as {legacy_group:string}[];
+    const insert = db.prepare("INSERT OR IGNORE INTO project_groups(name, sort_order) VALUES(?,?)");
+    const find = db.prepare("SELECT id FROM project_groups WHERE name=?");
+    const update = db.prepare("UPDATE projects SET group_id=? WHERE trim(group_name)=?");
+    groups.forEach((group,index) => { insert.run(group.legacy_group,index); const row=find.get(group.legacy_group) as {id:number}; update.run(row.id,group.legacy_group); });
+    db.pragma("user_version = 8");
+  })();
 }
 
 function migrateProjectPinned(db: Database.Database): void {
@@ -241,8 +263,8 @@ export async function initializeDatabase(
   now = new Date()
 ): Promise<void> {
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version > 7) throw new Error("数据库版本高于当前程序支持的版本");
-  if (version === 7) return;
+  if (version > 8) throw new Error("数据库版本高于当前程序支持的版本");
+  if (version === 8) return;
 
   const migrateActivityEntries = () => {
     db.exec(`CREATE TABLE IF NOT EXISTS activity_entries (
@@ -253,6 +275,7 @@ export async function initializeDatabase(
     ); CREATE INDEX IF NOT EXISTS activity_entries_start_at_idx ON activity_entries(start_at);
     CREATE INDEX IF NOT EXISTS activity_entries_project_id_idx ON activity_entries(project_id);`);
     db.pragma("user_version = 7");
+    migrateProjectGroupsV8(db);
   };
 
   if (!existedBeforeOpen || dbPath === ":memory:") {

@@ -4353,3 +4353,37 @@ body {
 
 @keyframes quick-capture-enter { from { opacity:0; transform:translateY(14px) scale(.98); filter:blur(5px); } to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); } }
 @media(prefers-reduced-motion:reduce) { .quick-capture,.quick-capture-types button { animation:none!important; transition:none!important; } }
+
+/* 项目目录筛选层级 */
+.projects-head { display: grid; justify-content: stretch; gap: 12px; }
+.filter-section { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.filter-section > span { width: 54px; color: #78847f; font-size: 11px; font-weight: 600; }
+.project-group-tabs { padding-top: 10px; border-top: 1px solid #e8eeeb; }
+.projects-head .filter-tab { border-radius: 999px; padding-inline: 13px; }
+.project-priority { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; padding: 3px 7px; border-radius: 999px; color: #42695e; background: #eaf3f0; font-weight: 650; }
+.project-create-form { padding: 16px 10px 22px; }
+.project-create-form fieldset { gap: 14px; }
+.project-create-form label { display: grid; gap: 6px; color: #63716c; font-size: 11px; font-weight: 600; }
+.project-create-form select { width: 100%; height: 38px; padding: 0 11px; border: 1px solid #dce7e3; border-radius: 10px; color: #293b35; background: #fff; font: inherit; font-size: 13px; }
+.project-create-name input { border-radius: 10px; background: #f0f5f3; }
+.project-create-form .project-theme-toggle { border-radius: 10px; background: #eef4f2; }
+.project-create-form .btn-primary { min-height: 38px; border-radius: 10px; }
+.project-create-form .project-create-cancel { background: transparent; color: #65736e; }
+.project-edit-field select.detail-input { appearance: auto; }
+@media (max-width: 600px) { .filter-section { align-items: flex-start; } .filter-section > span { width: 100%; } }
+
+.project-create-form, .project-create-form fieldset { color: #263a34; }
+.project-create-form label { color: #344b44; }
+.project-create-form select, .project-create-form select option { color: #263a34; }
+.project-edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
+.project-edit-actions .btn { min-width: 72px; }
+.project-show-completed { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: #56645f; font-size: 12px; white-space: nowrap; }
+.project-show-completed input { accent-color: #36665b; }
+.project-info-body-todo .task-list > div[draggable="true"] { cursor: grab; }
+.project-info-body-todo .task-list > div[draggable="true"]:active { cursor: grabbing; }
+@media (max-width: 600px) { .project-edit-actions { justify-content: stretch; } .project-edit-actions .btn { flex: 1; } .project-show-completed { margin-left: 0; } }
+.project-row-menu-wrap { position: relative; }
+.project-row-menu { position: absolute; z-index: 20; top: calc(100% + 5px); right: 0; min-width: 132px; padding: 5px; border: 1px solid #e1e8e4; border-radius: 10px; background: #fff; box-shadow: 0 8px 24px #203b3024; }
+.project-row-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 7px; color: #a43d3d; text-align: left; font-size: 12px; }
+.project-row-menu button:hover { background: #fff1f0; }
+.project-row-menu svg { width: 15px; height: 15px; }

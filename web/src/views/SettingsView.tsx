@@ -37,6 +37,10 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
   const { sidebarCollapsed, toggleSidebar } = useLayout();
   const [editing, setEditing] = useState<Project | null | undefined>(undefined);
   const [tagForm, setTagForm] = useState(false);
+  const [projectGroups, setProjectGroups] = useState<Array<{id:number;name:string;sort_order:number}>>([]);
+  const [projectGroupName, setProjectGroupName] = useState("");
+  const [editingGroupId, setEditingGroupId] = useState<number | null>(null);
+  const [projectGroupFormOpen, setProjectGroupFormOpen] = useState(false);
   const [tagName, setTagName] = useState("");
   const [tagId, setTagId] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -44,7 +48,7 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
   const [desktopVersion, setDesktopVersion] = useState("");
   const [searchParams] = useSearchParams();
   const requestedSection = searchParams.get("section");
-  const section = requestedSection === "tags" || requestedSection === "about" || requestedSection === "updates" || requestedSection === "shortcuts" ? requestedSection : "lists";
+  const section = requestedSection === "project-groups" ? "project-groups" : requestedSection === "tags" || requestedSection === "about" || requestedSection === "updates" || requestedSection === "shortcuts" ? requestedSection : "lists";
   const hasDesktopRelease = typeof window !== "undefined" && Boolean(window.desktopRelease);
   const hasQuickCapture = typeof window !== "undefined" && Boolean(window.desktopQuickCapture);
   const [shortcutState, setShortcutState] = useState<QuickShortcutState | null>(null);
@@ -55,6 +59,7 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
     if (window.desktopRelease) void window.desktopRelease.getVersion().then(setDesktopVersion);
   }, []);
   useEffect(() => { if (section === "shortcuts") void window.desktopQuickCapture?.getState().then(setShortcutState); }, [section]);
+  useEffect(() => { void api.get<typeof projectGroups>("/api/project-groups").then(setProjectGroups).catch(() => setProjectGroups([])); }, []);
   useEffect(() => {
     if (!recording) return;
     const listener = (event: KeyboardEvent) => {
@@ -85,6 +90,7 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
       <nav className="settings-navigation" aria-label="设置分类">
         <div className="settings-navigation-label">工作组织</div>
         <Link to="/settings?section=lists" aria-current={section === "lists" ? "page" : undefined} className={"settings-navigation-item" + (section === "lists" ? " is-active" : "")}><Icon name="folder" /><span>清单</span><small>{lists.length}</small></Link>
+        <Link to="/settings?section=project-groups" aria-current={section === "project-groups" ? "page" : undefined} className={"settings-navigation-item" + (section === "project-groups" ? " is-active" : "")}><Icon name="folder" /><span>项目分组</span><small>{projectGroups.length}</small></Link>
         <Link to="/settings?section=tags" aria-current={section === "tags" ? "page" : undefined} className={"settings-navigation-item" + (section === "tags" ? " is-active" : "")}><Icon name="tag" /><span>标签</span><small>{tags.length}</small></Link>
         <div className="settings-navigation-label settings-about-label">应用</div>
         {hasQuickCapture && <Link to="/settings?section=shortcuts" aria-current={section === "shortcuts" ? "page" : undefined} className={"settings-navigation-item" + (section === "shortcuts" ? " is-active" : "")}><span>⌨</span><span>快捷键</span></Link>}
@@ -102,6 +108,12 @@ export function SettingsView({ projects, tags, onChanged, onTagsChanged }: {
           <button className="settings-icon-button danger" aria-label={`删除清单：${list.name}`} title="删除清单" disabled={busy} onClick={() => { if (window.confirm(`删除清单“${list.name}”？清单内任务将一并删除。`)) void run(() => api.delete(`/api/projects/${list.id}`)); }}><Icon name="delete" /></button>
         </div>)}{!lists.length && <div className="settings-empty"><span className="settings-empty-symbol"><Icon name="folder" /></span><strong>还没有清单</strong><p>例如“工作事务”或“生活琐事”，<br />创建后即可在任务详情中归类。</p><button onClick={() => setEditing(null)}>创建第一个清单 →</button></div>}</div></div>
         <footer className="settings-card-footer">清单用于整理事务，不影响事项的处理去向。</footer>
+      </section>
+      <section className="settings-card" hidden={section !== "project-groups"} aria-labelledby="settings-project-groups-title">
+        <header className="settings-card-heading"><div><h2 id="settings-project-groups-title">项目分组管理</h2><p>将相关项目放在一起，方便在全部项目页切换查看。</p></div><button className="settings-add" onClick={() => { setEditingGroupId(null); setProjectGroupName(""); setProjectGroupFormOpen(true); }}>＋ 新建分组</button></header>
+        {projectGroupFormOpen && <div className="settings-editor"><div className="settings-editor-heading">{editingGroupId !== null ? "编辑分组" : "创建分组"}</div><form onSubmit={event => { event.preventDefault(); const name=projectGroupName.trim(); if (!name) return; void run(async () => { if (editingGroupId !== null) await api.patch(`/api/project-groups/${editingGroupId}`, { name }); else await api.post("/api/project-groups", { name }); setProjectGroupName(""); setEditingGroupId(null); setProjectGroups(await api.get<typeof projectGroups>("/api/project-groups")); }); }}><label className="settings-field-label">分组名称<input autoFocus value={projectGroupName} maxLength={30} disabled={busy} onChange={event => setProjectGroupName(event.target.value)} /></label><div className="settings-editor-actions"><button type="button" className="btn" disabled={busy} onClick={() => {setEditingGroupId(null);setProjectGroupName("");setProjectGroupFormOpen(false);}}>取消</button><button className="settings-add" disabled={busy || !projectGroupName.trim()}>{editingGroupId !== null ? "保存" : "创建分组"}</button></div></form></div>}
+        <div className="settings-resource-list"><div className="settings-list-heading"><span>全部分组</span><span>{projectGroups.length} 个</span></div><div className="settings-list">{projectGroups.map(group => <div className="settings-row" key={group.id}><div className="settings-item-icon"><Icon name="folder" /></div><div className="settings-item-name">{group.name}</div><button className="settings-icon-button" aria-label={`编辑分组：${group.name}`} title="编辑分组" disabled={busy} onClick={() => {setEditingGroupId(group.id);setProjectGroupName(group.name);setProjectGroupFormOpen(true);}}><Icon name="edit" /></button><button className="settings-icon-button danger" aria-label={`删除分组：${group.name}`} title="删除分组" disabled={busy} onClick={() => {if(window.confirm(`删除分组“${group.name}”？项目会保留并转为未分组。`)) void run(async()=>{await api.delete(`/api/project-groups/${group.id}`);setProjectGroups(await api.get<typeof projectGroups>("/api/project-groups"));});}}><Icon name="delete" /></button></div>)}{!projectGroups.length && <div className="settings-empty"><span className="settings-empty-symbol"><Icon name="folder" /></span><strong>还没有项目分组</strong><p>创建分组后，可在全部项目页按分组切换查看。</p><button onClick={() => {setEditingGroupId(null);setProjectGroupName("");setProjectGroupFormOpen(true);}}>创建第一个分组 →</button></div>}</div></div>
+        <footer className="settings-card-footer">删除分组不会删除项目，项目会转为未分组。</footer>
       </section>
       {hasQuickCapture && <section className="settings-card" hidden={section !== "shortcuts"} aria-labelledby="settings-shortcuts-title">
         <header className="settings-card-heading"><div><h2 id="settings-shortcuts-title">快捷键</h2><p>轻序在后台运行时也能打开快速记录。</p></div></header>

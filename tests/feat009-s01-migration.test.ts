@@ -31,7 +31,7 @@ describe("feat-009 S-01 v7 迁移与数据保护", () => {
     const { dir, path, db } = await oldDb();
     const before = db.prepare("SELECT * FROM tasks").all();
     await initializeDatabase(db, path, true);
-    expect(db.pragma("user_version", { simple: true })).toBe(7);
+    expect(db.pragma("user_version", { simple: true })).toBe(8);
     expect(db.prepare("SELECT * FROM tasks").all()).toEqual(before);
     expect(db.prepare("SELECT name FROM tags").pluck().get()).toBe("原标签");
     expect(db.prepare("SELECT COUNT(*) FROM task_tags").pluck().get()).toBe(1);
@@ -68,11 +68,11 @@ describe("feat-009 S-01 v7 迁移与数据保护", () => {
     expect((await readdir(join(dir, "backups"))).filter(name => name.endsWith(".bak"))).toHaveLength(1);
   });
 
-  it("AC-03：同步和异步入口都拒绝高于 v7 的数据库", async () => {
+  it("AC-03：同步和异步入口都拒绝高于 v8 的数据库", async () => {
     const db = new Database(":memory:"); dbs.push(db);
-    db.pragma("user_version=8");
+    db.pragma("user_version=9");
     expect(() => initDb(db)).toThrow(/版本/);
     await expect(initializeDatabase(db, ":memory:", false)).rejects.toThrow(/版本/);
-    expect(db.pragma("user_version", { simple: true })).toBe(8);
+    expect(db.pragma("user_version", { simple: true })).toBe(9);
   });
 });

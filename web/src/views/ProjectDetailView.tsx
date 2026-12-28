@@ -46,6 +46,9 @@ export function ProjectDetailView({
   const [stuck, setStuck] = useState(false);
   const [view, setView] = useState<"list" | "kanban" | "calendar">("list");
   const [gtdStateFilter, setGtdStateFilter] = useState<TaskGtdFilterValue>("all");
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [draggingTaskId, setDraggingTaskId] = useState<number | null>(null);
+  const [taskOrderError, setTaskOrderError] = useState("");
   const [calendarRefresh, setCalendarRefresh] = useState(0);
   const [detailAnchor, setDetailAnchor] = useState<CalendarAnchor | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -147,7 +150,19 @@ export function ProjectDetailView({
   }, [showStatusMenu]);
 
   const notify = () => onChanged?.();
-  const visibleTasks = gtdStateFilter === "all" ? tasks : tasks.filter(task => task.gtd_state === gtdStateFilter);
+  const visibleTasks = (gtdStateFilter === "all" ? tasks : tasks.filter(task => task.gtd_state === gtdStateFilter)).filter(task => showCompleted || task.status !== "done");
+  const reorderTasks = async (targetId: number) => {
+    if (draggingTaskId == null || draggingTaskId === targetId) return;
+    const from = visibleTasks.findIndex(task => task.id === draggingTaskId);
+    const to = visibleTasks.findIndex(task => task.id === targetId);
+    if (from < 0 || to < 0) return;
+    const reordered = [...visibleTasks]; const [moved] = reordered.splice(from, 1); reordered.splice(to, 0, moved);
+    try {
+      await Promise.all(reordered.map((task, index) => api.patch(`/api/tasks/${task.id}`, { sort_order: index })));
+      setTaskOrderError(""); load(); notify();
+    } catch { setTaskOrderError("排序保存失败，请重试。"); load(); }
+    finally { setDraggingTaskId(null); }
+  };
   const selectedTask = visibleTasks.find((task) => task.id === expandedId) ?? null;
 
   const toggleTask = async (task: Task) => {
@@ -328,6 +343,7 @@ export function ProjectDetailView({
                 </button>
               ))}
               <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" showLabel={false} />
+              <label className="project-show-completed"><input type="checkbox" checked={showCompleted} onChange={event => setShowCompleted(event.target.checked)} />显示已完成</label>
             </div>
 
             <div className="project-task-workspace">
@@ -344,6 +360,7 @@ export function ProjectDetailView({
               />
             </div>
             {nextActionError && <p className="project-form-error" role="alert">{nextActionError}</p>}
+            {taskOrderError && <p className="project-form-error" role="alert">{taskOrderError}</p>}
             <div className="task-list">
               {tasks.length === 0 ? (
                 <div className="empty-state"><p>暂无任务，添加一个开始</p></div>
@@ -351,7 +368,7 @@ export function ProjectDetailView({
                 <div className="empty-state"><p>没有符合条件的任务</p></div>
               ) : (
                 visibleTasks.map((t) => (
-                  <div key={t.id} className={expandedId === t.id ? "task-row-selected" : ""}>
+                  <div key={t.id} className={expandedId === t.id ? "task-row-selected" : ""} draggable onDragStart={() => setDraggingTaskId(t.id)} onDragOver={event => event.preventDefault()} onDrop={() => void reorderTasks(t.id)} onDragEnd={() => setDraggingTaskId(null)}>
                     <TaskRow
                       task={t}
                       subtaskInfo={subtaskMap[t.id]}
@@ -366,6 +383,7 @@ export function ProjectDetailView({
                         window.dispatchEvent(new Event("gtd-projects-changed"));
                       }}
                       onOpen={() => setExpandedId(t.id)}
+                      onDelete={async () => { try { await api.delete(`/api/tasks/${t.id}`); if (expandedId === t.id) setExpandedId(null); load(); notify(); } catch { setNextActionError("删除失败，请重试。"); } }}
                     />
                   </div>
                 ))

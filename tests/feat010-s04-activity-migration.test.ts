@@ -19,7 +19,7 @@ describe("feat-010 S-04 v6→v7 活动记录迁移", () => {
     initDb(db); db.pragma("user_version=6");
     db.prepare("INSERT INTO projects(name,created_at,updated_at) VALUES(?,?,?)").run("项目 A", "c", "u");
     await initializeDatabase(db, path, true);
-    expect(db.pragma("user_version", { simple: true })).toBe(7);
+    expect(db.pragma("user_version", { simple: true })).toBe(8);
     expect(db.prepare("PRAGMA table_info(activity_entries)").all()).toHaveLength(7);
     expect(db.prepare("SELECT name FROM projects").pluck().get()).toBe("项目 A");
     const backups = (await readdir(join(dir, "backups"))).filter(name => name.endsWith(".bak"));
@@ -32,7 +32,7 @@ describe("feat-010 S-04 v6→v7 活动记录迁移", () => {
 
   it("同步内存数据库初始化创建 v7 活动表", () => {
     const db = new Database(":memory:"); dbs.push(db); initDb(db);
-    expect(db.pragma("user_version", { simple: true })).toBe(7);
+    expect(db.pragma("user_version", { simple: true })).toBe(8);
     expect(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='activity_entries'").pluck().get()).toBe("activity_entries");
   });
 });

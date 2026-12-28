@@ -6,7 +6,7 @@ import Database from "better-sqlite3";
 import { buildApp } from "../server/app";
 import { initDb, initializeDatabase } from "../server/db";
 
-// feat-006 S-01：projects.kind 列与 user_version 3→4 迁移、POST kind/group_name 校验
+// feat-006 S-01：projects.kind 列与 user_version 7→8 迁移、POST kind/group_name 校验
 describe("feat-006 S-01 kind 列迁移与容器创建", () => {
   const tempDirs: string[] = [];
 
@@ -26,7 +26,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     return app.inject(body === undefined ? { method, url } : { method, url, payload: body });
   }
 
-  it("AC-1：版本3库迁移到版本4，存量项目 kind='project' 且数据保留", async () => {
+  it("AC-1：旧版本库迁移到版本8，存量项目 kind='project' 且数据保留", async () => {
     const { dir, dbPath } = await mkdtemp(join(tmpdir(), "feat006-s01-mig-")).then(async (d) => {
       tempDirs.push(d);
       return { dir: d, dbPath: join(d, "app.sqlite") };
@@ -42,9 +42,10 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     const reopened = new Database(dbPath);
     await initializeDatabase(reopened, dbPath, true);
 
-    expect(reopened.pragma("user_version", { simple: true })).toBe(7);
-    const row = reopened.prepare("SELECT name, group_name, goal, kind FROM projects").get() as { name: string; group_name: string; goal: string; kind: string };
-    expect(row).toEqual({ name: "旧项目", group_name: "工作项目", goal: "goal 内容", kind: "project" });
+    expect(reopened.pragma("user_version", { simple: true })).toBe(8);
+    const row = reopened.prepare("SELECT name, group_name, group_id, priority, goal, kind FROM projects").get() as { name: string; group_name: string; group_id: number; priority: number; goal: string; kind: string };
+    expect(row).toMatchObject({ name: "旧项目", group_name: "工作项目", priority: 3, goal: "goal 内容", kind: "project" });
+    expect(reopened.prepare("SELECT name FROM project_groups WHERE id=?").pluck().get(row.group_id)).toBe("工作项目");
     await initializeDatabase(reopened, dbPath, true);
     reopened.close();
     const backups = (await readdir(join(dir, "backups"))).filter((name) => name.endsWith(".bak"));
@@ -56,7 +57,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     backup.close();
   });
 
-  it("AC-1b：版本4重复启动不重复迁移", async () => {
+  it("AC-1b：版本8重复启动不重复迁移", async () => {
     const dir = await mkdtemp(join(tmpdir(), "feat006-s01-idem-"));
     tempDirs.push(dir);
     const dbPath = join(dir, "app.sqlite");
@@ -65,7 +66,7 @@ describe("feat-006 S-01 kind 列迁移与容器创建", () => {
     await initializeDatabase(db, dbPath, true);
     const after = (db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]).filter((c) => c.name === "kind").length;
     await initializeDatabase(db, dbPath, true);
-    expect(db.pragma("user_version", { simple: true })).toBe(7);
+    expect(db.pragma("user_version", { simple: true })).toBe(8);
     expect((db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]).filter((c) => c.name === "kind").length).toBe(after);
     db.close();
   });

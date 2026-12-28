@@ -73,10 +73,12 @@
 - 清单不参与「关注项目」筛选，不显示星标与卡住图标，仅显示图标、名称、颜色点。
 - 项目分区维持现状（关注项目 = 活跃且星标或卡住）。
 
-### C6：项目分组
+### C6：项目分组管理
 
-- 新建项目表单与项目编辑表单增加「分组」输入：自由文本，可选填，长度上限 30 字符；不提供预设分组列表、不提供分组管理实体。
-- 「全部项目」页的项目按分组分区渲染：分组标题 + 组内项目行；无分组项目归入末尾「未分组」区；分组顺序按组内最早项目的创建顺序。
+- 分组在设置中创建、重命名和删除；名称必填、去除首尾空白后唯一，长度上限 30 字符。
+- 一个项目最多归属一个分组；创建或编辑项目时可选择一个分组，也可不选。不选归入「未分组」。
+- 删除分组不删除项目，原属项目转为「未分组」。
+- 「全部项目」页提供「全部」Tab 和每个已创建分组的独立 Tab；「全部」显示全部项目，分组 Tab 仅显示该分组项目，「未分组」作为独立 Tab。
 - 侧栏关注项目不按分组聚类（关注区是快捷入口，非目录）。
 
 ### C7：项目列表页改行式列表
@@ -86,7 +88,8 @@
 - 每行：彩色图标 + 项目名 + 分组标签 + 进度（数字，不再放进度条）+ 卡住徽标 + 状态（非活跃时）+ 行内操作（星标/编辑/删除，hover 浮现）。
 - 行为可点击、可键盘聚焦（Enter/Space 进入项目详情），与现有卡片一致。
 - 状态筛选 Tabs（活跃/暂停/Someday/已完成/归档/全部）保留。
-- 排序：组内关注星标优先，其余按创建时间倒序（现状口径）。
+- 全部项目列表支持手动拖动排序，调整后刷新或重新进入页面仍保持顺序；「全部」和各分组 Tab 中均按对应项目顺序展示。
+- 每个项目显示数字优先级 1–5，数字越小优先级越高；新建项目默认优先级为 3，可编辑。
 - 列表页只显示项目，不显示清单（清单的目录就是侧栏）。
 
 ### 优先级排序
@@ -98,7 +101,7 @@ C1 清单实体 > C3 任务归属 > C2 清单页 > C5 侧栏信息架构 > C7 �
 - **项目→清单转换工具**：总编确认不做（2026-12-21）。存量「日常生活待办」保持项目身份，用户自行决定何时手动重建为清单。
 - 清单嵌套、清单分组、清单排序/置顶。
 - 清单看板视图、清单日历专属页（全局日历的项目筛选已覆盖清单任务，因清单与项目同表）。
-- 分组管理实体（重命名分组、合并分组、分组排序）——V1 分组是纯文本，升级路径在 feat-001 PRD 已预留（文本值可平滑迁移为独立表）。
+- 研发状态及按研发流程配置状态——本期不做。
 - 清单的进展记录、下一步行动、干系人。
 
 ## 第三部分：V2 及以后版本
@@ -106,7 +109,6 @@ C1 清单实体 > C3 任务归属 > C2 清单页 > C5 侧栏信息架构 > C7 �
 | 功能 | 放后续的原因 | 依赖 |
 |------|-------------|------|
 | 项目→清单一键转换 | 当前无存量诉求；转换涉及语义字段清理（下一步/进展记录如何处置）需单独设计 | C1 落地后的使用反馈 |
-| 分组管理实体（重命名/合并/排序） | V1 纯文本分组先验证使用率；目标值 ≥ 60% 达成后再投入 | C6 |
 | 清单看板视图 | 清单是事务流不是工作流，看板语义弱；等真实诉求出现 | C2 |
 | 清单折叠/关注筛选 | 单用户清单数预期 ≤ 10，侧栏全显不构成压力 | C5 |
 | 「领域」层级（分组下同时容纳清单与项目，Things 3 Area 模型） | 当前清单与分组是两个独立维度已覆盖诉求；若两维度将来需要统一归堆再设计 | C1 + C6，feat-001 已预留迁移路径 |
@@ -180,25 +182,33 @@ C1 清单实体 > C3 任务归属 > C2 清单页 > C5 侧栏信息架构 > C7 �
 
 ### R6：项目分组
 
-- 场景：新建项目时设置分组
-  - GIVEN 新建项目「客户官网改版」，分组输入「工作项目」
-  - WHEN 创建成功
-  - THEN 「全部项目」页该项目显示在「工作项目」分组区
-- 场景：未分组项目归位
-  - GIVEN 项目 A、B 无分组，项目 C 分组为「生活项目」
-  - WHEN 打开「全部项目」页
-  - THEN C 显示在「生活项目」区，A、B 显示在末尾「未分组」区
-- 场景：分组名超长
-  - GIVEN 分组输入超过 30 字符
-  - WHEN 提交表单
-  - THEN 前端禁止提交并提示长度上限
-- 场景：分组筛选交互
-  - GIVEN 状态筛选当前为「已完成」，项目 C（已完成，分组「生活项目」）
-  - WHEN 打开「全部项目」页
-  - THEN 仅已完成项目参与分组渲染，C 出现在「生活项目」区且带完成状态展示
+- 设置页可创建、重命名、删除分组；名称 trim 后唯一且不超过 30 字符。
+- 每个项目最多属于一个分组；创建和编辑时可选择分组或未分组。
+- 删除分组后，项目保留并归入未分组。
+- 全部项目页提供「全部」、每个已有分组及「未分组」Tab；筛选状态与 Tab 筛选叠加。
+- 场景：删除分组保留项目
+  - GIVEN 分组「产品」下有项目 A
+  - WHEN 删除分组「产品」
+  - THEN 项目 A 保留并显示在「未分组」Tab
+- 场景：Tab 筛选
+  - GIVEN 项目 A 属于「产品」，项目 B 属于「研发」
+  - WHEN 用户选择「产品」Tab
+  - THEN 仅显示项目 A；选择「全部」时两项目均显示
 
 ### R7：项目列表行
 
+- 场景：手动排序持久化
+  - GIVEN 全部项目页至少有两个项目
+  - WHEN 用户拖动项目 A 到项目 B 之前并完成排序
+  - THEN 列表显示新顺序，刷新或重新进入后顺序不变
+- 场景：项目优先级默认值
+  - GIVEN 用户新建项目且未修改优先级
+  - WHEN 项目创建成功
+  - THEN 项目优先级为 3
+- 场景：优先级取值
+  - GIVEN 用户编辑项目优先级
+  - WHEN 选择 1 至 5 的任一数字
+  - THEN 项目保存该数值；1 的优先级最高，5 最低
 - 场景：行点击进入
   - GIVEN 用户在「全部项目」列表
   - WHEN 点击项目行（非操作按钮区域）或键盘聚焦后按 Enter
@@ -220,6 +230,8 @@ C1 清单实体 > C3 任务归属 > C2 清单页 > C5 侧栏信息架构 > C7 �
 | 删除清单时有任务同时被日历引用 | 日历事件随任务级联删除，与项目删除行为一致 |
 | 清单数量极多（>10） | V1 接受侧栏变长，不做折叠（记录为已知限制） |
 | 分组名仅空格 | 视为未分组（trim 后空值归「未分组」） |
+| 删除分组 | 项目保留并转为未分组 |
+| 优先级超出 1–5 或非整数 | 拒绝保存并提示取值范围 |
 | 状态筛选与分组叠加 | 先按状态过滤，再按分组分区渲染 |
 
 ## 第五部分：数据契约
@@ -234,7 +246,10 @@ C1 清单实体 > C3 任务归属 > C2 清单页 > C5 侧栏信息架构 > C7 �
 |---|---|---|---|
 | `name`（清单/项目） | 创建与编辑表单 | 非空、trim 后非纯空格、≤ 80 字符（沿用现状） | 400，前端空值禁用提交 |
 | `kind` | 创建清单/项目请求 | 仅接受 `"project"` 或 `"list"`，缺省 `"project"` | 400 `invalid kind` |
-| `group_name` | 项目创建/编辑表单 | 可空；trim 后空字符串归一为 `null`；≤ 30 字符 | 400 `group_name too long` |
+| `group_id` | 项目创建/编辑表单 | 可空；必须引用已存在分组；项目最多一个分组 | 400 `invalid group_id` |
+| `priority` | 项目创建/编辑表单 | 整数 1–5；创建缺省 3；数字越小优先级越高 | 400 `invalid priority` |
+| `group.name` | 设置分组管理 | 非空；trim 后唯一；≤ 30 字符 | 400 字段错误 |
+| `project_ids` | 全部项目拖动排序 | 当前项目集合内的整数 ID；不得重复、遗漏、包含非项目 ID | 400 `invalid project order` |
 | `icon` | 图标选择器 | 复用现有六项内置图标白名单 | 400 `invalid project icon` |
 | `color` | 主题色板 | 复用现有 `^#[0-9a-f]{6}$` 校验 | 400 `invalid project color` |
 
@@ -254,12 +269,14 @@ C1 清单实体 > C3 任务归属 > C2 清单页 > C5 侧栏信息架构 > C7 �
 
 `kind` 是容器类型判别字段，产品语义差异（进度/卡住/留痕）**全部由服务端按 kind 条件执行，不靠数据库约束**。
 
-#### Project 表（扩展，新增 1 列）
+#### Project 表（扩展）
 
 | 字段 | 类型 | 约束 |
 |---|---|---|
 | `kind` | TEXT NOT NULL DEFAULT 'project' | `"project"` 或 `"list"`；DEFAULT 使存量行读取为 `'project'`，无需回填 |
-| `group_name` | TEXT nullable | 复用现有列，本版开始在前端暴露；trim 空归 NULL |
+| `group_id` | INTEGER nullable | 外键引用项目分组；null 表示未分组；每个项目最多一个分组 |
+| `priority` | INTEGER NOT NULL DEFAULT 3 | 约束范围 1–5；数值越小优先级越高 |
+| `sort_order` | INTEGER NOT NULL DEFAULT 0 | 项目手动排序值；项目列表按该值升序展示 |
 
 清单行对项目语义列的约束（服务端保证，非 DB 约束）：
 
@@ -267,6 +284,16 @@ C1 清单实体 > C3 任务归属 > C2 清单页 > C5 侧栏信息架构 > C7 �
 - `pinned` 恒为 0——清单不参与关注筛选，PATCH 拒绝 `pinned`。
 - `status` 恒为 `'active'`——清单无生命周期，PATCH 拒绝 `status` 变更。
 - 现有「全部项目」状态筛选（active/paused/...）对清单不生效：清单不出现在项目筛选结果中（`kind='list'` 排除）。
+
+#### ProjectGroup 表（新增）
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| `id` | INTEGER PRIMARY KEY | 自增唯一标识 |
+| `name` | TEXT NOT NULL UNIQUE | trim 后非空，≤ 30 字符 |
+| `sort_order` | INTEGER NOT NULL DEFAULT 0 | 分组 Tab 顺序 |
+
+删除分组时事务内将其项目 `group_id` 置为 NULL，再删除分组记录；项目和任务数据不删除。
 
 #### 复用的既有实体（无变更）
 
@@ -279,7 +306,7 @@ C1 清单实体 > C3 任务归属 > C2 清单页 > C5 侧栏信息架构 > C7 �
 
 ### 数据库设计前瞻性检查
 
-- **kind 单列而非两表**：V2 若引入「领域」层级（分组同时容纳清单与项目），`kind` + `group_name` 文本可平滑迁移为 `area_id` 外键（feat-001 PRD 第 466 行已预留该路径），无需拆表。
+- **分组独立实体**：分组有设置管理、唯一名称和排序，需要独立 `project_groups` 表；项目通过 nullable `group_id` 单归属。未来若统一清单和项目分组，可在迁移中复用分组实体扩展容器类型，无需本期引入层级。
 - **不做 `is_list` 布尔列**：TEXT 枚举留有第三种容器类型的扩展空间（如未来的「文件夹」），布尔列只有两态。
 - **清单禁止语义字段由服务端拒绝而非 DB 触发器**：保持迁移简单；若将来有直接写库脚本混入脏数据，`stuck`/进度/留痕的 kind 条件计算天然兜底（读时过滤），不会误报。
 - **迁移验证**：使用上一发布版本数据库副本验证，不得使用真实用户库（宪章第四条）。
@@ -288,20 +315,24 @@ C1 清单实体 > C3 任务归属 > C2 清单页 > C5 侧栏信息架构 > C7 �
 
 | 运行形态 | 数据库 | 迁移行为 |
 |---|---|---|
-| 开发 | `data/dev.sqlite` | 启动时 `user_version` 3 → 4 |
-| 测试 | 内存库 / 临时库 | 直接建最新 schema，`user_version=4` |
+| 开发 | `data/dev.sqlite` | 启动时从当前 schema 版本迁移到下一版本（版本号由实现前读取代码确认） |
+| 测试 | 内存库 / 临时库 | 直接建最新 schema |
 | npm 正式 | `data/prod.sqlite` | 迁移前经 `runMigrationWithBackup` 备份并校验，失败则拒绝启动（沿用现有门禁） |
 
-迁移内容（`migrateToLatest` 内追加，与 `user_version = 4` 同一事务）：
+迁移内容（`migrateToLatest` 中单次事务）：
 
-1. `ALTER TABLE projects ADD COLUMN kind TEXT NOT NULL DEFAULT 'project'`（若列已存在则跳过，幂等）。
-2. 无需回填：DEFAULT 使存量行读取为 `'project'`；`group_name` 存量 NULL 保持不变（归入「未分组」）。
-3. 事务内更新 `user_version = 4`，失败整体回滚，原库可从备份恢复。
+1. 新建 `project_groups`，新增 `projects.group_id`、`projects.priority`、`projects.sort_order`。
+2. 将现有非空 `group_name` 去重后迁移为分组记录，并回填对应项目 `group_id`；空值保持未分组。
+3. 存量项目优先级回填为 3；排序初值按现有列表显示顺序稳定生成，保证迁移前后顺序一致。
+4. 更新 schema 版本。任一步失败则事务整体回滚，启动拒绝继续；原数据库备份保留用于恢复。
 
 ### 输出数据格式
 
 - REST API 返回 JSON，时间戳 ISO 8601。
-- `Project` 响应对象新增 `kind: "project" | "list"` 字段（`shared/types.ts` 与 `web/src/types.ts` 同步）。
+- `Project` 响应对象含 `kind`、`group_id`、`priority`、`sort_order` 字段（`shared/types.ts` 与 `web/src/types.ts` 同步）。
+- `GET /api/project-groups` 返回按 `sort_order` 排序的分组。
+- `POST /api/project-groups` 创建分组；`PATCH /api/project-groups/:id` 重命名或更新顺序；`DELETE /api/project-groups/:id` 删除并将项目转为未分组。
+- `PUT /api/projects/order` 接收完整项目 ID 顺序并原子保存；`PATCH /api/projects/:id` 支持 `group_id`、`priority`。
 - `GET /api/projects`：返回**全部容器**（含清单），每行含 `kind` 与 `stuck`。前端侧栏按 kind 分区渲染。理由：单一端点保持现状调用方（`App.tsx` 全量加载）不破坏；若拆两个端点，日历筛选与任务详情归属下拉要多发请求。
 - `GET /api/tasks?project_id=:id`：对清单 id 同样有效（复用，无变更）。
 - 进度接口 `GET /api/projects/:id/progress`、卡住接口 `/stuck`、下一步/留痕逻辑：服务端对 `kind='list'` 的行按 PRD R2 返回恒定值（进度不返回、stuck=false、PATCH 拒绝），不静默成功。
@@ -351,25 +382,42 @@ sequenceDiagram
     end
     API-->>UI: 成功
 
-    U->>UI: 新建项目并填分组「工作项目」
-    UI->>API: POST /api/projects { name, kind: "project", group_name }
-    API->>API: 校验 group_name ≤30 字符、trim
-    API->>DB: INSERT
-    API-->>UI: 201
-    UI->>UI: 全部项目页按分组分区渲染
+    U->>UI: 在设置创建项目分组
+    UI->>API: POST /api/project-groups { name }
+    API->>API: trim、校验唯一名称和长度
+    API->>DB: INSERT project_groups
+    API-->>UI: 返回分组
+    U->>UI: 新建项目，选择分组并设优先级
+    UI->>API: POST /api/projects { name, group_id, priority=3 }
+    API->>API: 校验分组存在、priority 1..5
+    API->>DB: INSERT projects
+    API-->>UI: 返回项目
+    UI->>UI: 更新全部和分组 Tab
+
+    U->>UI: 拖动项目调整顺序
+    UI->>API: PUT /api/projects/order { project_ids }
+    API->>DB: 事务保存完整项目顺序
+    API-->>UI: 返回成功或错误
+
+    U->>UI: 删除项目分组
+    UI->>API: DELETE /api/project-groups/:id
+    API->>DB: 事务将项目 group_id 置 NULL 并删除分组
+    API-->>UI: 返回成功
 ```
 
 ### 组件交互说明
 
 | 位置 | 新增/修改 | 职责 |
 |---|---|---|
-| `server/db.ts` | 修改 | `projects` 新增 `kind` 列（DEFAULT 'project'）；`user_version` 3 → 4 版本化迁移，复用 `runMigrationWithBackup` |
-| `server/routes/projects.ts` | 修改 | POST/PATCH 接受 `kind` 与 `group_name`（trim、≤30）；清单的语义字段拒绝列表；`stuck` 计算 kind 条件化；进度/卡住端点对清单恒定返回 |
+| `server/db.ts` | 修改 | 建立项目分组表；为项目增加 group_id、priority、sort_order；迁移既有 group_name 并备份 |
+| `server/routes/projects.ts` | 修改 | 项目 CRUD 校验 group_id、priority；提供项目顺序原子保存接口 |
+| `server/routes/projectGroups.ts` | 新增 | 项目分组列表、创建、重命名、排序、删除；删除时项目归为未分组 |
 | `server/routes/tasks.ts` | 修改 | 任务完成自动留痕加 `kind='project'` 条件（`existing.project_id != null` → 再查容器 kind）；删除任务清 `next_action_task_id` 不变（对清单行天然无引用） |
-| `shared/types.ts`、`web/src/types.ts` | 修改 | `Project.kind`、`ContainerKind` 类型；`group_name` 语义注释 |
+| `shared/types.ts`、`web/src/types.ts` | 修改 | `Project.kind`、`ContainerKind` 类型；`group_id`、`priority` 与 `sort_order` 语义注释 |
 | `web/src/components/Sidebar.tsx` | 修改 | 新增「清单」分区（全显+新建入口+行操作）；关注项目过滤排除 `kind='list'` |
 | `web/src/components/ProjectCreateForm.tsx` | 修改 | 新建表单支持 `kind` 切换（或拆独立 `ListCreateForm`，页面架构阶段定）；项目模式新增分组输入 |
-| `web/src/views/ProjectsView.tsx` | 修改 | 重构为行式列表；按 `group_name` 分区渲染（未分组置尾）；项目行去掉进度条改数字徽标 |
+| `web/src/views/ProjectsView.tsx` | 修改 | 分组 Tab、全部/未分组筛选、项目拖动排序、优先级展示与编辑 |
+| 设置视图 | 修改 | 项目分组管理入口与分组维护界面 |
 | `web/src/views/ListView.tsx` | 修改 | 支持作为清单页复用：接收 `projectId` 过滤、标题与图标来自清单、快速添加带归属 |
 | `web/src/views/ProjectDetailView.tsx` | 修改 | 路由守卫：`kind='list'` 的 id 重定向到清单页（防手输 URL 进入项目详情） |
 | `web/src/components/TaskDetailPanel.tsx` | 修改 | 归属下拉分「清单/项目」两组 optgroup，清单位于前 |
@@ -385,7 +433,7 @@ sequenceDiagram
 ### 安全清单
 
 - **认证/授权/CSRF**：沿用单用户本地应用现状（同 feat-005 口径），无新增。
-- **输入校验**：`kind` 白名单、`group_name` 长度与 trim、`name` 非空——全部参数化 SQL 写入。
+- **输入校验**：`kind` 白名单、分组名 trim/长度/唯一性、group_id 存在性、priority 整数 1–5、排序 ID 完整性；SQL 使用参数化写入。
 - **越权防护（本版重点）**：清单 PATCH 拒绝语义字段（goal/status/pinned/next_action_* 等）——防客户端伪造请求给清单注入推进语义，服务端是唯一闸门。
 - **数据留存**：本地 SQLite，依赖 OS 全盘加密；删除级联与项目一致。
 
@@ -394,10 +442,11 @@ sequenceDiagram
 | 项 | 方案 | 风险与处理 |
 |---|---|---|
 | 容器建模 | 同表 `kind` 列（方案 A） | 语义差异靠服务端条件逻辑；风险是遗漏某处判断（如留痕、stuck）。处理：Epic 中把「kind 条件化改造」列为独立 Story，逐点验收 |
-| 迁移 | `user_version` 3 → 4，新增 1 列 DEFAULT 回填 | 风险低；失败回滚+备份恢复沿用现有门禁 |
+| 迁移 | 新建分组表并回填现有 group_name；项目优先级默认 3，排序按现状回填 | 风险中；旧分组去重、顺序稳定性需用旧库副本验证；失败事务回滚并从迁移前备份恢复 |
+| 拖动排序 | 前端提交完整项目顺序，服务端事务更新 sort_order | 拖动保存失败时恢复原顺序并提示重试 |
 | 前端复用 | 清单页复用 `ListView` | 该组件当前按智能清单 filter 工作，无 `project_id` 过滤入参；需小改（传 projectId 走现有 `?project_id=` 查询）。风险：快速添加默认归属逻辑要新加，遗漏会落入收集箱——用测试覆盖 |
 | 归属下拉 | optgroup 分区 | 低风险纯 UI |
-| 演进：领域层级 | `kind` + `group_name` 文本可迁移为 `area_id` | feat-001 已预留路径，不提前实现 |
+| 演进：领域层级 | `kind` + `group_id` 可扩展为 `area_id` | feat-001 已预留路径，不提前实现 |
 | 演进：桌面端 | REST 分离不变 | 无额外成本 |
 
 交付形态：开发（tsx watch + Vite）、npm 正式（构建产物 + Fastify 静态服务）均不变。
@@ -408,7 +457,7 @@ sequenceDiagram
 
 1. **实现路径（已由技术架构师评估定稿）**：清单复用 projects 表加 `kind` 列（方案 A），任务通过现有 `project_id` 外键归属容器。独立表方案已否决，理由见第五部分方案评估。
 2. 清单数量预期 ≤ 10（工作事务、生活事务量级），侧栏全显可接受。
-3. 分组用现有 `group_name` 文本字段兑现，不新建实体——feat-001 PRD 第 466 行已预留平滑迁移路径。
+3. 项目分组使用独立实体，由设置统一管理；项目通过 group_id 单归属。
 4. 用户不需要清单的「归档/完成」——清单无生命周期。
 5. 存量「日常生活待办」项目保持项目身份，本版不提供转换（总编确认 2026-12-21）。
 6. `GET /api/projects` 返回全部容器（含清单）而不拆端点——前端按 kind 分区；日历筛选与归属下拉不因此增加请求数。

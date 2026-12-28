@@ -39,6 +39,7 @@ function containerBodyError(body: unknown): string | null {
     if (typeof record.group_name !== "string") return "group_name must be a string";
     if (record.group_name.trim().length > GROUP_NAME_LIMIT) return "group_name too long";
   }
+  if ("priority" in record && (!Number.isInteger(record.priority) || (record.priority as number) < 1 || (record.priority as number) > 5)) return "invalid priority";
   return null;
 }
 
@@ -60,6 +61,15 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
       // feat-006 S-02：卡住仅对项目容器生效（PRD R2 清单语义减法）
       stuck: row.kind === "project" && row.status === "active" && row.next_action_task_id == null,
     }));
+  });
+
+  app.put("/api/projects/order", async (req, reply) => {
+    const projectIds = (req.body as { project_ids?: unknown })?.project_ids;
+    if (!Array.isArray(projectIds) || projectIds.some(id => !Number.isInteger(id)) || new Set(projectIds).size !== projectIds.length) return reply.code(400).send({ error: "invalid project order" });
+    const current = (db.prepare("SELECT id FROM projects WHERE kind='project' ORDER BY sort_order, id").pluck().all() as number[]);
+    if (current.length !== projectIds.length || current.some(id => !projectIds.includes(id))) return reply.code(400).send({ error: "project order must include all projects" });
+    db.transaction(() => { const update = db.prepare("UPDATE projects SET sort_order=? WHERE id=? AND kind='project'"); projectIds.forEach((id, index) => update.run(index, id)); })();
+    return { ok: true };
   });
 
   app.get("/api/projects/:id", async (req, reply) => {
@@ -95,11 +105,13 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
   app.post("/api/projects", async (req, reply) => {
     const error = containerBodyError(req.body);
     if (error) return reply.code(400).send({ error });
-    const { name, color, icon, group_name, goal, notes, due_date, status, kind } = req.body as {
+    const { name, color, icon, group_name, group_id, priority, goal, notes, due_date, status, kind } = req.body as {
       icon?: string;
       name?: string;
       color?: string;
       group_name?: string;
+      group_id?: number | null;
+      priority?: number;
       goal?: string;
       notes?: string;
       due_date?: string;
@@ -107,18 +119,21 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
       kind?: string;
     };
     if (!name) return reply.code(400).send({ error: "name is required" });
-    const ts = now();
     const isList = kind === "list";
+    if (!isList && group_id != null && !db.prepare("SELECT 1 FROM project_groups WHERE id=?").get(group_id)) return reply.code(400).send({ error: "invalid group_id" });
+    const ts = now();
     // feat-006 S-01：清单只写基础字段，项目语义字段恒空（PRD R2 清单语义减法）
     const insert = db
       .prepare(
-        `INSERT INTO projects(name, color, group_name, status, goal, notes, due_date, created_at, updated_at, icon, kind)
-         VALUES(?,?,?,?,?,?,?,?,?,?,?)`
+        `INSERT INTO projects(name, color, group_name, group_id, priority, status, goal, notes, due_date, created_at, updated_at, icon, kind)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`
       );
     const info = insert.run(
       name,
       color === undefined ? "#0090FF" : color,
       isList ? null : (group_name?.trim() || null),
+      isList ? null : (group_id ?? null),
+      isList ? 3 : (priority ?? 3),
       isList ? "active" : (status ?? "active"),
       isList ? null : (goal ?? null),
       isList ? null : (notes ?? null),
@@ -185,14 +200,15 @@ export function registerProjectRoutes(app: FastifyInstance, db: Database.Databas
     }
     const fields: string[] = [];
     const values: unknown[] = [];
-    const allowed = ["name", "color", "icon", "group_name", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned", "initiatives"];
+    const allowed = ["name", "color", "icon", "group_name", "group_id", "priority", "status", "goal", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned", "initiatives"];
     // feat-006 S-02：清单 PATCH 拒绝项目语义字段（PRD R2 + 安全清单越权防护）
-    const listForbidden = new Set(["goal", "initiatives", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned", "status", "group_name"]);
+    const listForbidden = new Set(["goal", "initiatives", "notes", "due_date", "next_action_task_id", "next_action_text", "pinned", "status", "group_name", "group_id", "priority"]);
     if ((existing as { kind: string }).kind === "list") {
       for (const key of listForbidden) {
         if (key in body) return reply.code(400).send({ error: `field ${key} is not allowed on a list` });
       }
     }
+    if ("group_id" in body && body.group_id != null && !db.prepare("SELECT 1 FROM project_groups WHERE id=?").get(body.group_id)) return reply.code(400).send({ error: "invalid group_id" });
     for (const key of allowed) {
       if (key in body) {
         fields.push(`${key}=?`);

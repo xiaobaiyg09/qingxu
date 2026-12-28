@@ -2,14 +2,14 @@
 
 > 功能 ID：feat-006
 > 状态：待总编确认开始开发
-> 依据：`docs/features/feat-006-清单与项目分组/feat-006-清单与项目分组-PRD.md`（已批准设计）、`docs/features/feat-006-清单与项目分组/prototypes/页面盘点.md` 与已确认原型（projects.html、list.html）。
+> 依据：`docs/features/feat-006-清单与项目分组/feat-006-清单与项目分组-PRD.md`（已批准设计）、`docs/features/feat-006-清单与项目分组/prototypes/页面盘点.md` 页面规格 `docs/features/feat-006-清单与项目分组/prototypes/pages/projects.md`、`project-groups-settings.md` 与 `list.md`（总编确认本次不要求可点击原型）。
 > Epic：日常散装待办进入无终点语义的清单（工作事务/生活事务），项目按分组组织、目录页一屏可扫读 10+ 项目，收集箱回归中转站定位。
 
 ## 范围
 
 - 覆盖 PRD 第二部分 C1–C7 全部功能点与第四部分 R1–R7 全部场景。
-- 不覆盖：项目→清单转换、清单看板/折叠/分组管理实体（PRD「明确不做」）。
-- 红线：TDD（宪章第二条 MUST）——每个 Story 先有失败测试；`user_version` 3 → 4 迁移前备份（宪章第四条 MUST）。
+- 不覆盖：项目→清单转换、清单看板/折叠、研发状态。
+- 红线：TDD（宪章第二条 MUST）——每个 Story 先有失败测试；`schema 迁移前备份（宪章第四条 MUST）。
 
 ## Story 依赖顺序
 
@@ -20,13 +20,14 @@ S-01 数据契约（kind 列 + 迁移）
   │         └─ S-04 清单页与快速添加归属
   │              └─ S-07 跨模块回归
   ├─ S-05 归属下拉与日历筛选分区
-  └─ S-06 项目列表页行式化与分组
+  ├─ S-06 项目列表页行式化、分组 Tab 与手动排序
+  └─ S-08 设置页项目分组管理
        └─ S-07
 ```
 
 ---
 
-## S-01：数据契约——projects.kind 列与版本迁移（PRD 第五部分）
+## S-01：数据契约——容器、分组与项目优先级迁移（PRD 第五部分）
 
 - **依赖**：无。
 - **用户结果**：旧数据完整保留；容器获得 kind 判别字段，为服务端条件逻辑提供基础。
@@ -35,12 +36,12 @@ S-01 数据契约（kind 列 + 迁移）
   - `server/db.ts`：`SCHEMA` 的 `projects` 建表加 `kind TEXT NOT NULL DEFAULT 'project'`；`migrateToLatest` 内追加幂等迁移（`PRAGMA table_info(projects)` 检查列已存在则跳过）+ `user_version = 4`，与既有 3 个迁移同一事务。
   - `shared/types.ts`、`web/src/types.ts`：`Project` 加 `kind: "project" | "list"`；导出 `ContainerKind`。
   - `server/routes/projects.ts`：GET 列表/详情响应自然携带 `kind`（SELECT * 已覆盖，无需额外逻辑）。
-  - `POST /api/projects`：接受 `kind`（白名单 `"project" | "list"`，缺省 `"project"`）与 `group_name`（trim、空归 null、≤30 字符，超出 400 `group_name too long`）；创建 `kind='list'` 时忽略且不写入任何项目语义字段。
+  - `POST /api/projects`：接受 `kind`（白名单 `"project" | "list"`，缺省 `"project"`）与 `group_id`（可空；非空必须引用存在分组）和 `priority`（整数 1–5，缺省 3）；创建 `kind='list'` 时忽略且不写入任何项目语义字段。
 - **验收标准**：
-  - AC-1 GIVEN 版本 3 的磁盘数据库 WHEN 启动 THEN 备份并校验后，事务内新增 `kind` 列且 `user_version=4`，存量项目读出 `kind='project'`、`group_name` 原值保留；重复启动不重复迁移。（来源：PRD 第五部分「数据库生命周期与迁移」）
+  - AC-1 GIVEN 迁移前版本的磁盘数据库 WHEN 启动 THEN 备份并校验后，事务创建 `project_groups` 并新增项目 group_id/priority/sort_order；旧 group_name 去重迁移为 project_groups 并回填 group_id，存量项目优先级为 3 且列表顺序保持；重复启动不重复迁移。（来源：PRD 第五部分「数据库生命周期与迁移」）
   - AC-2 GIVEN 备份或迁移失败 WHEN 启动 THEN 拒绝启动，原库可从备份恢复。（来源：PRD 第七部分约束）
   - AC-3 GIVEN POST `/api/projects` 带 `kind:'list'` WHEN 校验 THEN 仅写入 name/color/icon/kind/status('active')，goal/notes/initiatives/due_date/next_action_* 均 NULL、pinned=0。（来源：规则 R1 场景-创建清单）
-  - AC-4 GIVEN `group_name` 为 31 个字符或纯空格 WHEN 提交 THEN 400 `group_name too long` / 空格 trim 后归 null。（来源：规则 R6 场景-分组名超长、边界-分组名仅空格）
+  - AC-4 GIVEN 分组名重复或超过 30 字符 WHEN 创建或重命名 THEN 拒绝并保留输入显示错误；空白名拒绝。（来源：规则 R6 场景-分组名超长、边界-分组名仅空格）
   - AC-5 GIVEN `kind` 为 `'task'` 或非字符串 WHEN 提交 THEN 400 `invalid kind`。（来源：PRD 第五部分输入校验规则）
 
 ---
@@ -51,7 +52,7 @@ S-01 数据契约（kind 列 + 迁移）
 - **用户结果**：清单不产生卡住徽标、完成清单任务不留痕、无法通过 API 给清单注入推进语义——健康度信号只属于项目。
 - **原型映射**：原型侧栏中清单行无 ⚠ 图标（projects.html）。
 - **技术规格**：
-  - `server/routes/projects.ts`：GET 列表 `stuck` 计算加 `kind='project'` 条件；`/api/projects/:id/stuck` 对 `kind='list'` 恒返回 `{stuck:false}`；`/api/projects/:id/progress` 对 `kind='list'` 返回 409 或固定 `{done:0,total:0,percent:0}`（取 405 语义错误，实现按测试定稿）；PATCH 白名单 `allowed` 对 `kind='list'` 的行拒绝 `goal/initiatives/notes/due_date/next_action_task_id/next_action_text/pinned/status/group_name`，返回 400。
+  - `server/routes/projects.ts`：GET 列表 `stuck` 计算加 `kind='project'` 条件；`/api/projects/:id/stuck` 对 `kind='list'` 恒返回 `{stuck:false}`；`/api/projects/:id/progress` 对 `kind='list'` 返回 409 或固定 `{done:0,total:0,percent:0}`（取 405 语义错误，实现按测试定稿）；PATCH 白名单 `allowed` 对 `kind='list'` 的行拒绝 `goal/initiatives/notes/due_date/next_action_task_id/next_action_text/pinned/status/group_id/priority`，返回 400。
   - `server/routes/tasks.ts`：任务完成自动留痕分支加容器 kind 查询——`existing.project_id != null` 时读容器行，仅 `kind='project'` 写进展记录；`kind='list'` 只更新状态。删除任务的 `next_action_task_id` 清理逻辑不变（清单行恒 NULL 天然无引用）。
   - 测试：`tests/feat006-kind-semantics.test.ts`。
 - **验收标准**：
@@ -123,26 +124,32 @@ S-01 数据契约（kind 列 + 迁移）
 
 ---
 
-## S-06：项目列表页行式化与分组渲染（PRD C6/C7 + 页面文件 projects.md）
+## S-06：项目列表页与手动排序（PRD C6/C7 + 页面文件 projects.md）
+- AC：设置中创建/重命名/删除分组；删除后项目留存并转未分组。
+- AC：拖动项目保存顺序，刷新后顺序不变；失败恢复旧顺序并提示重试。
+- AC：所有项目优先级 1–5，新建默认为 3，1 最高。
 
 - **依赖**：S-01（可与 S-03 并行）。
-- **用户结果**：「全部项目」页从两列卡片变为按分组分区的行式列表，一屏可容纳 10+ 项目；新建/编辑项目可填分组。
+- **用户结果**：「全部项目」页从两列卡片变为按分组分区的行式列表，一屏可容纳 10+ 项目；设置页可管理分组；项目选择单一分组；全部项目页提供全部/分组/未分组 Tab、手动排序及 1–5 优先级（新项目默认 3）。
 - **原型映射**：`prototypes/projects.html` 主区。
 - **技术规格**：
-  - `web/src/views/ProjectsView.tsx`：`project-grid`/`project-card` 重构为 `group-section`/`project-row`；分组分区渲染（无分组置尾「未分组」区，组内按 pinned 优先+创建倒序）；行内元素：图标 emblem、名称、进度数字、卡住徽标、非活跃状态标签、hover 操作（星标/编辑/删除）；行键盘可达（Enter/Space 进详情）；行内编辑表单加分组输入（≤30，超长禁用提交）。
-  - `web/src/components/ProjectCreateForm.tsx`：新建表单加「分组」输入（可选填）。
+  - `web/src/views/ProjectsView.tsx`：`project-grid`/`project-card` 重构为 `group-section`/`project-row`；分组分区渲染（无分组置尾「未分组」区，按 sort_order 手动顺序）；行内元素：图标 emblem、名称、进度数字、卡住徽标、非活跃状态标签、hover 操作（星标/编辑/删除）；行键盘可达（Enter/Space 进详情）；行内编辑表单选择 group_id 与 priority；分组由设置维护。
+  - `web/src/components/ProjectCreateForm.tsx`：新建表单选择分组（可选）并设置 priority（缺省 3）。
   - `ProjectsView` 过滤清单：`visible` 过滤加 `kind==='project'`（列表页只显示项目，PRD C7）。
   - `web/src/styles.css`：行式列表样式（沿用原型增量段）。
   - 测试：`tests/feat006-projects-rows.test.ts`（渲染分区、行交互、分组输入校验）。
 - **验收标准**：
-  - AC-1 GIVEN 项目 A、B 无分组、C 分组「生活项目」 WHEN 打开全部项目页 THEN C 在「生活项目」区、A、B 在末尾「未分组」区；分区可折叠。（来源：规则 R6 场景-未分组项目归位）
-  - AC-2 GIVEN 新建项目填分组「工作项目」 WHEN 创建成功 THEN 该项目显示在「工作项目」区。（来源：规则 R6 场景-新建项目时设置分组）
+  - AC-1 GIVEN 项目 A、B 无分组、C 分组「生活项目」 WHEN 打开全部项目页 THEN 在「生活项目」Tab 显示，A、B 在「未分组」Tab；切换「全部」显示全部项目。（来源：规则 R6 场景-未分组项目归位）
+  - AC-2 GIVEN 用户在创建项目时选择「工作项目」分组 WHEN 创建成功 THEN 该项目显示在「工作项目」Tab。（来源：规则 R6 场景-新建项目时设置分组）
   - AC-3 GIVEN 状态筛选「已完成」 WHEN 渲染 THEN 仅已完成项目参与分区渲染且带状态展示。（来源：规则 R6 场景-分组筛选交互）
   - AC-4 GIVEN 项目行 WHEN 点击（非按钮区）或键盘 Enter THEN 进入项目详情；悬停浮现星标/编辑/删除，星标就地切换不离开本页。（来源：规则 R7 前两个场景）
-  - AC-5 GIVEN 行内编辑 WHEN 改名+换分组保存 THEN 仅该行更新并移入新分区；取消恢复原行。（来源：页面文件 projects.md 交互去向、feat-004 R8 平移）
-  - AC-6 GIVEN 分组输入超 30 字符 WHEN 提交 THEN 前端禁止提交并提示。（来源：规则 R6 场景-分组名超长）
-  - AC-7 GIVEN 页面加载 WHEN 渲染 THEN 行内无分组 chip、无进度条，进度以数字展示；一屏容纳 ≥10 行（1200×800 视口）。（来源：页面文件 projects.md 设计确认）
-  - AC-8 GIVEN 列表页 WHEN 渲染 THEN 清单不出现在项目列表（清单目录在侧栏）。（来源：PRD C7）
+  - AC-5 GIVEN 行内编辑 WHEN 改名、改分组或改优先级并保存 THEN 仅该项目更新；取消则恢复原值。（来源：页面文件 projects.md 交互去向、feat-004 R8 平移）
+  - AC-6 GIVEN 分组名称重复、为空或超过 30 字符 WHEN 创建或重命名 THEN 拒绝保存并显示错误。
+  - AC-7 GIVEN 用户在设置创建、重命名或删除分组 WHEN 删除一个含项目的分组 THEN 分组删除，项目保留并进入未分组 Tab。
+  - AC-8 GIVEN 用户拖动项目调整顺序 WHEN 保存成功并刷新页面 THEN 项目按新顺序显示；保存失败则恢复旧顺序并显示重试提示。
+  - AC-9 GIVEN 新建项目未指定优先级 WHEN 创建成功 THEN priority=3；给定 priority 在 1–5 内，保存后列表显示该值。（来源：规则 R7 项目优先级）
+  - AC-10 GIVEN 页面加载 WHEN 渲染 THEN 行内无分组 chip、无进度条，进度以数字展示；一屏容纳 ≥10 行（1200×800 视口）。（来源：页面文件 projects.md 设计确认）
+  - AC-11 GIVEN 列表页 WHEN 渲染 THEN 清单不出现在项目列表（清单目录在侧栏）。（来源：PRD C7）
 
 ---
 
@@ -164,6 +171,19 @@ S-01 数据契约（kind 列 + 迁移）
 ## 跨产物一致性检查记录（2026-12-21，质量审查官）
 
 - 需求覆盖率：PRD 第二部分 C1–C7、第四部分 R1–R7 场景与边界表逐条映射至 S-01–S-07，覆盖率 100%；无零覆盖需求、无无溯源 AC。
-- 术语一致性：PRD/PAGES/Epic 均使用「清单（kind='list'）」「分组（group_name）」「行式列表」「卡住（stuck）」，无漂移；数据契约字段名与 Epic 技术规格一致（kind、group_name、project_id）。
+- 术语一致性：PRD/PAGES/Epic 均使用「清单（kind='list'）」「分组（group_id、priority）」「行式列表」「卡住（stuck）」，无漂移；数据契约字段名与 Epic 技术规格一致（kind、group_id、priority、sort_order、project_id）。
 - 依赖顺序：S-01 → S-02 → {S-03, S-05, S-06} → S-04 → S-07，无环、被依赖者在前；Epic 引用的页面/组件均在页面盘点.md 任务清单中。
 - 检查结论：通过，无问题项。
+
+
+## S-08：设置页项目分组管理（PRD C6 + 页面规格 project-groups-settings.md）
+
+- **依赖**：S-01。
+- **用户结果**：用户可以在设置集中创建、重命名、排序和删除项目分组；删除分组不会删除项目。
+- **技术规格**：调用 `/api/project-groups` CRUD 与排序接口；分组名称 trim 后非空、唯一且不超过 30 字符；删除操作使用事务将所属项目 `group_id` 设为 NULL 后删除分组；失败保留输入或恢复原排序并展示重试。
+- **验收标准**：
+  - AC-1 GIVEN 用户在设置输入有效且唯一的分组名 WHEN 创建 THEN 分组出现于设置列表及全部项目分组 Tab。
+  - AC-2 GIVEN 分组存在且无重名 WHEN 重命名并保存 THEN 分组名更新，所属项目关系保持。
+  - AC-3 GIVEN 分组下存在项目 WHEN 用户确认删除 THEN 分组删除，项目保留且出现在未分组 Tab。
+  - AC-4 GIVEN 用户拖动分组 WHEN 保存成功并刷新 THEN 设置列表与全部项目 Tab 均按新顺序显示。
+  - AC-5 GIVEN 分组列表或写操作失败 WHEN 页面请求/提交 THEN 显示可理解错误；创建/重命名保留输入，排序恢复原序并提供重试。
