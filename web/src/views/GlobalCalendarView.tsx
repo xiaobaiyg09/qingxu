@@ -9,7 +9,7 @@ import { CalendarDraftPanel } from "../components/calendar/CalendarDraftPanel";
 import { api } from "../api";
 import { buildCalendarRangeUrl, loadCalendarPreferences, saveCalendarPreferences } from "../calendar/preferences";
 import type { CalendarViewName } from "../calendar/calendarConfig";
-import type { Project, Tag, Task, TaskPriority } from "../types";
+import type { GtdState, Project, Tag, Task, TaskPriority } from "../types";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
 import type { TimeSelection } from "../calendar/quickCreate";
 import { selectionToSchedule } from "../calendar/quickCreate";
@@ -109,17 +109,17 @@ export function GlobalCalendarView({
     }
   };
 
-  const createTask = async (input: { title: string; projectId: number | null; notes?: string | null; priority?: TaskPriority; schedule: ReturnType<typeof selectionToSchedule> }): Promise<boolean> => {
+  const createTask = async (input: { title: string; projectId: number | null; gtdState: GtdState; notes?: string | null; priority?: TaskPriority; schedule: ReturnType<typeof selectionToSchedule> }): Promise<boolean> => {
     try {
       const rawAnchor = selection?.anchor ?? dateAnchor;
       const createAnchor = rawAnchor ? { ...rawAnchor, width: 0, height: 0 } : null;
-      const created = await api.post<Task>("/api/tasks", { gtd_state: allTasks ? "inbox" : "action", title: input.title, project_id: input.projectId, notes: input.notes ?? null, priority: input.priority ?? "none", ...input.schedule });
+      const created = await api.post<Task>("/api/tasks", { gtd_state: input.gtdState, title: input.title, project_id: input.projectId, notes: input.notes ?? null, priority: input.priority ?? "none", ...input.schedule });
       setSelection(null);
       setDateDraft(null);
       setDateAnchor(null);
       await load({ afterSave: true });
       onChanged();
-      if (allTasks) {
+      if (input.gtdState === "inbox") {
         setMessage("已加入收集箱，整理后出现在所有任务及日期视图");
         setMessageTone("success");
       } else {

@@ -169,7 +169,7 @@ export function ProjectDetailView({
 
   const quickAddTask = async () => {
     if (!id || !quickAdd.trim()) return;
-    await api.post("/api/tasks", { title: quickAdd.trim(), project_id: Number(id) });
+    await api.post("/api/tasks", { title: quickAdd.trim(), project_id: Number(id), gtd_state: "action" });
     setQuickAdd("");
     load();
     notify();

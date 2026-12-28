@@ -90,9 +90,9 @@ export function ProjectCalendarView({
     }
   };
 
-  const createTask = async (input: { title: string; projectId: number | null; notes?: string | null; priority?: TaskPriority; schedule: ScheduleDraft }): Promise<boolean> => {
+  const createTask = async (input: { title: string; projectId: number | null; gtdState: GtdState; notes?: string | null; priority?: TaskPriority; schedule: ScheduleDraft }): Promise<boolean> => {
     try {
-      const created = await api.post<Task>("/api/tasks", { title: input.title, project_id: projectId, notes: input.notes ?? null, priority: input.priority ?? "none", ...input.schedule });
+      const created = await api.post<Task>("/api/tasks", { title: input.title, gtd_state: input.gtdState, project_id: projectId, notes: input.notes ?? null, priority: input.priority ?? "none", ...input.schedule });
       setSelection(null);
       setDateDraft(null);
       await load({ afterSave: true });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { renderMarkdown } from "../lib/markdown";
 import { blockTriggerAction, serializeBlocks, type EditorBlock } from "../lib/inlineEditor";
 
@@ -129,11 +129,13 @@ export function MarkdownEditor({
   placeholder,
   onSave,
   onCancel,
+  livePreview = false,
 }: {
   value: string;
   placeholder: string;
   onSave: (raw: string) => void;
   onCancel: () => void;
+  livePreview?: boolean;
 }) {
   const editorRef = useRef<HTMLDivElement>(null);
   const composingRef = useRef(false);
@@ -257,7 +259,10 @@ export function MarkdownEditor({
         onCompositionEnd={() => { composingRef.current = false; }}
         onBlur={() => {
           const el = editorRef.current;
-          if (el) renderInlineInPlace(el);
+          if (el) {
+            renderInlineInPlace(el);
+            if (livePreview) onSave(serializeBlocks(readBlocks(el)));
+          }
         }}
         onPaste={(e) => {
           e.preventDefault();
@@ -265,10 +270,10 @@ export function MarkdownEditor({
           document.execCommand("insertText", false, text);
         }}
       />
-      <div className="editable-actions">
+      {!livePreview && <div className="editable-actions">
         <button type="button" className="btn btn-sm" onClick={onCancel}>取消</button>
         <button type="button" className="btn btn-sm btn-save" onClick={submit}>保存</button>
-      </div>
+      </div>}
     </div>
   );
 }

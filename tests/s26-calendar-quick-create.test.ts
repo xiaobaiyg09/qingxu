@@ -45,17 +45,19 @@ describe("feat-002 S-12 空白时间轴快速创建", () => {
       onCreate: async () => true, onClose: () => {},
     }));
     expect(html).toContain("项目三");
-    expect(html).not.toContain("<select");
+    expect(html).toContain('aria-label="任务去向"');
+    expect(html).not.toContain('aria-label="所属项目"');
     expect(html).toContain('aria-label="新任务标题"');
   });
 
-  it("AC-1：未锁定项目时提供项目选择，默认收件箱", () => {
+  it("AC-1：未锁定项目时去向默认行动并提供项目选择", () => {
     const html = renderToStaticMarkup(React.createElement(CalendarDraftPanel, {
       initialSchedule: selectionToSchedule({ start: "2026-12-20T14:00", end: "2026-12-20T15:30" }), projects,
       onCreate: async () => true, onClose: () => {},
     }));
     expect(html).toContain("<select");
-    expect(html).toContain("收集箱");
+    expect(html).toContain('<option value="action" selected="">行动</option>');
+    expect(html).toContain('<option value="inbox">收集箱</option>');
   });
 
   it("归属与任务详情一致：收集箱、清单、项目分组显示", () => {

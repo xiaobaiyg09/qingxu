@@ -2426,9 +2426,13 @@ a {
 
 .td-title {
   width: 100%;
+  display: block;
   background: transparent;
   border: none;
   outline: none;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
   font-size: 19px;
   font-weight: 700;
   line-height: 27px;
@@ -3453,6 +3457,7 @@ body {
 .project-detail .view-tabs .filter-tab:hover { background: var(--pd-surface); color: var(--pd-text); }
 .project-detail .view-tabs .filter-tab.active { background: transparent; color: var(--pd-accent-strong); }
 .project-detail .view-tabs .filter-tab.active::after { background: var(--pd-accent); }
+.project-detail .view-tabs .all-task-control select { background: var(--pd-bg); }
 .project-detail .filter-tab { background: var(--pd-surface); color: var(--pd-text-2); }
 .project-detail .filter-tab:hover { background: var(--pd-surface-strong); color: var(--pd-text); }
 .project-detail .filter-tab.active { background: var(--pd-accent); color: var(--pd-on-accent); }
@@ -3635,10 +3640,10 @@ body {
 
 .md-inline {
   min-height: 56px;
-  padding: 8px 10px;
-  border: 1px solid #cccbf1;
-  border-radius: 8px;
-  background: #fff;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   font-size: 13px;
   line-height: 1.65;
   color: #2e2e36;
@@ -3648,7 +3653,7 @@ body {
 }
 
 .md-inline:focus {
-  border-color: var(--dida-primary, #4772fa);
+  outline: none;
 }
 
 .md-inline:empty::before {

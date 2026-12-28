@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Project, Task, TaskPriority } from "../../types";
+import type { GtdState, Project, Task, TaskPriority } from "../../types";
 import type { ScheduleDraft } from "../../calendar/scheduleRules";
 import { formatScheduleSummary } from "../../calendar/formatSchedule";
 import { toLocalDateString } from "../../localDate";
@@ -28,13 +28,14 @@ export function CalendarDraftPanel({
   initialSchedule: ScheduleDraft;
   projects: Project[];
   lockedProjectId?: number;
-  onCreate: (input: { title: string; projectId: number | null; notes: string | null; priority: TaskPriority; schedule: ScheduleDraft }) => Promise<boolean>;
+  onCreate: (input: { title: string; projectId: number | null; gtdState: GtdState; notes: string | null; priority: TaskPriority; schedule: ScheduleDraft }) => Promise<boolean>;
   onClose: () => void;
   anchor?: Pick<CalendarAnchor, "top" | "left"> & Partial<Pick<CalendarAnchor, "width" | "height">>;
 }) {
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [projectId, setProjectId] = useState<number | null>(lockedProjectId ?? null);
+  const [gtdState, setGtdState] = useState<GtdState>("action");
   const [priority, setPriority] = useState<TaskPriority>("none");
   const [schedule, setSchedule] = useState(initialSchedule);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -83,7 +84,7 @@ export function CalendarDraftPanel({
     if (!value || saving) return;
     setSaving(true);
     setError("");
-    const ok = await onCreate({ title: value, projectId: lockedProjectId ?? projectId, notes: notes || null, priority, schedule });
+    const ok = await onCreate({ title: value, projectId: lockedProjectId ?? projectId, gtdState, notes: notes || null, priority, schedule });
     setSaving(false);
     if (!ok) setError("任务创建失败，请重试");
   };
@@ -159,11 +160,12 @@ export function CalendarDraftPanel({
 
       <div className="td-section td-tag-view">
         <div className="td-chip-row">
+          <label className="td-chip td-chip-list">去向<select aria-label="任务去向" value={gtdState} onChange={(event) => setGtdState(event.target.value as GtdState)}><option value="action">行动</option><option value="inbox">收集箱</option><option value="waiting">等待</option><option value="reference">参考</option><option value="someday">将来也许</option></select></label>
           <label className="td-chip td-chip-list">
             <Icon name="normal-list" />
             {lockedProjectId == null ? (
               <select aria-label="所属项目" value={projectId ?? ""} onChange={(event) => setProjectId(event.target.value ? Number(event.target.value) : null)}>
-                <option value="">收集箱</option>
+                <option value="">未分类</option>
                 <optgroup label="清单">
                   {projects.filter((project) => project.kind === "list").map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
                 </optgroup>

@@ -80,7 +80,7 @@ describe("feat-006 S-05 归属下拉分区", () => {
     expect(html).not.toContain('class="calendar-filter-menu"');
   });
 
-  it("日历新建任务下拉也按收集箱、清单、项目分组", () => {
+  it("日历新建任务将去向与清单、项目分类分开", () => {
     const projects = [
       container(11, "project", "同名"),
       container(21, "list", "同名"),
@@ -91,7 +91,9 @@ describe("feat-006 S-05 归属下拉分区", () => {
     }));
     const listGroup = html.indexOf('<optgroup label="清单">');
     const projectGroup = html.indexOf('<optgroup label="项目">');
-    expect(html).toMatch(/<option[^>]*value=""[^>]*>收集箱<\/option>/);
+    expect(html).toContain('<option value="action" selected="">行动</option>');
+    expect(html).toContain('<option value="inbox">收集箱</option>');
+    expect(html).toContain('<option value="" selected="">未分类</option>');
     expect(listGroup).toBeGreaterThan(-1);
     expect(projectGroup).toBeGreaterThan(listGroup);
     expect(html.indexOf("同名")).toBeGreaterThan(listGroup);

@@ -158,7 +158,7 @@ function ListViewContent({
     if (!quickAdd.trim()) return;
     // feat-006 S-04：清单页快速添加默认归属本清单（PRD R3）
     try {
-    const task = await api.post<Task>("/api/tasks", { title: quickAdd.trim(), gtd_state: ["action", "waiting", "reference", "someday"].includes(filter) ? filter : "inbox", ...(allTasks && ["today", "week"].includes(filter) ? { due_date: filter === "week" ? weekContext?.focusDate ?? localToday() : localToday() } : {}), ...(projectId != null ? { project_id: projectId } : {}) });
+    const task = await api.post<Task>("/api/tasks", { title: quickAdd.trim(), gtd_state: projectId != null ? "action" : (["action", "waiting", "reference", "someday"].includes(filter) ? filter : "inbox"), ...(allTasks && ["today", "week"].includes(filter) ? { due_date: filter === "week" ? weekContext?.focusDate ?? localToday() : localToday() } : {}), ...(projectId != null ? { project_id: projectId } : {}) });
     if (tagId) await api.put(`/api/tasks/${task.id}/tags`, { tag_ids: [tagId] });
     setQuickAdd("");
     setCollectionNotice(allTasks);

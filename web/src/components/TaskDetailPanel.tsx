@@ -8,6 +8,7 @@ import { formatScheduleSummary } from "../calendar/formatSchedule";
 import type { ScheduleDraft } from "../calendar/scheduleRules";
 import { toLocalDateString } from "../localDate";
 import { PriorityMenu } from "./PriorityMenu";
+import { MarkdownEditor } from "./MarkdownEditor";
 import { anchorPosition, type CalendarAnchor } from "../calendar/popoverPosition";
 import {
   closeSchedulePicker, createScheduleSync, detailStateFromTask, observeScheduleProps, saveScheduleLocally,
@@ -292,8 +293,9 @@ export function TaskDetailPanel({
 
       {/* 标题（19px 粗体，可编辑） */}
       <div className="td-caption">
-        <input
+        <textarea
           className="td-title"
+          rows={1}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => saveField({ title: title.trim() || task.title })}
@@ -303,12 +305,11 @@ export function TaskDetailPanel({
 
       {/* 正文 */}
       <div className="td-section">
-        <textarea
-          className="td-content"
-          rows={4}
+        <MarkdownEditor
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          onBlur={() => saveField({ notes: notes || null })}
+          onSave={(raw) => { setNotes(raw); void saveField({ notes: raw || null }); }}
+          onCancel={() => {}}
+          livePreview
           placeholder="输入内容或使用 / 快速插入"
         />
       </div>

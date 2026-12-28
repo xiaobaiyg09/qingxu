@@ -185,17 +185,17 @@ export function WeekTimelineView({ allTasks = false, gtdStateFilter = "all", tag
     return aIndex - bIndex;
   });
   const selectedTask = visibleTasks.find((task) => task.id === selectedId) ?? null;
-  const createTask = async (input: { title: string; projectId: number | null; notes: string | null; priority: TaskPriority; schedule: ScheduleDraft }) => {
+  const createTask = async (input: { title: string; projectId: number | null; gtdState: GtdState; notes: string | null; priority: TaskPriority; schedule: ScheduleDraft }) => {
     try {
       const created = await api.post<Task>("/api/tasks", {
-        gtd_state: allTasks ? "inbox" : "action",
+        gtd_state: input.gtdState,
         title: input.title,
         project_id: input.projectId,
         notes: input.notes,
         priority: input.priority,
         ...input.schedule,
       });
-      if (allTasks) setCollectionNotice(true);
+      if (input.gtdState === "inbox") setCollectionNotice(true);
       else setTasks((previous) => [...previous.filter((task) => task.id !== created.id), created]);
       setDraft(null);
       onChanged();
