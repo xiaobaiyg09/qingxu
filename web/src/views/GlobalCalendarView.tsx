@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarShell } from "../components/calendar/CalendarShell";
 import { CalendarFilters } from "../components/calendar/CalendarFilters";
-import { TaskGtdFilter, type TaskGtdFilterValue } from "../components/TaskGtdFilter";
+import { CalendarGtdFilter } from "../components/calendar/CalendarGtdFilter";
+import type { TaskGtdFilterValue } from "../components/TaskGtdFilter";
 import { CalendarStatusAnnouncer } from "../components/calendar/CalendarStatusAnnouncer";
 import { TaskDetailPanel } from "../components/TaskDetailPanel";
 import { CalendarDraftPanel } from "../components/calendar/CalendarDraftPanel";
@@ -148,7 +149,7 @@ export function GlobalCalendarView({
 
   const toolbarLeading = null;
   const toolbarFilters = <div className="calendar-toolbar-filters">
-    {allTasks && <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" />}
+    {allTasks && <CalendarGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} />}
     <CalendarFilters projects={projects} projectIds={preferences.projectIds} hideCompleted={preferences.hideCompleted} onProjectIdsChange={(projectIds) => updatePreferences({ ...preferences, projectIds })} onHideCompletedChange={(hideCompleted) => updatePreferences({ ...preferences, hideCompleted })} />
   </div>;
 

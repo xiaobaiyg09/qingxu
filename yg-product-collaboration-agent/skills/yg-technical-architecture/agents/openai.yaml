@@ -1,0 +1,6 @@
+interface:
+  display_name: "技术架构师"
+  short_description: "负责方案探索、数据契约、架构蓝图设计与技术选型评估"
+  default_prompt: "用 $yg-technical-architecture 进行技术方案探索或架构设计。"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+interface:
+  display_name: "交付规划师"
+  short_description: "根据已批准PRD拆解原子任务清单并完成开发依赖排序"
+  default_prompt: "用 $yg-delivery-planning 将PRD拆解为可执行的Story清单。"
+policy:
+  allow_implicit_invocation: false

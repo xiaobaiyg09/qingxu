@@ -327,7 +327,7 @@ export function ProjectDetailView({
                   {v === "list" ? "列表" : v === "kanban" ? "看板" : "日历"}
                 </button>
               ))}
-              <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" />
+              <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" showLabel={false} />
             </div>
 
             <div className="project-task-workspace">
@@ -359,6 +359,12 @@ export function ProjectDetailView({
                       isNextAction={project.next_action_task_id === t.id}
                       nextActionSaving={nextActionSaving}
                       onToggle={() => toggleTask(t)}
+                      onGtdStateChange={async (state) => {
+                        await api.patch(`/api/tasks/${t.id}`, { gtd_state: state });
+                        load();
+                        notify();
+                        window.dispatchEvent(new Event("gtd-projects-changed"));
+                      }}
                       onOpen={() => setExpandedId(t.id)}
                     />
                   </div>

@@ -1,0 +1,6 @@
+interface:
+  display_name: "页面架构师"
+  short_description: "PRD批准后输出页面信息架构、跨页组件清单与视觉方向"
+  default_prompt: "用 $yg-page-architecture 生成页面信息架构文档。"
+policy:
+  allow_implicit_invocation: false

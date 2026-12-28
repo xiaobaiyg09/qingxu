@@ -32,6 +32,10 @@ function registerCombo(accelerator: string): boolean {
   if (previous) globalShortcut.unregister(previous);
   return true;
 }
+function unregisterCombo(): void {
+  if (registeredCombo) globalShortcut.unregister(registeredCombo);
+  registeredCombo = null;
+}
 function registerFallback(): boolean { return registeredCombo === fallbackShortcut || registerCombo(fallbackShortcut); }
 async function loadConfig(): Promise<Config> {
   try {
@@ -79,8 +83,7 @@ export async function initializeQuickCaptureShortcut(): Promise<void> {
       state = { config: saved, status: "conflict", message: `保存的组合快捷键 ${saved.accelerator} 无法注册，可能与其他应用冲突。${fallbackActive ? ` 当前回退快捷键：${fallbackShortcut}` : " 当前没有可用快捷键，请重新录制。"}`, activeShortcut: fallbackActive ? fallbackShortcut : null };
     }
   } else if (hookAvailable) {
-    const fallbackActive = registerFallback();
-    state = { config: saved, status: "registered", message: `双击 ${saved.modifier} 已启用${fallbackActive ? `；备用组合键 ${fallbackShortcut}` : "；备用组合键注册失败"}`, activeShortcut: `双击 ${saved.modifier}` };
+    state = { config: saved, status: "registered", message: `双击 ${saved.modifier} 已启用`, activeShortcut: `双击 ${saved.modifier}` };
   } else {
     const fallbackActive = registerFallback();
     state = { config: saved, status: "modifier-unavailable", message: modifierPermissionMessage(saved.modifier, fallbackActive), activeShortcut: fallbackActive ? fallbackShortcut : null };
@@ -91,13 +94,18 @@ export async function initializeQuickCaptureShortcut(): Promise<void> {
     const next = value as Record<string, unknown>;
     if (next.mode === "double-modifier" && (next.modifier === "Shift" || next.modifier === "Ctrl")) {
       const config: Config = { mode: "double-modifier", modifier: next.modifier };
-      await saveConfig(config);
       if (!hookAvailable) {
         const fallbackActive = registerFallback();
+        if (!fallbackActive) {
+          state = { ...state, status: "conflict", message: `双击 ${config.modifier} 不可用，回退组合快捷键也无法注册；当前设置仍保留` };
+          publish(); return state;
+        }
+        await saveConfig(config);
         state = { config, status: "modifier-unavailable", message: modifierPermissionMessage(config.modifier, fallbackActive), activeShortcut: fallbackActive ? fallbackShortcut : null };
       } else {
-        const fallbackActive = registerFallback();
-        state = { config, status: "registered", message: `双击 ${config.modifier} 已启用${fallbackActive ? `；备用组合键 ${fallbackShortcut}` : "；备用组合键注册失败"}`, activeShortcut: `双击 ${config.modifier}` };
+        await saveConfig(config);
+        unregisterCombo();
+        state = { config, status: "registered", message: `双击 ${config.modifier} 已启用`, activeShortcut: `双击 ${config.modifier}` };
       }
       publish(); return state;
     }

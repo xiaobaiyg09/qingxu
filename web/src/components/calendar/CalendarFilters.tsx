@@ -12,7 +12,10 @@ export function CalendarFilters({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = projectIds ?? ["inbox" as const, ...projects.map((project) => project.id)];
+  const allSelected = selected.length === projects.length + 1;
+  const selectedLabel = allSelected ? "全部项目" : selected.length === 0 ? "未选择" : `已选 ${selected.length} 项`;
   const isSelected = (id: number | "inbox") => selected.includes(id);
 
   const toggle = (id: number | "inbox") => {
@@ -26,7 +29,10 @@ export function CalendarFilters({
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -38,7 +44,17 @@ export function CalendarFilters({
 
   return (
     <div className="calendar-filters" ref={rootRef}>
-      <button type="button" className="calendar-filters-summary" aria-expanded={open} onClick={() => setOpen((value) => !value)}>项目筛选</button>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`calendar-filters-summary${allSelected ? "" : " has-selection"}`}
+        aria-label={`项目筛选，${selectedLabel}`}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span>{selectedLabel}</span>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
       {open && (
       <div className="calendar-filter-menu" role="group" aria-label="项目筛选">
         <div className="calendar-filter-actions">
