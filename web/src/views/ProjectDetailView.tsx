@@ -235,7 +235,6 @@ export function ProjectDetailView({
           >
             <Icon name="think-star" />
           </button>
-          <button className="action-icon" title="排序"><Icon name="sort" /></button>
           <button className="action-icon" title="更多"><Icon name="more-titlebar" /></button>
         </div>
       </div>
@@ -342,8 +341,10 @@ export function ProjectDetailView({
                   {v === "list" ? "列表" : v === "kanban" ? "看板" : "日历"}
                 </button>
               ))}
-              <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" showLabel={false} />
-              <label className="project-show-completed"><input type="checkbox" checked={showCompleted} onChange={event => setShowCompleted(event.target.checked)} />显示已完成</label>
+              <div className="project-task-view-controls">
+                <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" showLabel={false} />
+                <label className="project-show-completed"><input type="checkbox" checked={showCompleted} onChange={event => setShowCompleted(event.target.checked)} />显示已完成</label>
+              </div>
             </div>
 
             <div className="project-task-workspace">

@@ -3371,8 +3371,9 @@ body {
   .app .project-card { min-width: 0; padding: 12px; }
 }
 .app.sidebar-collapsed > .sidebar { flex-basis: 0; padding: 0; visibility: hidden; }
-.sidebar-workspace-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
-.sidebar-brand-mark {flex:0 0 24px;}
+.sidebar-workspace-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+.sidebar-workspace-brand { font-family: "Yuanti SC", "PingFang SC", sans-serif; font-weight: 600; letter-spacing: .06em; }
+.sidebar-brand-mark { flex: 0 0 32px; padding: 4px; box-sizing: border-box; border: 1px solid rgba(35, 77, 70, .12); border-radius: 10px; background: #f7f6ef; box-shadow: 0 2px 5px rgba(35, 61, 58, .12); }
 .project-edit-row { min-width: 0; margin: 0; padding: 0; border: 0; }
 @media (max-width: 600px) {
   .app:not(.creating-project) > .sidebar { width: 58px; flex-basis: 58px; }
@@ -3912,6 +3913,16 @@ body {
 .global-calendar-page .calendar-filter-menu-single button:hover { background: #f5f8f5; }
 .global-calendar-page .calendar-filter-menu-single button.is-selected { background: #edf4ef; color: #365e4a; font-weight: 600; }
 .calendar-filter-option-check { width: 14px; color: #365e4a; text-align: center; }
+.calendar-filters:has(.calendar-filters-summary) { height: 36px; color: #60756a; font-size: 12px; }
+.calendar-filters:has(.calendar-filters-summary) .calendar-filters-summary { display: inline-flex; align-items: center; justify-content: space-between; gap: 9px; min-width: 116px; height: 36px; padding: 0 11px; border: 1px solid #dce6e0; border-radius: 9px; background: #fff; color: #465b4f; font-size: 12px; white-space: nowrap; }
+.calendar-filters:has(.calendar-filters-summary) .calendar-filters-summary:hover, .calendar-filters:has(.calendar-filters-summary) .calendar-filters-summary[aria-expanded="true"] { border-color: #c8d7cc; background: #f5f8f5; color: #355b48; }
+.calendar-filters:has(.calendar-filters-summary) .calendar-filters-summary:focus-visible, .calendar-filters:has(.calendar-filters-summary) .calendar-filter-menu button:focus-visible { outline: 2px solid #6c9a7c; outline-offset: 2px; }
+.calendar-filters:has(.calendar-filters-summary) .calendar-filters-summary svg { display: block; width: 15px; height: 15px; flex: none; }
+.calendar-filters:has(.calendar-filters-summary) .calendar-filter-menu { top: calc(100% + 6px); min-width: 220px; gap: 4px; padding: 8px; border-color: #dce6e0; border-radius: 12px; background: #fff; box-shadow: 0 8px 28px #203d331a; color: #465b4f; }
+.calendar-filters:has(.calendar-filters-summary) .calendar-filter-menu-single { min-width: 156px; }
+.calendar-filters:has(.calendar-filters-summary) .calendar-filter-menu-single button { display: flex; align-items: center; width: 100%; gap: 8px; padding: 8px 9px; border-radius: 8px; color: #52665a; text-align: left; white-space: nowrap; }
+.calendar-filters:has(.calendar-filters-summary) .calendar-filter-menu-single button:hover { background: #f5f8f5; }
+.calendar-filters:has(.calendar-filters-summary) .calendar-filter-menu-single button.is-selected { background: #edf4ef; color: #365e4a; font-weight: 600; }
 .calendar-canvas { position: relative; --calendar-all-day-height: 56px; }
 .calendar-canvas .fc-timegrid .fc-scroller-harness:has(> .fc-scroller > .fc-daygrid-body),
 .calendar-canvas .fc-timegrid .fc-scroller:has(> .fc-daygrid-body),
@@ -4355,9 +4366,17 @@ body {
 @media(prefers-reduced-motion:reduce) { .quick-capture,.quick-capture-types button { animation:none!important; transition:none!important; } }
 
 /* 项目目录筛选层级 */
-.projects-head { display: grid; justify-content: stretch; gap: 12px; }
-.filter-section { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.filter-section > span { width: 54px; color: #78847f; font-size: 11px; font-weight: 600; }
+.projects-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
+.projects-filter-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.list-search-field { display: flex; align-items: center; gap: 9px; width: min(100%, 360px); height: 40px; margin: 0 0 14px; padding: 0 11px; border: 1px solid #dce6e0; border-radius: 11px; background: linear-gradient(180deg, #fff, #fbfcfb); color: #718178; box-shadow: 0 2px 6px #203d3308; transition: border-color .16s ease, box-shadow .16s ease, background .16s ease; }
+.list-search-field:focus-within { border-color: #8ab0a0; background: #fff; box-shadow: 0 0 0 3px #6c9a7c1c, 0 3px 8px #203d3308; }
+.list-search-field > svg { width: 17px; height: 17px; flex: none; }
+.list-search-field input { width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: #2f4139; font: inherit; font-size: 13px; }
+.list-search-field input::placeholder { color: #98a49e; }
+.list-search-field button { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 7px; color: #788780; font-size: 18px; line-height: 1; }
+.list-search-field button:hover { background: #edf4ef; color: #365e4a; }
+.filter-section { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; }
+.filter-section > span { width: auto; color: #78847f; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .project-group-tabs { padding-top: 10px; border-top: 1px solid #e8eeeb; }
 .projects-head .filter-tab { border-radius: 999px; padding-inline: 13px; }
 .project-priority { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; padding: 3px 7px; border-radius: 999px; color: #42695e; background: #eaf3f0; font-weight: 650; }
@@ -4370,14 +4389,15 @@ body {
 .project-create-form .btn-primary { min-height: 38px; border-radius: 10px; }
 .project-create-form .project-create-cancel { background: transparent; color: #65736e; }
 .project-edit-field select.detail-input { appearance: auto; }
-@media (max-width: 600px) { .filter-section { align-items: flex-start; } .filter-section > span { width: 100%; } }
+@media (max-width: 600px) { .projects-filter-controls { margin-left: 0; } }
 
 .project-create-form, .project-create-form fieldset { color: #263a34; }
 .project-create-form label { color: #344b44; }
 .project-create-form select, .project-create-form select option { color: #263a34; }
 .project-edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
 .project-edit-actions .btn { min-width: 72px; }
-.project-show-completed { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: #56645f; font-size: 12px; white-space: nowrap; }
+.project-task-view-controls { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.project-show-completed { display: inline-flex; align-items: center; gap: 6px; color: #56645f; font-size: 12px; white-space: nowrap; }
 .project-show-completed input { accent-color: #36665b; }
 .project-info-body-todo .task-list > div[draggable="true"] { cursor: grab; }
 .project-info-body-todo .task-list > div[draggable="true"]:active { cursor: grabbing; }

@@ -6,6 +6,7 @@ import { WeeklyWorkspace, type WeekContext } from "../components/WeeklyPlanPanel
 import { GtdProcessPanel } from "../components/GtdProcessPanel";
 import { InboxGuidedPanel } from "../components/InboxGuidedPanel";
 import { TaskGtdFilter, type TaskGtdFilterValue } from "../components/TaskGtdFilter";
+import { FilterDropdown } from "../components/FilterDropdown";
 import { api } from "../api";
 import type { Task, Project, Tag, GtdState } from "../types";
 import { Icon } from "../icons/Icon";
@@ -265,7 +266,11 @@ function ListViewContent({
         <div className="task-scroll">
           {!hidePageHeading && <ListPageHeading title={title} filter={filter} allTasks={allTasks} weekContext={weekContext} container={container} tagId={tagId} projectId={projectId} />}
           {filter === "inbox" && displayTasks.length > 0 && <div className="inbox-queue-start"><button className="btn btn-primary" onClick={startInboxQueue}>整理收集箱（{displayTasks.length}）</button></div>}
-          {filter === "reference" && <input aria-label="搜索参考" placeholder="搜索参考标题或备注" value={search} onChange={e=>setSearch(e.target.value)} />}
+          {(filter === "reference" || allTasks) && <div className="list-search-field">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4" stroke="currentColor" strokeWidth="1.7"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
+            <input aria-label={filter === "reference" ? "搜索参考" : "搜索所有任务"} placeholder={filter === "reference" ? "搜索参考标题或备注" : "搜索任务标题或备注"} value={search} onChange={e=>setSearch(e.target.value)} />
+            {search && <button type="button" aria-label="清除搜索" onClick={() => setSearch("")}>×</button>}
+          </div>}
           {/* 快速添加栏 */}
           <div className="quick-add-bar" data-project-id={projectId ?? undefined}>
             <span className="add-icon">
@@ -305,7 +310,7 @@ function ListViewContent({
                   if (allTasks && state === "inbox") { setSelectedId(null); setCollectionNotice(true); }
                   load(); notify(); window.dispatchEvent(new Event("gtd-projects-changed"));
                 }}
-                onReprocess={(id) => { setInboxQueue(null); setSelectedId(id); setReprocess(true); }}
+                onReprocess={(id) => { setInboxQueue({ ids: [id], index: 0 }); setSelectedId(id); setReprocess(false); }}
                 onDelete={async (id) => { try { await api.delete(`/api/tasks/${id}`); if (selectedId === id) setSelectedId(null); load(); notify(); } catch { setError(true); } }}
                 onToggle={toggleTask}
                 onOpen={(id) => { setInboxQueue(null); setReprocess(false); setSelectedId(id); }}
@@ -343,11 +348,9 @@ export function AllTaskControls({ gtdStateFilter, setGtdStateFilter, sortField, 
   showSorting?: boolean;
 }) {
   return <div className="all-task-controls" role="group" aria-label="所有任务筛选与排序">
-    <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" />
+    <TaskGtdFilter value={gtdStateFilter} onChange={setGtdStateFilter} label="按任务去向筛选" showLabel={false} />
     {showSorting && <>
-      <label className="all-task-control"><span>排序</span><select aria-label="任务排序方式" value={sortField} onChange={event => setSortField(event.target.value as TaskSortField)}>
-        <option value="schedule">排期时间</option><option value="created">创建时间</option><option value="title">名称</option><option value="priority">优先级</option>
-      </select></label>
+      <FilterDropdown value={sortField} onChange={setSortField} ariaLabel="任务排序方式" className="task-sort-filter" options={[{value:"schedule",label:"排期时间"},{value:"created",label:"创建时间"},{value:"title",label:"名称"},{value:"priority",label:"优先级"}]} />
       <button className="all-task-sort-direction" aria-label={sortDirection === "asc" ? "当前升序，点击切换为降序" : "当前降序，点击切换为升序"} title={sortDirection === "asc" ? "升序" : "降序"} onClick={() => setSortDirection(value => value === "asc" ? "desc" : "asc")}><Icon name="sort" /><span>{sortDirection === "asc" ? "升序" : "降序"}</span></button>
     </>}
   </div>;

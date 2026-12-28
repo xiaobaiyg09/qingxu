@@ -6,6 +6,7 @@ import type { Project } from "../types";
 import { Icon } from "../icons/Icon";
 import { EmptyState } from "../components/EmptyState";
 import { useLayout } from "../components/LayoutContext";
+import { FilterDropdown } from "../components/FilterDropdown";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "活跃",
@@ -98,19 +99,10 @@ export function ProjectsView({ projects, reload, loading = false, error = false 
           <div><h1>全部项目</h1><p>管理你的项目</p></div>
         </div>
         <div className="projects-head">
-          <div className="filter-section"><span>项目状态</span><div className="filter-bar">
-            {["all", "active", "paused", "someday", "completed", "archived"].map((s) => (
-              <button key={s} className={`filter-tab${filter === s ? " active" : ""}`} onClick={() => setFilter(s)}>
-                {s === "all" ? "全部" : STATUS_LABEL[s]}
-              </button>
-            ))}
-          </div></div>
-
-          <div className="filter-section"><span>项目分组</span><div className="filter-bar project-group-tabs" role="tablist" aria-label="项目分组">
-            <button role="tab" aria-selected={groupTab === "all"} className={`filter-tab${groupTab === "all" ? " active" : ""}`} onClick={() => setGroupTab("all")}>全部</button>
-            {groups.map(group => <button role="tab" aria-selected={groupTab === group.id} key={group.id} className={`filter-tab${groupTab === group.id ? " active" : ""}`} onClick={() => setGroupTab(group.id)}>{group.name}</button>)}
-            <button role="tab" aria-selected={groupTab === "ungrouped"} className={`filter-tab${groupTab === "ungrouped" ? " active" : ""}`} onClick={() => setGroupTab("ungrouped")}>未分组</button>
-          </div></div>
+          <div className="projects-filter-controls">
+            <FilterDropdown value={filter} onChange={setFilter} ariaLabel="项目状态筛选" className="project-status-filter" options={["all", "active", "paused", "someday", "completed", "archived"].map(s => ({ value: s, label: s === "all" ? "全部状态" : STATUS_LABEL[s] }))} />
+            <FilterDropdown value={String(groupTab)} onChange={value => setGroupTab(value === "all" || value === "ungrouped" ? value : Number(value))} ariaLabel="项目分组筛选" className="project-group-filter" options={[{value:"all",label:"全部分组"}, ...groups.map(group => ({value:String(group.id),label:group.name})), {value:"ungrouped",label:"未分组"}]} />
+          </div>
         </div>
         {orderError && <p role="alert" className="projects-order-error">{orderError}</p>}
 

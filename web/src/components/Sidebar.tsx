@@ -43,8 +43,8 @@ export function Sidebar({
   return (
     <aside className="sidebar">
       <div className="sidebar-chrome">
-        {!activeProject && <img className="sidebar-brand-mark" src="/brand/mark-mono.svg?v=cards" alt="" width="24" height="24" />}
-        <span className="sidebar-workspace-name">{activeProject?.name || "轻序"}</span>
+        {!activeProject && <img className="sidebar-brand-mark" src="/brand/mark.svg" alt="" width="32" height="32" />}
+        <span className={activeProject ? "sidebar-workspace-name" : "sidebar-workspace-name sidebar-workspace-brand"}>{activeProject?.name || "轻序"}</span>
         <button
           className="sidebar-collapse-btn"
           title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
