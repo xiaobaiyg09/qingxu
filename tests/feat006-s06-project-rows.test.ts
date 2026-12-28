@@ -13,11 +13,10 @@ function render(projects: Project[]) {
   return renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(ProjectsView, { projects, reload: () => {} })));
 }
 describe("feat-006 S-06 项目分组行式列表", () => {
-  it("AC-1/8：分组 Tab 可用，未分组入口展示，清单不进入项目目录", () => {
+  it("AC-1/8：分组筛选可用，未分组入口展示，清单不进入项目目录", () => {
     const html = render([project(1, "未分组项目", null), project(2, "分组项目", "生活项目"), project(3, "排除的清单", null, { kind: "list" })]);
-    expect(html).toContain('role="tablist" aria-label="项目分组"');
-    expect(html).toContain('role="tab" aria-selected="true"');
-    expect(html).toContain(">未分组</button>");
+    expect(html).toContain('aria-label="项目分组筛选"');
+    expect(html).toContain("全部分组");
     expect(html).toContain("未分组项目");
     expect(html).not.toContain("排除的清单");
   });

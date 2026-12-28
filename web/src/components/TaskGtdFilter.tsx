@@ -1,7 +1,7 @@
+import type { GtdState } from "../types";
 import { CalendarGtdFilter } from "./calendar/CalendarGtdFilter";
-import type { TaskGtdFilterValue } from "./calendar/CalendarGtdFilter";
 
-export type { TaskGtdFilterValue } from "./calendar/CalendarGtdFilter";
+export type TaskGtdFilterValue = GtdState | "all";
 
 export function TaskGtdFilter({ value, onChange }: {
   value: TaskGtdFilterValue;
