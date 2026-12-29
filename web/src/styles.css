@@ -4204,6 +4204,7 @@ body {
 .settings-navigation-item svg {width:16px;height:16px;flex-shrink:0;}
 .settings-navigation-item svg[stroke] {fill:none;}
 .settings-navigation-item span {flex:1;}
+.settings-navigation-item > span:first-child {flex:0 0 auto;}
 .settings-navigation-item small {font-size:10px;color:#8a9b90;font-variant-numeric:tabular-nums;}
 .settings-navigation-item:hover {background:#edf1ed;}
 .settings-navigation-item.is-active {background:#e5eee7;color:#3d654d;font-weight:550;}

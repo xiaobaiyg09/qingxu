@@ -33,7 +33,7 @@ export function QuickCapture({ projects }: { projects: Project[] }) {
     try {
       if (kind === "task") await api.post("/api/tasks", { title: content.trim(), notes: notes.trim() || null, gtd_state: gtdState, project_id: containerId ? Number(containerId) : null });
       else {
-        const task = await api.post<{ id: number }>("/api/tasks", { title: content.trim(), gtd_state: gtdState, project_id: containerId ? Number(containerId) : null, schedule_type: "timed", start_date: startAt.slice(0, 10), end_date: endAt.slice(0, 10), start_time: startAt.slice(11), end_time: endAt.slice(11) });
+        const task = await api.post<{ id: number }>("/api/tasks", { title: content.trim(), notes: notes.trim() || null, gtd_state: gtdState, project_id: containerId ? Number(containerId) : null, schedule_type: "timed", start_date: startAt.slice(0, 10), end_date: endAt.slice(0, 10), start_time: startAt.slice(11), end_time: endAt.slice(11) });
         await api.patch(`/api/tasks/${task.id}`, { status: "done" });
       }
       await window.desktopQuickCapture?.notifyTasksChanged();
@@ -50,6 +50,7 @@ export function QuickCapture({ projects }: { projects: Project[] }) {
     </div>
     <label className="quick-capture-label">{kind === "task" ? "待办内容" : "完成了什么"}<textarea id="quick-capture-content" value={content} onChange={e => setContent(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void save(); } }} placeholder={kind === "task" ? "例如：整理周会材料" : "例如：完成方案评审"} /></label>
     {kind === "task" && <label className="quick-capture-label">任务备注<textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="可选，支持 Markdown" /></label>}
+    {kind === "activity" && <label className="quick-capture-label">备注<textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="可选，补充这段工作的背景或结果" /></label>}
     {kind === "activity" && <div className="quick-capture-fields"><label>开始<input type="datetime-local" value={startAt} onChange={e => setStartAt(e.target.value)} /></label><label>结束<input type="datetime-local" value={endAt} onChange={e => setEndAt(e.target.value)} /></label></div>}
     <div className="quick-capture-meta"><label>去向<select value={gtdState} onChange={e => setGtdState(e.target.value as GtdState)}>{destinations.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label><label>分类<select aria-label="选择清单或项目" value={containerId} onChange={e => setContainerId(e.target.value)}><option value="">未分类</option><optgroup label="清单">{projects.filter(p => p.kind === "list").map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup><optgroup label="项目">{projects.filter(p => p.kind === "project").map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup></select></label></div>
     <footer><span role="status">{message || "⌘/Ctrl + Enter 保存 · Esc 关闭"}</span><button type="button" className="quick-capture-save" disabled={busy || !content.trim()} onClick={() => void save()}>{busy ? "保存中…" : "保存"}</button></footer>
