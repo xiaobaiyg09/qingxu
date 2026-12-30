@@ -23,12 +23,13 @@ function draftTask(schedule: ScheduleDraft): Task {
 
 // 日历新建任务的统一详情草稿：与任务详情同栏同层级，取消不写库。
 export function CalendarDraftPanel({
-  initialSchedule, projects, lockedProjectId, onCreate, onClose, anchor,
+  initialSchedule, projects, lockedProjectId, onCreate, onClose, anchor, saveOnTitleBlur = false,
 }: {
   initialSchedule: ScheduleDraft;
   projects: Project[];
   lockedProjectId?: number;
-  onCreate: (input: { title: string; projectId: number | null; gtdState: GtdState; notes: string | null; priority: TaskPriority; schedule: ScheduleDraft }) => Promise<boolean>;
+  saveOnTitleBlur?: boolean;
+  onCreate: (input: { title: string; projectId: number | null; gtdState: GtdState; notes: string | null; priority: TaskPriority; schedule: ScheduleDraft }, shouldOpenDetails?: () => boolean) => Promise<boolean>;
   onClose: () => void;
   anchor?: Pick<CalendarAnchor, "top" | "left"> & Partial<Pick<CalendarAnchor, "width" | "height">>;
 }) {
@@ -40,10 +41,13 @@ export function CalendarDraftPanel({
   const [schedule, setSchedule] = useState(initialSchedule);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [saving, setSaving] = useState(false);
+  const submittingRef = useRef(false);
+  const dismissAfterCreateRef = useRef(false);
   const [error, setError] = useState("");
   const titleRef = useRef<HTMLInputElement>(null);
   const dateButtonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const datePickerRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const scheduleKey = [initialSchedule.schedule_type, initialSchedule.start_date, initialSchedule.start_time, initialSchedule.end_date, initialSchedule.end_time].join("|");
 
@@ -73,7 +77,7 @@ export function CalendarDraftPanel({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !showDatePicker) onClose();
+      if (event.key === "Escape" && !showDatePicker && !submittingRef.current) onClose();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -81,12 +85,17 @@ export function CalendarDraftPanel({
 
   const create = async () => {
     const value = title.trim();
-    if (!value || saving) return;
+    if (!value || submittingRef.current) return;
+    submittingRef.current = true;
     setSaving(true);
     setError("");
-    const ok = await onCreate({ title: value, projectId: lockedProjectId ?? projectId, gtdState, notes: notes || null, priority, schedule });
+    const ok = await onCreate({ title: value, projectId: lockedProjectId ?? projectId, gtdState, notes: notes || null, priority, schedule }, () => !dismissAfterCreateRef.current);
     setSaving(false);
-    if (!ok) setError("任务创建失败，请重试");
+    if (!ok) {
+      submittingRef.current = false;
+      dismissAfterCreateRef.current = false;
+      setError("任务创建失败，请重试");
+    }
   };
 
   const submitTitle = () => {
@@ -94,16 +103,34 @@ export function CalendarDraftPanel({
     void create();
   };
 
+  useEffect(() => {
+    if (!saveOnTitleBlur) return;
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (panelRef.current?.contains(target) || datePickerRef.current?.querySelector(".task-date-picker")?.contains(target) || target.closest(".calendar-draft-event")) return;
+      // 本次点击用于关闭草稿，避免同时在时间轴创建另一份草稿。
+      event.preventDefault();
+      event.stopPropagation();
+      dismissAfterCreateRef.current = true;
+      if (!title.trim() && !submittingRef.current) onClose();
+      else void create();
+    };
+    document.addEventListener("pointerdown", closeOutside, true);
+    return () => document.removeEventListener("pointerdown", closeOutside, true);
+  }, [saveOnTitleBlur, title, create, onClose]);
+
   return (
     <div
       ref={panelRef}
       className="inline-detail docked floating calendar-draft"
       role="dialog"
       aria-label="新建任务"
+      aria-busy={saving}
+      inert={saving}
       style={position ? { top: position.top, left: position.left, transform: "none" } : undefined}
     >
       <div className="td-bar">
-        <button className="detail-close-btn" title="取消" aria-label="取消新建任务" onClick={onClose}>
+        <button className="detail-close-btn" title="取消" aria-label="取消新建任务" onMouseDown={(event) => event.preventDefault()} onClick={onClose}>
           <Icon name="close" />
         </button>
         <button className="td-bar-btn td-check" disabled aria-label="新建任务尚未创建">
@@ -115,7 +142,7 @@ export function CalendarDraftPanel({
             <span>{formatScheduleSummary(schedule, toLocalDateString(new Date()))}</span>
           </button>
           {showDatePicker && createPortal(
-            <div className="td-date-picker-popover">
+            <div ref={datePickerRef} className="td-date-picker-popover">
               <TaskDatePicker
                 task={draftTask(schedule)}
                 today={toLocalDateString(new Date())}
@@ -135,7 +162,9 @@ export function CalendarDraftPanel({
           ref={titleRef}
           className="td-title"
           value={title}
+          disabled={saving}
           onChange={(event) => setTitle(event.target.value)}
+          onBlur={saveOnTitleBlur ? submitTitle : undefined}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -180,6 +209,7 @@ export function CalendarDraftPanel({
         </div>
       </div>
 
+      {saving && <div className="td-section" role="status">正在保存…</div>}
       {error && <div className="calendar-quick-error" role="alert">{error}</div>}
     </div>
   );

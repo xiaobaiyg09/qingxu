@@ -1,6 +1,6 @@
 {
   "name": "ai-native-task-manager",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "private": true,
   "description": "轻序：融合 GTD 理念与现代清单、日历体验的个人任务与时间管理工具。轻松理清，从容推进。",
   "type": "module",

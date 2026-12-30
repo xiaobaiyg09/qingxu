@@ -285,6 +285,8 @@ export function CalendarShell({
     if (arg.event.id === DRAFT_EVENT_ID) {
       arg.el.classList.add("calendar-draft-event");
       arg.el.setAttribute("aria-hidden", "true");
+      // 拖动草稿不抢走标题焦点，避免失焦创建与拖拽同时发生。
+      arg.el.onmousedown = (event) => event.preventDefault();
       return;
     }
     const event = events.find((item) => item.id === arg.event.id);
@@ -508,10 +510,16 @@ export function CalendarShell({
     void commit(Number(arg.event.id), patch, () => arg.revert());
   };
 
-  const eventDragStart = () => { draggingRef.current = true; };
-  const eventDragStop = () => { draggingRef.current = false; };
-  const eventResizeStart = () => { draggingRef.current = true; };
-  const eventResizeStop = () => { draggingRef.current = false; };
+  const eventDragStart = () => {
+    draggingRef.current = true;
+    canvasRef.current?.classList.add("is-dragging-event");
+  };
+  const eventDragStop = () => {
+    draggingRef.current = false;
+    canvasRef.current?.classList.remove("is-dragging-event");
+  };
+  const eventResizeStart = eventDragStart;
+  const eventResizeStop = eventDragStop;
 
   const dateClick = (arg: DateClickArg) => {
     const anchor = () => {
@@ -568,6 +576,7 @@ export function CalendarShell({
           eventDidMount={eventDidMount}
           eventStartEditable={editable}
           eventDurationEditable={editable && view !== "dayGridMonth"}
+          eventAllow={(drop, event) => event?.id !== DRAFT_EVENT_ID || !drop.allDay}
           eventDragStart={eventDragStart}
           eventDragStop={eventDragStop}
           eventDrop={eventDrop}

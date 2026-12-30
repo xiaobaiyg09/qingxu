@@ -109,20 +109,20 @@ export function GlobalCalendarView({
     }
   };
 
-  const createTask = async (input: { title: string; projectId: number | null; gtdState: GtdState; notes?: string | null; priority?: TaskPriority; schedule: ReturnType<typeof selectionToSchedule> }): Promise<boolean> => {
+  const createTask = async (input: { title: string; projectId: number | null; gtdState: GtdState; notes?: string | null; priority?: TaskPriority; schedule: ReturnType<typeof selectionToSchedule> }, shouldOpenDetails = () => true): Promise<boolean> => {
     try {
       const rawAnchor = selection?.anchor ?? dateAnchor;
       const createAnchor = rawAnchor ? { ...rawAnchor, width: 0, height: 0 } : null;
       const created = await api.post<Task>("/api/tasks", { gtd_state: input.gtdState, title: input.title, project_id: input.projectId, notes: input.notes ?? null, priority: input.priority ?? "none", ...input.schedule });
+      await load({ afterSave: true });
       setSelection(null);
       setDateDraft(null);
       setDateAnchor(null);
-      await load({ afterSave: true });
       onChanged();
       if (input.gtdState === "inbox") {
         setMessage("已加入收集箱，整理后出现在所有任务及日期视图");
         setMessageTone("success");
-      } else {
+      } else if (shouldOpenDetails()) {
         setDetailAnchor(createAnchor);
         setSelectedTaskId(created.id);
       }
@@ -200,6 +200,7 @@ export function GlobalCalendarView({
           )}
           {draftSchedule && !selectedTask && (
           <CalendarDraftPanel
+            saveOnTitleBlur
             initialSchedule={draftSchedule} projects={projects}
             onCreate={createTask}
             anchor={selection?.anchor ?? dateAnchor ?? undefined}

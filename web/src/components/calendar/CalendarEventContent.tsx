@@ -1,6 +1,4 @@
 import type { EventContentArg } from "@fullcalendar/core";
-import { GTD_LABELS } from "../../gtdLabels";
-import type { GtdState } from "../../types";
 import { DRAFT_EVENT_ID } from "../../calendar/calendarConfig";
 
 export function syncCalendarEventElement(content: HTMLElement | null, color: string, label: string) {
@@ -33,7 +31,6 @@ export function CalendarEventContent({ event, timeText, view }: EventContentArg)
       {compact && <span className="calendar-event-status" aria-hidden="true">{done ? "✓" : ""}</span>}
       <span className="calendar-event-title">{event.title}</span>
       {timeText && <span className="calendar-event-time">{timeText}</span>}
-      {event.extendedProps.gtdState && <span className="calendar-event-gtd">{GTD_LABELS[event.extendedProps.gtdState as GtdState]}</span>}
       {!compact && <span className="calendar-event-project">{projectName}</span>}
     </div>
   );
